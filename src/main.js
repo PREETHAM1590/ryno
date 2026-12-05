@@ -1,262 +1,499 @@
-import '@fontsource-variable/sora';
-import '@fontsource-variable/inter';
+import '@fontsource-variable/archivo/wdth.css';
 import './styles.css';
-import { FLEET, PERIODS, KPI, BUCKETS, STRIP } from './data.js';
+import { VEHICLES, PAINTS, INCLUDED_KM, fare, loadAt, vehicleForLoad, posForVehicle } from './data.js';
+import { BRAND } from './brand.js';
+import { searchPlaces, reversePlace, roadRoute, directionsUrl, createMap } from './trip.js';
 
-const $ = (sel) => document.querySelector(sel);
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const fmt = new Intl.NumberFormat('en-US');
-const rupees = (n) => `₹${fmt.format(Math.round(n / 10) * 10)}`;
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const out = (name) => $$(`[data-out="${name}"]`);
+const rupees = (n) => `₹${n.toLocaleString('en-IN')}`;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const smoothstep = (a, b, x) => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
 
+const params = new URLSearchParams(location.search);
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const stageEl = $('.stage');
+const canvas = $('#scene');
+
+const state = {
+  vehicle: 'mini',
+  paint: 0,
+  bay: false,
+  cargo: true,
+  lights: false,
+  helper: false,
+  // Load slider position, 0 to 100. The vehicle follows it.
+  pos: posForVehicle('mini'),
+  km: 12,
+  // Where the distance came from: 'sample' until measured, then 'route' or 'typed'.
+  kmFrom: 'sample',
+  from: null,
+  to: null,
+  line: null,
+};
 let scene = null;
+let map = null;
+let thumbs = {};
 
-/* ---------- 3D scene ---------- */
+const km1 = (n) => n.toLocaleString('en-IN', { maximumFractionDigits: 1 });
+const weight = (kg) => (kg < 1000 ? `${kg} kg` : `${(kg / 1000).toLocaleString('en-IN', { maximumFractionDigits: 2 })} tonnes`);
+
+/* ---------- Rendering ---------- */
+
+function renderVehicle() {
+  const v = VEHICLES[state.vehicle];
+  for (const b of $$('[data-vehicle]')) {
+    const on = b.dataset.vehicle === state.vehicle;
+    b.setAttribute('aria-checked', on);
+    b.tabIndex = on ? 0 : -1;
+  }
+  for (const key of ['name', 'kind', 'line', 'payload', 'space']) out(key).forEach((el) => { el.textContent = v[key]; });
+  out('from').forEach((el) => { el.textContent = rupees(v.base); });
+  out('bay').forEach((el) => { el.textContent = state.bay ? v.bayClose : v.bayOpen; });
+  renderQuoteImage();
+  renderFare();
+}
+
+function renderQuoteImage() {
+  const img = $('[data-quote-img]');
+  const src = thumbs[state.vehicle];
+  if (!src || img.dataset.shown === src) return;
+  const swapped = img.dataset.vehicle && img.dataset.vehicle !== state.vehicle;
+  img.dataset.shown = src;
+  img.dataset.vehicle = state.vehicle;
+  img.src = src;
+  img.alt = `${VEHICLES[state.vehicle].name} in Bhejo livery`;
+  // A new vehicle rolls in; a repaint of the same one just swaps.
+  if (swapped && !reducedMotion) img.animate(
+    [{ opacity: 0, transform: 'translateX(-28px)' }, { opacity: 1, transform: 'none' }],
+    { duration: 380, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' },
+  );
+}
+
+function renderFare() {
+  const v = VEHICLES[state.vehicle];
+  const helperAllowed = v.helper > 0;
+  const helper = state.helper && helperAllowed;
+  const f = fare(state.vehicle, state.km, helper);
+  const extraKm = Math.max(0, state.km - INCLUDED_KM);
+  const kg = loadAt(state.pos);
+
+  out('load').forEach((el) => { el.textContent = weight(kg); });
+  out('km-note').forEach((el) => {
+    el.textContent = {
+      sample: 'A sample distance. Add pickup and drop to measure the real one.',
+      route: 'Measured by road between your pickup and drop.',
+      typed: 'Typed in by you.',
+    }[state.kmFrom];
+  });
+  out('map-chip').forEach((el) => {
+    el.textContent = state.line ? `${km1(state.km)} km by road` : state.from || state.to ? '' : 'Add a pickup and a drop to see the route';
+  });
+  out('total').forEach((el) => { el.textContent = rupees(f.total); });
+  out('base-label').forEach((el) => { el.textContent = `Base fare, first ${INCLUDED_KM} km`; });
+  out('base').forEach((el) => { el.textContent = rupees(f.base); });
+  out('dist-label').forEach((el) => { el.textContent = `${km1(extraKm)} km at ${rupees(v.perKm)} per km`; });
+  out('dist').forEach((el) => { el.textContent = rupees(f.distance); });
+  out('help').forEach((el) => { el.textContent = rupees(f.help); });
+  out('helper').forEach((el) => {
+    el.textContent = helperAllowed ? `${rupees(v.helper)} for loading and unloading` : 'Not needed for a bike';
+  });
+  $('[data-row="help"]').hidden = !helper;
+
+  const sw = $('[data-helper]');
+  sw.disabled = !helperAllowed;
+  sw.setAttribute('aria-checked', helper);
+
+  const range = $('[data-load]');
+  range.value = state.pos;
+  range.style.setProperty('--pct', `${state.pos}%`);
+  range.setAttribute('aria-valuetext', `${weight(kg)}, ${v.name}`);
+
+  const kmInput = $('[data-km]');
+  if (document.activeElement !== kmInput) kmInput.value = state.km;
+
+  const osm = $('[data-osm]');
+  const routed = Boolean(state.from && state.to);
+  osm.hidden = !routed;
+  if (routed) osm.href = directionsUrl(state.from, state.to);
+
+  const subject = `Booking: ${v.name}, ${km1(state.km)} km`;
+  const body = [
+    `Vehicle: ${v.name}`,
+    `Load: about ${weight(kg)}`,
+    `Pickup: ${state.from?.label ?? ''}`,
+    `Drop: ${state.to?.label ?? ''}`,
+    `Distance: ${km1(state.km)} km`,
+    `Loading helper: ${helper ? 'Yes' : 'No'}`,
+    `Estimated fare: ${rupees(f.total)}`,
+    routed ? `Route: ${directionsUrl(state.from, state.to)}` : '',
+    '',
+    'When:',
+  ].filter((line, i, all) => line || i >= all.length - 2).join('\n');
+  $('[data-book]').href = `mailto:hello@${BRAND.domain}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+function renderToggles() {
+  for (const b of $$('[data-toggle]')) b.setAttribute('aria-pressed', state[b.dataset.toggle]);
+  out('bay').forEach((el) => { el.textContent = state.bay ? VEHICLES[state.vehicle].bayClose : VEHICLES[state.vehicle].bayOpen; });
+}
+
+function renderPaint() {
+  $$('[data-paints] button').forEach((b, i) => {
+    b.setAttribute('aria-checked', i === state.paint);
+    b.tabIndex = i === state.paint ? 0 : -1;
+  });
+  out('paint').forEach((el) => { el.textContent = PAINTS[state.paint].name; });
+}
+
+/* ---------- Controls ---------- */
+
+function selectVehicle(id) {
+  state.vehicle = id;
+  // Picking a vehicle by name moves the load slider into its stretch of the track.
+  if (vehicleForLoad(loadAt(state.pos)) !== id) state.pos = posForVehicle(id);
+  scene?.select(id);
+  renderVehicle();
+}
+
+let repaint = 0;
+function selectPaint(i) {
+  state.paint = i;
+  scene?.setPaint(PAINTS[i].paint, PAINTS[i].ink);
+  renderPaint();
+  // The still images in the picker and the fare card follow the new paint.
+  clearTimeout(repaint);
+  repaint = setTimeout(() => scene && showThumbnails(scene.snapshots()), 200);
+}
+
+function showThumbnails(next) {
+  thumbs = next;
+  for (const img of $$('[data-thumb]')) img.src = thumbs[img.dataset.thumb];
+  renderQuoteImage();
+}
+
+// Arrow keys move through a radio group, as they do in a native one.
+function rovingRadios(group, onPick) {
+  group.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    const items = $$('[role="radio"]', group);
+    const next = items[(items.indexOf(document.activeElement) + step + items.length) % items.length];
+    e.preventDefault();
+    next.focus();
+    onPick(next);
+  });
+}
+
+for (const group of $$('[data-vehicle-group]')) {
+  group.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-vehicle]');
+    if (b) selectVehicle(b.dataset.vehicle);
+  });
+  rovingRadios(group, (b) => selectVehicle(b.dataset.vehicle));
+}
+
+const paintRow = $('[data-paints]');
+PAINTS.forEach((p, i) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.setAttribute('role', 'radio');
+  b.setAttribute('aria-label', p.name);
+  b.style.setProperty('--swatch', p.paint);
+  b.addEventListener('click', () => selectPaint(i));
+  paintRow.append(b);
+});
+rovingRadios(paintRow, (b) => selectPaint($$('button', paintRow).indexOf(b)));
+
+for (const b of $$('[data-toggle]')) {
+  b.addEventListener('click', () => {
+    const key = b.dataset.toggle;
+    state[key] = !state[key];
+    if (key === 'bay') scene?.setBay(state.bay);
+    if (key === 'cargo') scene?.setCargo(state.cargo);
+    if (key === 'lights') scene?.setLights(state.lights);
+    renderToggles();
+  });
+}
+
+$('[data-load]').addEventListener('input', (e) => {
+  state.pos = Number(e.target.value);
+  const id = vehicleForLoad(loadAt(state.pos));
+  if (id !== state.vehicle) selectVehicle(id);
+  else renderFare();
+});
+
+$('[data-km]').addEventListener('input', (e) => {
+  const km = Number(e.target.value);
+  if (!(km > 0)) return;
+  state.km = Math.min(km, 2500);
+  state.kmFrom = 'typed';
+  state.line = null;
+  map?.show(state);
+  renderFare();
+});
+
+$('[data-helper]').addEventListener('click', () => {
+  state.helper = !state.helper;
+  renderFare();
+});
+
+/* ---------- Trip: pickup, drop, route and map ---------- */
+
+const tripStatus = (text) => out('trip-status').forEach((el) => { el.textContent = text; });
+let routing = null;
+
+async function updateTrip() {
+  routing?.abort();
+  state.line = null;
+  if (state.kmFrom === 'route') state.kmFrom = 'sample';
+  map?.show(state);
+  renderFare();
+  if (!state.from || !state.to) return;
+
+  routing = new AbortController();
+  tripStatus('Measuring the road route…');
+  try {
+    const route = await roadRoute(state.from, state.to, routing.signal);
+    state.km = route.km;
+    state.kmFrom = 'route';
+    state.line = route.line;
+    tripStatus('');
+  } catch (err) {
+    if (err.name === 'AbortError') return;
+    tripStatus('Could not measure the route just now. Type the distance and the fare still works.');
+  }
+  map?.show(state);
+  renderFare();
+}
+
+// A text field with place suggestions, following the ARIA combobox pattern.
+function placeField(key) {
+  const root = $(`[data-place="${key}"]`);
+  const input = $('input', root);
+  const list = $('[role="listbox"]', root);
+  let items = [];
+  let active = -1;
+  let timer = 0;
+  let lookup = null;
+
+  function render(empty = false) {
+    list.replaceChildren(...items.map((place, i) => {
+      const li = document.createElement('li');
+      li.id = `${input.id}-opt-${i}`;
+      li.setAttribute('role', 'option');
+      li.setAttribute('aria-selected', i === active);
+      li.dataset.index = i;
+      li.append(place.name);
+      if (place.detail) li.append(Object.assign(document.createElement('small'), { textContent: place.detail }));
+      return li;
+    }));
+    if (empty) list.append(Object.assign(document.createElement('li'), { className: 'place__empty', textContent: 'No match. Try an area or a landmark nearby.' }));
+    list.hidden = !items.length && !empty;
+    input.setAttribute('aria-expanded', !list.hidden);
+    if (active >= 0) input.setAttribute('aria-activedescendant', `${input.id}-opt-${active}`);
+    else input.removeAttribute('aria-activedescendant');
+  }
+
+  function close() {
+    clearTimeout(timer);
+    lookup?.abort();
+    items = [];
+    active = -1;
+    render();
+  }
+
+  function set(place) {
+    close();
+    input.value = place?.label ?? '';
+    state[key] = place;
+    updateTrip();
+  }
+
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    lookup?.abort();
+    if (state[key]) {
+      state[key] = null;
+      updateTrip();
+    }
+    const query = input.value.trim();
+    if (query.length < 3) return close();
+    timer = setTimeout(async () => {
+      lookup = new AbortController();
+      try {
+        items = await searchPlaces(query, lookup.signal);
+        active = -1;
+        tripStatus('');
+        render(!items.length);
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+        close();
+        tripStatus('Place search is not answering just now. Type the distance and the fare still works.');
+      }
+    }, 280);
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !list.hidden) {
+      e.preventDefault();
+      return close();
+    }
+    if (!items.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      active = (active + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+      render();
+      $(`#${input.id}-opt-${active}`).scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      set(items[Math.max(active, 0)]);
+    }
+  });
+
+  // Keep focus in the field while a suggestion is being pressed.
+  list.addEventListener('pointerdown', (e) => e.preventDefault());
+  list.addEventListener('click', (e) => {
+    const li = e.target.closest('[data-index]');
+    if (li) set(items[Number(li.dataset.index)]);
+  });
+  input.addEventListener('blur', close);
+
+  return { set };
+}
+
+const fromField = placeField('from');
+placeField('to');
+
+$('[data-locate]').addEventListener('click', (e) => {
+  const button = e.currentTarget;
+  if (!navigator.geolocation) return tripStatus('This browser cannot share its location. Type the pickup instead.');
+  button.disabled = true;
+  tripStatus('Finding where you are…');
+  navigator.geolocation.getCurrentPosition(
+    async ({ coords }) => {
+      const here = { lat: coords.latitude, lon: coords.longitude };
+      let label = `My location (${here.lat.toFixed(4)}, ${here.lon.toFixed(4)})`;
+      try {
+        label = (await reversePlace(here.lat, here.lon))?.label ?? label;
+      } catch {
+        // The coordinates alone are enough to route from.
+      }
+      button.disabled = false;
+      tripStatus('');
+      fromField.set({ ...here, label });
+    },
+    (err) => {
+      button.disabled = false;
+      tripStatus(err.code === err.PERMISSION_DENIED
+        ? 'Location is blocked for this site. Type the pickup instead.'
+        : 'Could not find your location. Type the pickup instead.');
+    },
+    { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 },
+  );
+});
+
+// The map library is fetched only once the fare section is close to the viewport.
+function watchMap() {
+  const el = $('[data-map]');
+  const io = new IntersectionObserver(async ([entry]) => {
+    if (!entry.isIntersecting) return;
+    io.disconnect();
+    try {
+      map = await createMap(el, BRAND.accent);
+      map.show(state);
+    } catch (err) {
+      console.error(err);
+      el.closest('.tripmap').classList.add('is-down');
+    }
+  }, { rootMargin: '600px 0px' });
+  io.observe(el);
+}
+
+/* ---------- Scroll: hero fades out, showroom controls fade in ---------- */
+
+const hero = $('[data-hero]');
+const showroom = $('[data-showroom]');
+const nav = $('[data-nav]');
+let ticking = false;
+
+function travel() {
+  return stageEl.offsetHeight - window.innerHeight;
+}
+
+function onScroll() {
+  ticking = false;
+  const t = travel();
+  const p = t > 0 ? clamp(-stageEl.getBoundingClientRect().top / t, 0, 1) : 1;
+  const heroO = reducedMotion ? Number(p < 0.3) : 1 - smoothstep(0.03, 0.24, p);
+  const showO = reducedMotion ? Number(p > 0.5) : smoothstep(0.5, 0.68, p);
+  stageEl.style.setProperty('--hero', heroO.toFixed(3));
+  stageEl.style.setProperty('--show', showO.toFixed(3));
+  hero.inert = heroO < 0.5;
+  showroom.inert = showO < 0.5;
+  nav.classList.toggle('is-scrolled', window.scrollY > 8);
+}
+
+function requestScroll() {
+  if (ticking) return;
+  ticking = true;
+  requestAnimationFrame(onScroll);
+}
+
+function goToFleet(e) {
+  e.preventDefault();
+  window.scrollTo({ top: stageEl.offsetTop + travel() * 0.82, behavior: reducedMotion ? 'auto' : 'smooth' });
+  history.replaceState(null, '', '#fleet');
+}
+
+/* ---------- Boot ---------- */
+
+async function fontsReady() {
+  // The 3D liveries are drawn with the brand typeface, so it has to be loaded first.
+  const load = document.fonts.load('800 expanded 64px "Archivo Variable"');
+  await Promise.race([load, new Promise((r) => setTimeout(r, 2500))]);
+}
 
 async function startScene() {
-  const canvas = $('#scene');
-  const loader = $('#loader');
-  const done = () => loader.classList.add('is-hidden');
-  canvas.addEventListener('scene-ready', done, { once: true });
   try {
-    // The liveries are drawn to canvas textures, so the brand font has to be ready first.
-    await Promise.race([
-      document.fonts.load('800 64px "Sora Variable"'),
-      new Promise((r) => setTimeout(r, 1500)),
-    ]);
-    const { initScene } = await import('./scene/index.js');
-    scene = initScene(canvas, { reducedMotion });
-    scene.selectVehicle(activeVehicle);
+    await fontsReady();
+    const { initStage } = await import('./scene/index.js');
+    scene = initStage(canvas, {
+      stage: stageEl,
+      reducedMotion,
+      onThumbnails: showThumbnails,
+    });
+    // Apply anything the visitor changed while the scene was loading.
+    if (state.vehicle !== scene.selected) scene.select(state.vehicle);
+    scene.setPaint(PAINTS[state.paint].paint, PAINTS[state.paint].ink);
+    scene.setBay(state.bay);
+    scene.setCargo(state.cargo);
+    scene.setLights(state.lights);
+    stageEl.addEventListener('stage-grab', () => stageEl.classList.add('has-grabbed'), { once: true });
+    canvas.addEventListener('scene-ready', () => stageEl.classList.add('is-ready'), { once: true });
   } catch (err) {
-    console.warn('3D scene unavailable, showing the static background instead.', err);
-    document.body.classList.add('no-webgl');
-    done();
+    console.error(err);
+    document.documentElement.classList.add('no-webgl');
   }
 }
 
-/* ---------- Navigation ---------- */
-
-const nav = $('#nav');
-const onScroll = () => nav.classList.toggle('is-stuck', window.scrollY > 24);
-window.addEventListener('scroll', onScroll, { passive: true });
-onScroll();
-
-const revealer = new IntersectionObserver(
-  (entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      e.target.classList.add('is-in');
-      revealer.unobserve(e.target);
-    }
-  },
-  { threshold: 0.15 },
-);
-document.querySelectorAll('.reveal').forEach((el, i) => {
-  el.style.setProperty('--delay', `${(i % 4) * 70}ms`);
-  revealer.observe(el);
-});
-
-/* ---------- Fleet ---------- */
-
-let activeVehicle = 'truck';
-const tabs = $('#fleet-tabs');
-
-function renderVehicle(id) {
-  const v = FLEET.find((f) => f.id === id);
-  activeVehicle = id;
-  $('#fleet-class').textContent = v.klass;
-  $('#fleet-name').textContent = v.name;
-  $('#fleet-price').textContent = rupees(v.base);
-  $('#fleet-blurb').textContent = v.blurb;
-  $('#fleet-payload').textContent = v.payload;
-  $('#fleet-volume').textContent = v.volume;
-  $('#fleet-range').textContent = v.range;
-  $('#fleet-best').textContent = v.bestFor;
-  tabs.querySelectorAll('button').forEach((b) => {
-    const on = b.dataset.id === id;
-    b.setAttribute('aria-selected', on);
-    b.tabIndex = on ? 0 : -1;
-  });
-  const panel = $('#fleet-panel');
-  panel.classList.remove('is-swapping');
-  void panel.offsetWidth;
-  panel.classList.add('is-swapping');
-  scene?.selectVehicle(id);
+if (params.has('sheet')) {
+  document.documentElement.classList.add('is-sheet');
+  await fontsReady();
+  const { initSheet } = await import('./scene/sheet.js');
+  initSheet(canvas, params);
+} else {
+  renderVehicle();
+  renderToggles();
+  renderPaint();
+  for (const el of $$('[data-goto="fleet"]')) el.addEventListener('click', goToFleet);
+  window.addEventListener('scroll', requestScroll, { passive: true });
+  window.addEventListener('resize', requestScroll);
+  onScroll();
+  watchMap();
+  startScene();
 }
-
-for (const v of FLEET) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.role = 'tab';
-  b.dataset.id = v.id;
-  b.innerHTML = `<strong>${v.name}</strong><span>${v.payload}</span>`;
-  b.addEventListener('click', () => renderVehicle(v.id));
-  tabs.append(b);
-}
-tabs.addEventListener('keydown', (e) => {
-  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-  const i = FLEET.findIndex((f) => f.id === activeVehicle);
-  const next = FLEET[(i + (e.key === 'ArrowRight' ? 1 : -1) + FLEET.length) % FLEET.length];
-  renderVehicle(next.id);
-  tabs.querySelector(`[data-id="${next.id}"]`).focus();
-});
-renderVehicle(activeVehicle);
-
-/* ---------- KPIs ---------- */
-
-const shown = { deliveries: 0, onTime: 0, avgMin: 0, utilisation: 0 };
-let period = 'year';
-let liveTimer = null;
-let kpiVisible = false;
-
-function tween(key, to, render, ms = 1100) {
-  const from = shown[key];
-  if (reducedMotion || !kpiVisible) {
-    shown[key] = to;
-    render(to);
-    return;
-  }
-  const start = performance.now();
-  const step = (now) => {
-    const t = Math.min(1, (now - start) / ms);
-    const v = from + (to - from) * (1 - (1 - t) ** 3);
-    shown[key] = v;
-    render(v);
-    if (t < 1 && shown[key] === v) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-
-function delta(el, value, { unit = '%', goodWhenNegative = false } = {}) {
-  const good = goodWhenNegative ? value < 0 : value > 0;
-  const sign = value > 0 ? '+' : '−';
-  el.textContent = `${sign}${Math.abs(value)}${unit} vs previous`;
-  el.classList.toggle('chip--good', good);
-  el.classList.toggle('chip--bad', !good);
-}
-
-function sparkline(values) {
-  const W = 300;
-  const H = 80;
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const pts = values.map((v, i) => [
-    (i / (values.length - 1)) * W,
-    H - 8 - ((v - min) / (max - min || 1)) * (H - 20),
-  ]);
-  const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
-  $('#kpi-spark .spark__line').setAttribute('d', line);
-  $('#kpi-spark .spark__area').setAttribute('d', `${line} L${W} ${H} L0 ${H} Z`);
-}
-
-const RING = 2 * Math.PI * 50;
-
-function renderKpis() {
-  const d = KPI[period];
-  tween('deliveries', d.deliveries, (v) => { $('#kpi-deliveries').textContent = fmt.format(Math.round(v)); });
-  tween('onTime', d.onTime, (v) => {
-    $('#kpi-ontime').textContent = v.toFixed(1);
-    $('#kpi-ring').style.strokeDashoffset = RING * (1 - v / 100);
-  });
-  tween('avgMin', d.avgMin, (v) => { $('#kpi-time').textContent = Math.round(v); });
-  tween('utilisation', d.utilisation, (v) => { $('#kpi-util').textContent = Math.round(v); });
-
-  delta($('#kpi-deliveries-delta'), d.deliveriesDelta);
-  delta($('#kpi-ontime-delta'), d.onTimeDelta, { unit: ' pts' });
-  delta($('#kpi-time-delta'), d.avgDelta, { unit: ' min', goodWhenNegative: true });
-  delta($('#kpi-util-delta'), d.utilDelta, { unit: ' pts' });
-  $('#kpi-deliveries-foot').innerHTML = d.live
-    ? `<span class="dot dot--live"></span>Counting live. ${d.trendLabel}.`
-    : `${d.trendLabel}.`;
-  sparkline(d.trend);
-
-  const peak = Math.max(...d.buckets);
-  $('#kpi-buckets').innerHTML = d.buckets
-    .map((b, i) => `
-      <div class="bar">
-        <span class="bar__label">${BUCKETS[i]}</span>
-        <span class="bar__track"><i style="--w:${(b / peak) * 100}%"></i></span>
-        <span class="bar__value">${b}%</span>
-      </div>`)
-    .join('');
-  $('#kpi-classes').innerHTML = FLEET
-    .map((v) => `
-      <div class="meter">
-        <span class="meter__label">${v.name}</span>
-        <span class="meter__track"><i style="--w:${d.byClass[v.id]}%"></i></span>
-        <span class="meter__value">${d.byClass[v.id]}%</span>
-      </div>`)
-    .join('');
-
-  clearInterval(liveTimer);
-  if (d.live && !reducedMotion) {
-    liveTimer = setInterval(() => {
-      if (!kpiVisible || document.hidden) return;
-      shown.deliveries += 1 + Math.floor(Math.random() * 3);
-      $('#kpi-deliveries').textContent = fmt.format(Math.round(shown.deliveries));
-    }, 2200);
-  }
-}
-
-const periodEl = $('#period');
-for (const p of PERIODS) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.textContent = p.label;
-  b.dataset.id = p.id;
-  b.setAttribute('aria-pressed', p.id === period);
-  b.addEventListener('click', () => {
-    period = p.id;
-    periodEl.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.id === period));
-    renderKpis();
-  });
-  periodEl.append(b);
-}
-
-$('#kpi-strip').innerHTML = STRIP.map((s) => `<li><strong>${s.value}</strong><span>${s.label}</span></li>`).join('');
-$('#kpi-ring').style.strokeDasharray = RING;
-$('#kpi-ring').style.strokeDashoffset = RING;
-renderKpis();
-
-// Hold the counters at zero until the dashboard scrolls into view, then run them once.
-new IntersectionObserver((entries, obs) => {
-  if (!entries.some((e) => e.isIntersecting)) return;
-  kpiVisible = true;
-  Object.keys(shown).forEach((k) => { shown[k] = 0; });
-  renderKpis();
-  obs.disconnect();
-}, { threshold: 0.2 }).observe($('.kpi-grid'));
-
-/* ---------- Fare estimate ---------- */
-
-let quoteVehicle = 'van';
-const distance = $('#quote-distance');
-const quoteChips = $('#quote-vehicles');
-
-function renderQuote() {
-  const v = FLEET.find((f) => f.id === quoteVehicle);
-  const km = Number(distance.value);
-  $('#quote-distance-out').textContent = `${km} km`;
-  $('#quote-fare').textContent = rupees(v.base + v.perKm * km);
-  $('#quote-eta').textContent = `${v.eta} min`;
-  distance.style.setProperty('--fill', `${((km - distance.min) / (distance.max - distance.min)) * 100}%`);
-  quoteChips.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === quoteVehicle));
-  $('#quote-note').textContent = '';
-}
-
-for (const v of FLEET) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.dataset.id = v.id;
-  b.innerHTML = `${v.name}<small>${v.payload}</small>`;
-  b.addEventListener('click', () => { quoteVehicle = v.id; renderQuote(); });
-  quoteChips.append(b);
-}
-distance.addEventListener('input', renderQuote);
-$('#quote-form').addEventListener('submit', (e) => {
-  e.preventDefault();
-  $('#quote-note').textContent = 'This is a concept site, so bookings are not connected yet. Your estimate is shown above.';
-});
-renderQuote();
-
-$('#year').textContent = new Date().getFullYear();
-startScene();

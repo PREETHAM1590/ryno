@@ -1,37 +1,42 @@
-# Haulway
+# Bhejo
 
-A 3D logistics landing page. A convoy of four procedurally modelled electric vehicles
-(scooter, three-wheeler, cargo van and box truck) drives through a dusk cityscape behind
-the page, and the camera cuts to a new shot for each section as you scroll.
+A landing page for a goods-delivery service in Bengaluru: a 3D fleet you can turn around and open up, a list of services, and a fare estimator that measures the real road distance between a pickup and a drop.
 
-## Sections
-
-- **Hero** introduces the service.
-- **Services** lists what the network moves.
-- **Fleet** lets you pick a vehicle; the camera flies to it and the specs update.
-- **Performance** shows the KPIs: deliveries completed, on-time delivery rate, average
-  delivery time and fleet utilisation, switchable between 7 days, 30 days and 12 months.
-- **How it works** and an **instant fare** estimator close the page.
-
-All figures and fares are sample data in `src/data.js`.
-
-## Run
+Built with Vite, vanilla JavaScript and Three.js. No framework.
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm run build    # static output in dist/
+npm run build    # production build in dist/
 ```
 
-## Stack
+## What is on the page
 
-Vite, three.js and plain HTML/CSS/JS. No model files are downloaded: the vehicles, road
-and skyline are built in code under `src/scene/`.
+- **Fleet.** A bike, a three-wheeler, a mini truck and a 14 ft truck, modelled in code (`src/scene/vehicles/`). Scrolling turns the line-up into a showroom for one vehicle: drag to turn it, open the load bay, unload it, switch the headlights on, repaint it.
+- **Fare estimator.** Type a pickup and a drop, or use the location button to capture where you are. The route is drawn on an OpenStreetMap map and its length sets the fare. A load slider picks the smallest vehicle that carries the weight, and the picture of the vehicle changes with it.
+- **Services, how it works, footer.** Static content.
 
-| File | What it holds |
+`?sheet=truck` (or `bike`, `trike`, `mini`) shows a four-view contact sheet of one vehicle, for checking the models.
+
+## Where things live
+
+| File | Holds |
 | --- | --- |
-| `src/scene/vehicles.js` | The four vehicle models |
-| `src/scene/environment.js` | Sky, road, street lamps, container yards, skyline |
-| `src/scene/index.js` | Renderer, lighting, convoy animation, per-section camera shots |
-| `src/scene/kit.js` | Shared materials, geometry helpers and livery textures |
-| `src/main.js` | Page behaviour: fleet tabs, KPI dashboard, fare estimator |
+| `src/brand.js` | Name, domain, city and accent colour. The 3D liveries read it too. |
+| `src/data.js` | Vehicle copy, capacities, paints and the tariff. |
+| `src/trip.js` | Place search, reverse lookup, routing and the map. |
+| `src/main.js` | Page behaviour: controls, fare, scroll transitions. |
+| `src/scene/` | The Three.js stage, shared parts (`kit.js`) and one file per vehicle. |
+| `src/styles.css` | All styles. Colour and type tokens are at the top. |
+
+Icons are [Phosphor](https://phosphoricons.com), inlined at build time by a small plugin in `vite.config.js`: write `<i data-icon="truck"></i>` in `index.html`.
+
+## Before this goes live
+
+The following is placeholder content and needs replacing or confirming:
+
+- **The name "Bhejo"**, its domain and the `hello@bhejo.in` address.
+- **Fares** in `src/data.js`. They are sample numbers, not a rate card.
+- **Service claims**: cities covered, live tracking, goods cover, GST invoices, payment methods.
+- **Booking.** "Book this trip" opens an email with the trip filled in. It is not connected to a booking system.
+- **Map services.** `src/trip.js` calls the public demo servers of [Photon](https://photon.komoot.io) (search), [OSRM](https://project-osrm.org) (routing) and the OpenStreetMap tile server. They are free, shared and rate-limited, and not meant for production traffic. Host your own or use a paid provider, and change the three URLs at the top of the file. Keep the OpenStreetMap attribution on the map.
