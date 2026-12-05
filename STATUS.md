@@ -30,4 +30,5 @@ Checked in a desktop browser: slider to box count, vehicle swap, helper figure, 
 - Performance on a low-end phone: the models are heavier now. Measure, and cut detail if the frame rate drops.
 - Astryx and StyleX are installed but not used. The page is vanilla JS and CSS, and Astryx is a React component library, so adopting it means rewriting the page in React. Decide whether that is wanted.
 - Hallmark was installed but not run as a design review pass over the page.
+- Hairline figures: the route figure reacts less visibly than the other two (a small pin moving along a road), and at the end of the road the pin covers most of the door highlight. The figures were checked on a test page in both themes but not with real touch input, and their stroke tones use CSS `color-mix()` with no fallback for older browsers.
 - Before launch: the Bhejo name, fares, service claims (tracking, insurance, GST invoices) and coverage are placeholders. Booking goes to an email link. Place search, routing and map tiles use free public services that are rate-limited and not meant for production.
