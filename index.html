@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Haulway — Move anything. Miss nothing.</title>
+    <meta
+      name="description"
+      content="Haulway is an electric-first freight network for parcels, pallets and full truckloads, with upfront fares, verified drivers and live tracking."
+    />
+    <meta name="theme-color" content="#05080e" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div class="loader" id="loader" aria-hidden="true">
+      <span class="loader__mark"></span>
+      <span class="loader__text">Starting engines</span>
+    </div>
+
+    <header class="nav" id="nav">
+      <a class="brand" href="#top" aria-label="Haulway home">
+        <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="9" fill="#c8f542" />
+          <path d="M9 10l6 6-6 6M16.5 10l6 6-6 6" fill="none" stroke="#11151b" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>Haulway</span>
+      </a>
+      <nav class="nav__links" aria-label="Primary">
+        <a href="#services">Services</a>
+        <a href="#fleet">Fleet</a>
+        <a href="#performance">Performance</a>
+        <a href="#process">How it works</a>
+      </nav>
+      <a class="btn btn--primary btn--sm" href="#quote">Get a fare</a>
+    </header>
+
+    <main id="top">
+      <section class="section hero" data-cam="hero">
+        <div class="wrap">
+          <div class="hero__copy">
+            <p class="eyebrow"><span class="dot"></span>Electric-first freight · 42 cities</p>
+            <h1>Move anything.<br /><em>Miss nothing.</em></h1>
+            <p class="lede">
+              Haulway is the on-demand freight network for parcels, pallets and full truckloads. Upfront fares,
+              verified drivers and live tracking from pickup to proof of delivery.
+            </p>
+            <div class="hero__actions">
+              <a class="btn btn--primary" href="#quote">Get an instant fare</a>
+              <a class="btn btn--ghost" href="#performance">See live performance</a>
+            </div>
+            <ul class="hero__stats" aria-label="Highlights">
+              <li><strong>2.4M+</strong><span>deliveries completed</span></li>
+              <li><strong>97.2%</strong><span>delivered on time</span></li>
+              <li><strong>43 min</strong><span>average in-city delivery</span></li>
+            </ul>
+          </div>
+        </div>
+        <a class="scroll-cue" href="#services" aria-label="Scroll to services"><span></span>Scroll</a>
+      </section>
+
+      <section class="section services" id="services" data-cam="services">
+        <div class="wrap wrap--right">
+          <div class="panel-col">
+            <p class="eyebrow"><span class="dot"></span>What we move</p>
+            <h2>One network for every kind of load.</h2>
+            <p class="lede">From a single envelope to a full house shift, book the right vehicle in under a minute.</p>
+            <div class="service-grid">
+              <article class="card reveal">
+                <span class="card__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8" /></svg>
+                </span>
+                <h3>Express parcels</h3>
+                <p>Documents and small packages picked up in minutes and delivered across town within the hour.</p>
+              </article>
+              <article class="card reveal">
+                <span class="card__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M3 21V9l6-4v4l6-4v4l6-4v16H3zM8 21v-5h4v5M16 13h1M16 17h1" /></svg>
+                </span>
+                <h3>Business distribution</h3>
+                <p>Scheduled routes, multi-drop runs and restocks for retailers, D2C brands and cloud kitchens.</p>
+              </article>
+              <article class="card reveal">
+                <span class="card__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6" /></svg>
+                </span>
+                <h3>Home &amp; office moves</h3>
+                <p>Furniture, appliances and full shifts with loading help and transit cover built in.</p>
+              </article>
+              <article class="card reveal">
+                <span class="card__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M4 6h16v5H4zM4 13h16v5H4zM7 8.5h.01M7 15.5h.01M11 8.5h6M11 15.5h6" /></svg>
+                </span>
+                <h3>Enterprise freight</h3>
+                <p>Dedicated fleets, API booking and consolidated invoicing for high-volume shippers.</p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section fleet" id="fleet" data-cam="fleet">
+        <div class="wrap">
+          <div class="panel-col">
+            <p class="eyebrow"><span class="dot"></span>The fleet</p>
+            <h2>The right ride for every load.</h2>
+            <div class="tabs" role="tablist" aria-label="Vehicle class" id="fleet-tabs"></div>
+            <div class="glass fleet__panel" id="fleet-panel" role="tabpanel" aria-live="polite">
+              <div class="fleet__head">
+                <div>
+                  <p class="fleet__class" id="fleet-class"></p>
+                  <h3 class="fleet__name" id="fleet-name"></h3>
+                </div>
+                <p class="fleet__price">from <strong id="fleet-price"></strong></p>
+              </div>
+              <p class="fleet__blurb" id="fleet-blurb"></p>
+              <dl class="specs">
+                <div><dt>Payload</dt><dd id="fleet-payload"></dd></div>
+                <div><dt>Cargo volume</dt><dd id="fleet-volume"></dd></div>
+                <div><dt>Range per charge</dt><dd id="fleet-range"></dd></div>
+                <div><dt>Best for</dt><dd id="fleet-best"></dd></div>
+              </dl>
+            </div>
+            <p class="hint">Pick a vehicle and the camera follows it on the road.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section performance" id="performance" data-cam="kpi">
+        <div class="wrap">
+          <div class="performance__head">
+            <div>
+              <p class="eyebrow"><span class="dot dot--live"></span>Network performance</p>
+              <h2>The numbers we run the network by.</h2>
+            </div>
+            <div class="segmented" role="group" aria-label="Reporting period" id="period"></div>
+          </div>
+
+          <div class="kpi-grid">
+            <article class="glass kpi reveal">
+              <header>
+                <h3>Deliveries completed</h3>
+                <span class="chip" id="kpi-deliveries-delta"></span>
+              </header>
+              <p class="kpi__value" id="kpi-deliveries">0</p>
+              <svg class="spark" id="kpi-spark" viewBox="0 0 300 80" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="spark-fill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#c8f542" stop-opacity="0.35" />
+                    <stop offset="1" stop-color="#c8f542" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                <path class="spark__area" fill="url(#spark-fill)" />
+                <path class="spark__line" fill="none" />
+              </svg>
+              <p class="kpi__foot" id="kpi-deliveries-foot"></p>
+            </article>
+
+            <article class="glass kpi reveal">
+              <header>
+                <h3>On-time delivery rate</h3>
+                <span class="chip" id="kpi-ontime-delta"></span>
+              </header>
+              <div class="kpi__ring">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                  <circle class="ring__track" cx="60" cy="60" r="50" />
+                  <circle class="ring__value" id="kpi-ring" cx="60" cy="60" r="50" />
+                </svg>
+                <p class="kpi__value"><span id="kpi-ontime">0</span><small>%</small></p>
+              </div>
+              <p class="kpi__foot">Delivered inside the promised window. SLA target 95%.</p>
+            </article>
+
+            <article class="glass kpi reveal">
+              <header>
+                <h3>Average delivery time</h3>
+                <span class="chip" id="kpi-time-delta"></span>
+              </header>
+              <p class="kpi__value"><span id="kpi-time">0</span><small> min</small></p>
+              <div class="bars" id="kpi-buckets"></div>
+              <p class="kpi__foot">Pickup to drop-off, in-city orders.</p>
+            </article>
+
+            <article class="glass kpi reveal">
+              <header>
+                <h3>Fleet utilisation</h3>
+                <span class="chip" id="kpi-util-delta"></span>
+              </header>
+              <p class="kpi__value"><span id="kpi-util">0</span><small>%</small></p>
+              <div class="meters" id="kpi-classes"></div>
+              <p class="kpi__foot">Share of on-shift hours spent on a paid trip.</p>
+            </article>
+          </div>
+
+          <ul class="kpi-strip reveal" id="kpi-strip"></ul>
+          <p class="footnote">Figures shown are illustrative sample data for this demo.</p>
+        </div>
+      </section>
+
+      <section class="section process" id="process" data-cam="process">
+        <div class="wrap">
+          <div class="process__head">
+            <p class="eyebrow"><span class="dot"></span>How it works</p>
+            <h2>Booked in a minute. Tracked to the door.</h2>
+          </div>
+          <ol class="steps">
+            <li class="glass step reveal">
+              <span class="step__n">01</span>
+              <h3>Set pickup and drop</h3>
+              <p>Enter both addresses, pick a vehicle and see the full fare before you confirm.</p>
+            </li>
+            <li class="glass step reveal">
+              <span class="step__n">02</span>
+              <h3>Get matched</h3>
+              <p>A verified driver nearby accepts your trip, usually in under sixty seconds.</p>
+            </li>
+            <li class="glass step reveal">
+              <span class="step__n">03</span>
+              <h3>Track it live</h3>
+              <p>Follow the vehicle on the map and share a tracking link with the receiver.</p>
+            </li>
+            <li class="glass step reveal">
+              <span class="step__n">04</span>
+              <h3>Delivered with OTP</h3>
+              <p>Handover is confirmed with a one-time code. Pay by UPI, card or cash and get a digital receipt.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section quote" id="quote" data-cam="quote">
+        <div class="wrap">
+          <div class="glass quote__card">
+            <p class="eyebrow"><span class="dot"></span>Instant fare</p>
+            <h2>Ready when your load is.</h2>
+            <p class="lede">Choose a vehicle and a distance to see an indicative fare.</p>
+            <form id="quote-form" novalidate>
+              <fieldset class="field">
+                <legend>Vehicle</legend>
+                <div class="chips" id="quote-vehicles"></div>
+              </fieldset>
+              <div class="field">
+                <label for="quote-distance">Distance <output id="quote-distance-out" for="quote-distance"></output></label>
+                <input type="range" id="quote-distance" min="2" max="60" value="14" step="1" />
+              </div>
+              <div class="quote__result">
+                <div>
+                  <span>Estimated fare</span>
+                  <strong id="quote-fare"></strong>
+                </div>
+                <div>
+                  <span>Pickup in about</span>
+                  <strong id="quote-eta"></strong>
+                </div>
+              </div>
+              <button class="btn btn--primary btn--block" type="submit">Book this delivery</button>
+              <p class="form-note" id="quote-note" role="status"></p>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer__inner">
+        <a class="brand" href="#top">
+          <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="9" fill="#c8f542" />
+            <path d="M9 10l6 6-6 6M16.5 10l6 6-6 6" fill="none" stroke="#11151b" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Haulway</span>
+        </a>
+        <nav aria-label="Footer">
+          <a href="#services">Services</a>
+          <a href="#fleet">Fleet</a>
+          <a href="#performance">Performance</a>
+          <a href="#process">How it works</a>
+          <a href="#quote">Get a fare</a>
+        </nav>
+        <p>© <span id="year"></span> Haulway. Concept site with sample data.</p>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

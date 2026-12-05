@@ -1,0 +1,117 @@
+// Sample content for the demo. Replace with real figures or wire to an API.
+
+export const FLEET = [
+  {
+    id: 'scooter',
+    name: 'Dash',
+    klass: 'Electric two-wheeler',
+    blurb: 'The fastest way through traffic for anything that fits in a top box.',
+    payload: '20 kg',
+    volume: '60 L',
+    range: '110 km',
+    bestFor: 'Documents, food, small parcels',
+    base: 40,
+    perKm: 9,
+    eta: 6,
+  },
+  {
+    id: 'trike',
+    name: 'Trio',
+    klass: 'Electric three-wheeler',
+    blurb: 'A closed cargo box that slips down narrow lanes and carries half a tonne.',
+    payload: '500 kg',
+    volume: '3.4 m³',
+    range: '140 km',
+    bestFor: 'Restocks, cartons, appliances',
+    base: 120,
+    perKm: 18,
+    eta: 9,
+  },
+  {
+    id: 'van',
+    name: 'Volt',
+    klass: 'Electric cargo van',
+    blurb: 'Weatherproof, walk-in load space for bulk orders and small moves.',
+    payload: '1,200 kg',
+    volume: '9.5 m³',
+    range: '260 km',
+    bestFor: 'Bulk orders, furniture, small moves',
+    base: 240,
+    perKm: 26,
+    eta: 12,
+  },
+  {
+    id: 'truck',
+    name: 'Atlas',
+    klass: '17 ft electric box truck',
+    blurb: 'Our biggest body, for full house shifts and palletised business freight.',
+    payload: '5,000 kg',
+    volume: '28 m³',
+    range: '320 km',
+    bestFor: 'House shifting, business freight',
+    base: 480,
+    perKm: 42,
+    eta: 18,
+  },
+];
+
+export const PERIODS = [
+  { id: 'week', label: '7 days' },
+  { id: 'month', label: '30 days' },
+  { id: 'year', label: '12 months' },
+];
+
+export const BUCKETS = ['Under 30 min', '30 to 45 min', '45 to 60 min', 'Over 60 min'];
+
+export const KPI = {
+  week: {
+    deliveries: 48920,
+    deliveriesDelta: 6.2,
+    trend: [6410, 6820, 6590, 7040, 7310, 7480, 7270],
+    trendLabel: 'Daily volume, last 7 days',
+    onTime: 98.1,
+    onTimeDelta: 0.5,
+    avgMin: 38,
+    avgDelta: -3,
+    buckets: [44, 34, 16, 6],
+    utilisation: 87,
+    utilDelta: 2.4,
+    byClass: { scooter: 93, trike: 89, van: 85, truck: 79 },
+    live: true,
+  },
+  month: {
+    deliveries: 212480,
+    deliveriesDelta: 8.4,
+    trend: [6480, 6620, 6550, 6830, 6990, 6940, 7180, 7320, 7210, 7460, 7590, 7640],
+    trendLabel: 'Daily volume, last 30 days',
+    onTime: 97.6,
+    onTimeDelta: 0.3,
+    avgMin: 41,
+    avgDelta: -2,
+    buckets: [38, 36, 18, 8],
+    utilisation: 84,
+    utilDelta: 1.6,
+    byClass: { scooter: 91, trike: 86, van: 82, truck: 77 },
+  },
+  year: {
+    deliveries: 2418300,
+    deliveriesDelta: 31.5,
+    trend: [152, 162, 169, 178, 183, 196, 203, 218, 226, 235, 242, 254],
+    trendLabel: 'Monthly volume (thousands), last 12 months',
+    onTime: 97.2,
+    onTimeDelta: 1.1,
+    avgMin: 43,
+    avgDelta: -6,
+    buckets: [35, 37, 19, 9],
+    utilisation: 82,
+    utilDelta: 4.2,
+    byClass: { scooter: 89, trike: 84, van: 80, truck: 75 },
+  },
+};
+
+export const STRIP = [
+  { value: '3,860', label: 'Active vehicles' },
+  { value: '42', label: 'Cities served' },
+  { value: '96.8%', label: 'First-attempt delivery' },
+  { value: '1,240 t', label: 'CO₂ avoided this year' },
+];
