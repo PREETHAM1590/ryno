@@ -105,8 +105,8 @@ export function buildTruck() {
     return [0.07 * (1 - (z / 0.97) ** 2) * 0.6, 0, z];
   });
   const visor = sweep(rrect(0.34, 0.016, 0.007, 2), visorPath, M.accent, { up: [0, 1, 0] });
-  visor.position.set(2.99, 2.19, 0);
-  visor.rotation.z = -0.4;
+  visor.position.set(2.86, 2.215, 0);
+  visor.rotation.z = -0.22;
   g.add(visor);
   for (const z of [-0.6, -0.3, 0, 0.3, 0.6]) {
     const p = cab.topAt(2.7, z);
@@ -130,7 +130,7 @@ export function buildTruck() {
   g.add(steeringWheel(0.21, [2.7, 1.3, 0.52], [2.5, 1.52, 0.52]));
 
   /* Front end: curved face, grille, twin-lamp clusters, stepped bumper */
-  const fz = 0.66;
+  const fz = 0.65;
   const bx = (z) => 3.0 - 0.17 * (Math.abs(z) / 1.0) ** 3;
   const bumper = Array.from({ length: 29 }, (_, i) => {
     const z = -1.0 + (2.0 * i) / 28;
@@ -142,9 +142,9 @@ export function buildTruck() {
   g.add(numberPlate('KA 51 AB 2049', '+x', bx(0) + 0.162, 0.74, 0, { w: 0.5 }));
   for (const s of [-1, 1]) {
     const lz = s * fz;
-    const lamp = headlamp({ w: 0.52, h: 0.24, d: 0.12, amberSide: s, twin: true });
-    lamp.position.set(front(lz, 1.0) + 0.005, 1.0, lz);
-    lamp.rotation.y = -s * 0.22;
+    const lamp = headlamp({ w: 0.5, h: 0.24, d: 0.12, amberSide: s, twin: true });
+    lamp.position.set(front(lz, 1.0) + 0.014, 1.0, lz);
+    lamp.rotation.y = -s * 0.1;
     g.add(lamp);
     g.add(flare(flares, front(lz, 1.0) + 0.08, 1.0, lz, 1.0));
     // Fog lamp in the bumper corner
@@ -156,8 +156,8 @@ export function buildTruck() {
     g.add(box(0.1, 0.16, 0.03, P.plastic, bx(s * 0.35) + 0.15, 0.56, s * 0.35, 0.01)); // tow eye cover
   }
   const gx = front(0, 1.08);
-  g.add(box(0.04, 0.56, 0.84, P.plastic, gx + 0.004, 1.07, 0, 0.02)); // grille surround
-  for (let i = 0; i < 7; i++) g.add(box(0.026, 0.034, 0.74, M.paint, gx + 0.026, 0.86 + i * 0.065, 0, 0.01)); // slats
+  g.add(box(0.04, 0.56, 0.76, P.plastic, gx + 0.004, 1.07, 0, 0.02)); // grille surround
+  for (let i = 0; i < 7; i++) g.add(box(0.026, 0.034, 0.66, M.paint, gx + 0.026, 0.86 + i * 0.065, 0, 0.01)); // slats
   g.add(box(0.02, 0.5, 0.05, P.dark, gx + 0.018, 1.07, 0, 0.004)); // centre divider shadow
   g.add(cyl(0.062, 0.02, M.chrome, gx + 0.04, 1.37, 0, 'x', 24)); // badge
   g.add(cyl(0.044, 0.024, M.accent, gx + 0.045, 1.37, 0, 'x', 24));
@@ -239,7 +239,7 @@ export function buildTruck() {
   for (let x = X0 + 0.3; x < X1 - 0.2; x += 0.5) g.add(box(0.05, 0.08, BW - 0.06, M.chassis, x, FLOOR - 0.09, 0, 0.01));
   g.add(box(LEN, 0.05, BW, M.paint, CX, TOP - 0.025, 0, 0.02)); // roof
   for (let x = X0 + 0.4; x < X1 - 0.2; x += 0.5) g.add(box(0.05, 0.03, BW - 0.04, M.paint, x, TOP + 0.01, 0, 0.012)); // roof ribs
-  g.add(box(0.04, H, BW, M.ply, X1 - 0.06, FLOOR + H / 2, 0)); // front lining
+  g.add(box(0.04, H, BW, M.ply, X1 - 0.11, FLOOR + H / 2, 0)); // front lining
   const wall = corrugated({ length: BW - 0.2, height: H - 0.12, pitch: 0.11, depth: 0.014, mat: M.paint });
   wall.rotation.y = Math.PI / 2;
   wall.position.set(X1 - 0.04, FLOOR + 0.06, 0);

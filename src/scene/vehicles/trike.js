@@ -214,25 +214,31 @@ export function buildTrike() {
     const xt = 1.2;
     return [xb + (xt - xb) * v + 0.075 * (1 - uu * uu) + 0.03 * uu * uu * uu * uu - grow * 0.1 * Math.abs(uu), yb + (yt - yb) * v, uu * hw];
   };
-  const rubber = surf((u, v) => scr(u, v * 1.1 - 0.05, 0.034), 14, 6, M.trim, true);
-  rubber.position.x = -0.004;
+  const G = 0.036;
+  const strips = [
+    (u, t) => scr(u, -0.045 * t, G * t),
+    (u, t) => scr(u, 1 + 0.045 * t, G * t),
+    (u, t) => scr(0, u, G * t),
+    (u, t) => scr(1, u, G * t),
+  ];
+  for (const fn of strips) add(surf(fn, 14, 2, M.trim));
   const glass = surf((u, v) => scr(u, v), 14, 6, M.glass, true);
   glass.castShadow = false;
-  add(rubber, glass);
-  const wiperA = scr(0.72, 0.04);
-  const wiperB = scr(0.38, 0.72);
+  add(glass);
+  const wiperA = scr(0.76, 0.05);
+  const wiperB = scr(0.36, 0.7);
   const off = (p, d) => [p[0] + d, p[1], p[2]];
   add(
-    rod(off(wiperA, 0.012), off(wiperB, 0.012), 0.005, M.black, 6),
-    rod(off(scr(0.58, 0.45), 0.014), off(scr(0.28, 0.5), 0.014), 0.0045, M.black, 6),
-    sphere(0.012, M.black, ...off(wiperA, 0.012)),
+    rod(off(wiperA, 0.012), off(wiperB, 0.012), 0.0065, M.black, 6),
+    rod(off(scr(0.86, 0.0), 0.012), off(scr(0.56, 0.38), 0.014), 0.0045, M.black, 6),
+    sphere(0.013, M.black, ...off(scr(0.86, 0.0), 0.012)),
   );
   // A-pillars follow the screen edges
   for (const s of SIDES) {
     const p0 = scr(s > 0 ? 1 : 0, 0, 0.035);
     const p1 = scr(s > 0 ? 1 : 0, 0.5, 0.04);
     const p2 = scr(s > 0 ? 1 : 0, 1, 0.035);
-    add(tube([[p0[0] + 0.02, p0[1] - 0.04, p0[2]], p1, [p2[0] - 0.02, p2[1] + 0.05, p2[2]]], 0.03, M.paint, { radial: 10 }));
+    add(tube([[p0[0] + 0.02, p0[1] - 0.04, p0[2]], p1, [p2[0] - 0.015, p2[1] - 0.05, p2[2]]], 0.03, M.paint, { radial: 10 }));
   }
 
   // Roof with rounded plan, gutters and a front brow
@@ -349,7 +355,7 @@ export function buildTrike() {
       box(0.012, 0.03, 0.05, M.reflector, -1.56, 0.64 - 0.03, s * 0.62 - s * 0.14, 0.004),
     );
     add(guard({ r: R, a0: Math.PI * 0.62, a1: Math.PI * 1.45, half: 0.088, gap: 0.025, lift: 0.025, mat: M.paint, x: RA, y: R, z: s * 0.62 }));
-    add(box(0.012, 0.22, 0.2, M.flap, RA - 0.31, 0.27, s * 0.62, 0.006));
+    add(box(0.012, 0.17, 0.15, M.flap, RA - 0.3, 0.3, s * 0.62, 0.006));
     add(rod([RA - 0.28, 0.5, s * 0.62], [RA - 0.3, 0.38, s * 0.62], 0.006, M.black));
   }
 

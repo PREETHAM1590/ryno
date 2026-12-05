@@ -621,7 +621,9 @@ export function wheelFour({ r, w, rimR = r * 0.6, studs = 4, boltR = rimR * 0.45
   const dish = new THREE.LatheGeometry(prof.map(([a, b]) => new THREE.Vector2(a, b)), 40);
   dish.rotateX(Math.PI / 2);
   g.add(mesh(dish, P.wheel));
-  g.add(cyl(rimR * 0.985, w * 0.78, M.chassis, 0, 0, -0.04 * w, 'z', 28));
+  const barrel = new THREE.CylinderGeometry(rimR * 0.985, rimR * 0.985, w * 0.78, 28, 1, true);
+  barrel.rotateX(Math.PI / 2);
+  g.add(mesh(barrel, M.chassis, 0, 0, -0.04 * w));
   // Raised rim lip, painted and brighter than the dish
   const lip = new THREE.TorusGeometry(rimR * 0.985, w * 0.035, 8, 40);
   const lipMesh = mesh(lip, M.rim, 0, 0, 0.405 * w);

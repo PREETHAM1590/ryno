@@ -13,12 +13,13 @@ Branch `bhejo-redesign`. Last updated 5 December 2026.
 - **Hairline figures** on the three "How it works" steps (`src/figures.js`, `src/figures/`): line drawings that answer the pointer.
 - **Tooling the owner asked for**: `@astryxdesign/core`, `@stylexjs/stylex`, `@astryxdesign/theme-neutral`, `@astryxdesign/cli` installed; `npx astryx init` run (`AGENTS.md`, `GEMINI.md`); Hallmark skill added globally; Hairline skill added to the repo (`.agents/skills`).
 - **Model contact sheet** for development: `/sheet.html?sheet=mini` (also `bike`, `trike`, `truck`, `helper`; options are listed in `sheet.html`).
+- **More realistic vehicle models** (`src/scene/vehicles/`): all four rebuilt with curved, lofted bodies and much more detail. The mini truck and 14 ft truck share `parts-four.js`; the bike and three-wheeler share `parts-light.js`. The 14 ft truck has a rounded cab, slatted grille and ribbed container with opening rear doors; the three-wheeler has a rounded nose and curved screen; the bike has spoked wheels, engine detail and a legible delivery box with a lid that opens.
 
-Checked in a desktop browser: slider to box count, vehicle swap, helper figure, the loading game by button and by click, night mode in the showroom. `vite build` passes.
+Checked in a desktop browser: slider to box count, vehicle swap, helper figure, the loading game by button and by click, night mode in the showroom, and a four-angle contact sheet of each vehicle with its load bay open. `vite build` passes.
 
-## In progress when this was written
+## Stopped part-way
 
-- **More realistic vehicle models** (`src/scene/vehicles/`). The mini truck and 14 ft truck (`parts-four.js`) and the bike and three-wheeler (`parts-light.js`) are being rebuilt with curved, lofted bodies and far more detail. The files in this commit build and render, but the work on them was not finished or reviewed. See the notes at the end of this file for whether a later commit closed this out.
+- The vehicle modelling was stopped before its last review passes. Every model builds and renders correctly on the contact sheet, but close-up angles, recolouring and each cargo count were not all checked after the final edits.
 
 ## Remaining
 
