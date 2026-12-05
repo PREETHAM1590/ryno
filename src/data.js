@@ -93,6 +93,13 @@ export function loadAt(pos) {
   return Math.max(1, Math.round(kg / STEP[i]) * STEP[i]);
 }
 
+/** How full a vehicle is at a given load, from just above 0 to 1. */
+export function fillFor(id, kg) {
+  const i = ORDER.indexOf(id);
+  const lo = i ? VEHICLES[ORDER[i - 1]].maxKg : 0;
+  return Math.min(1, Math.max(0.04, (kg - lo) / (VEHICLES[id].maxKg - lo)));
+}
+
 /** The middle of a vehicle's stretch of the slider. */
 export function posForVehicle(id) {
   return Math.round((ORDER.indexOf(id) + 0.5) * BAND);

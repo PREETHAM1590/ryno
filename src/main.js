@@ -1,8 +1,9 @@
 import '@fontsource-variable/archivo/wdth.css';
 import './styles.css';
-import { VEHICLES, PAINTS, INCLUDED_KM, fare, loadAt, vehicleForLoad, posForVehicle } from './data.js';
+import { VEHICLES, PAINTS, INCLUDED_KM, fare, loadAt, fillFor, vehicleForLoad, posForVehicle } from './data.js';
 import { BRAND } from './brand.js';
 import { searchPlaces, reversePlace, roadRoute, directionsUrl, createMap } from './trip.js';
+import { mountFigures } from './figures.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -23,9 +24,11 @@ const state = {
   vehicle: 'mini',
   paint: 0,
   bay: false,
-  cargo: true,
   lights: false,
   helper: false,
+  night: document.documentElement.dataset.theme === 'dark',
+  // The loading game in the showroom, as last reported by the scene.
+  game: { on: false, done: false, loaded: 0, total: 0, seconds: 0 },
   // Load slider position, 0 to 100. The vehicle follows it.
   pos: posForVehicle('mini'),
   km: 12,
@@ -38,6 +41,7 @@ const state = {
 let scene = null;
 let map = null;
 let thumbs = {};
+let lightsTouched = false;
 
 const km1 = (n) => n.toLocaleString('en-IN', { maximumFractionDigits: 1 });
 const weight = (kg) => (kg < 1000 ? `${kg} kg` : `${(kg / 1000).toLocaleString('en-IN', { maximumFractionDigits: 2 })} tonnes`);
@@ -54,24 +58,16 @@ function renderVehicle() {
   for (const key of ['name', 'kind', 'line', 'payload', 'space']) out(key).forEach((el) => { el.textContent = v[key]; });
   out('from').forEach((el) => { el.textContent = rupees(v.base); });
   out('bay').forEach((el) => { el.textContent = state.bay ? v.bayClose : v.bayOpen; });
-  renderQuoteImage();
   renderFare();
 }
 
-function renderQuoteImage() {
-  const img = $('[data-quote-img]');
-  const src = thumbs[state.vehicle];
-  if (!src || img.dataset.shown === src) return;
-  const swapped = img.dataset.vehicle && img.dataset.vehicle !== state.vehicle;
-  img.dataset.shown = src;
-  img.dataset.vehicle = state.vehicle;
-  img.src = src;
-  img.alt = `${VEHICLES[state.vehicle].name} in Bhejo livery`;
-  // A new vehicle rolls in; a repaint of the same one just swaps.
-  if (swapped && !reducedMotion) img.animate(
-    [{ opacity: 0, transform: 'translateX(-28px)' }, { opacity: 1, transform: 'none' }],
-    { duration: 380, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' },
-  );
+// The fare card's 3D view: the vehicle fills up as the load slider rises, and the helper stands by when added.
+function renderCard(kg, helper) {
+  const v = VEHICLES[state.vehicle];
+  const fill = fillFor(state.vehicle, kg);
+  scene?.setCard({ fill, helper });
+  const full = fill > 0.9 ? 'full' : fill > 0.6 ? 'about three-quarters full' : fill > 0.35 ? 'about half full' : 'lightly loaded';
+  $('[data-rig]').setAttribute('aria-label', `${v.name}, ${full}${helper ? ', with a loading helper' : ''}. Drag, or use the left and right arrow keys, to turn it.`);
 }
 
 function renderFare() {
@@ -103,6 +99,7 @@ function renderFare() {
     el.textContent = helperAllowed ? `${rupees(v.helper)} for loading and unloading` : 'Not needed for a bike';
   });
   $('[data-row="help"]').hidden = !helper;
+  renderCard(kg, helper);
 
   const sw = $('[data-helper]');
   sw.disabled = !helperAllowed;
@@ -140,6 +137,70 @@ function renderFare() {
 function renderToggles() {
   for (const b of $$('[data-toggle]')) b.setAttribute('aria-pressed', state[b.dataset.toggle]);
   out('bay').forEach((el) => { el.textContent = state.bay ? VEHICLES[state.vehicle].bayClose : VEHICLES[state.vehicle].bayOpen; });
+  // While boxes are going aboard the load bay stays open.
+  $('[data-toggle="bay"]').disabled = state.game.on;
+}
+
+function renderGame() {
+  const g = state.game;
+  const active = g.on || g.done;
+  $('[data-game]').hidden = !active;
+  stageEl.classList.toggle('is-loading', active);
+  $('[data-game-toggle]').setAttribute('aria-pressed', g.on);
+  out('game-tile').forEach((el) => { el.textContent = g.on ? 'Stop loading' : 'Load it yourself'; });
+  out('game-status').forEach((el) => {
+    el.textContent = g.done
+      ? `All aboard in ${g.seconds.toFixed(1)} seconds.`
+      : g.loaded ? 'Keep going.' : 'Tap a box to put it aboard.';
+  });
+  out('game-count').forEach((el) => { el.textContent = `${g.loaded} of ${g.total}`; });
+  $('[data-game-meter]').style.setProperty('--done', g.total ? g.loaded / g.total : 0);
+  $('[data-game-next]').hidden = g.done;
+  $('[data-game-all]').hidden = g.done;
+  $('[data-game-again]').hidden = !g.done;
+  renderToggles();
+}
+
+let closing = 0;
+function onGame(info) {
+  const was = state.game.on || state.game.done;
+  state.game = info;
+  clearTimeout(closing);
+  if (info.on) state.bay = true;
+  // Stopped part-way: everything goes back aboard and the bay shuts.
+  if (was && !info.on && !info.done) closeBay();
+  // Finished: let the last box land, then shut the bay on it.
+  if (info.done) closing = setTimeout(closeBay, 900);
+  renderGame();
+}
+
+function closeBay() {
+  state.bay = false;
+  scene?.setBay(false);
+  renderToggles();
+}
+
+function renderTheme() {
+  $('[data-theme-toggle]').setAttribute('aria-pressed', state.night);
+  $('meta[name="theme-color"]').content = state.night ? '#0e0f11' : '#ecedef';
+}
+
+function setNight(on) {
+  state.night = on;
+  document.documentElement.dataset.theme = on ? 'dark' : 'light';
+  try {
+    localStorage.setItem('bhejo-theme', on ? 'dark' : 'light');
+  } catch {
+    // Private browsing: the choice simply lasts for this visit.
+  }
+  // Headlamps follow the time of day until the visitor takes the switch themselves.
+  if (!lightsTouched) state.lights = on;
+  scene?.setNight(on);
+  scene?.setLights(state.lights);
+  renderTheme();
+  renderToggles();
+  clearTimeout(repaint);
+  repaint = setTimeout(() => scene && showThumbnails(scene.snapshots()), 450);
 }
 
 function renderPaint() {
@@ -173,7 +234,6 @@ function selectPaint(i) {
 function showThumbnails(next) {
   thumbs = next;
   for (const img of $$('[data-thumb]')) img.src = thumbs[img.dataset.thumb];
-  renderQuoteImage();
 }
 
 // Arrow keys move through a radio group, as they do in a native one.
@@ -214,11 +274,27 @@ for (const b of $$('[data-toggle]')) {
     const key = b.dataset.toggle;
     state[key] = !state[key];
     if (key === 'bay') scene?.setBay(state.bay);
-    if (key === 'cargo') scene?.setCargo(state.cargo);
-    if (key === 'lights') scene?.setLights(state.lights);
+    if (key === 'lights') {
+      lightsTouched = true;
+      scene?.setLights(state.lights);
+    }
     renderToggles();
   });
 }
+
+$('[data-game-toggle]').addEventListener('click', () => {
+  if (!scene) return;
+  if (state.game.on) scene.stopGame();
+  else {
+    scene.startGame();
+    // Keyboard players load with Space, so the view takes focus as the game starts.
+    canvas.focus({ preventScroll: true });
+  }
+});
+$('[data-game-next]').addEventListener('click', () => scene?.loadNext());
+$('[data-game-all]').addEventListener('click', () => scene?.loadAll());
+$('[data-game-again]').addEventListener('click', () => scene?.startGame());
+$('[data-theme-toggle]').addEventListener('click', () => setNight(!state.night));
 
 $('[data-load]').addEventListener('input', (e) => {
   state.pos = Number(e.target.value);
@@ -465,14 +541,18 @@ async function startScene() {
     scene = initStage(canvas, {
       stage: stageEl,
       reducedMotion,
+      rig: $('[data-rig]'),
       onThumbnails: showThumbnails,
+      onGame,
     });
     // Apply anything the visitor changed while the scene was loading.
     if (state.vehicle !== scene.selected) scene.select(state.vehicle);
     scene.setPaint(PAINTS[state.paint].paint, PAINTS[state.paint].ink);
     scene.setBay(state.bay);
-    scene.setCargo(state.cargo);
+    scene.setNight(state.night);
     scene.setLights(state.lights);
+    renderFare();
+    if (state.night) showThumbnails(scene.snapshots());
     stageEl.addEventListener('stage-grab', () => stageEl.classList.add('has-grabbed'), { once: true });
     canvas.addEventListener('scene-ready', () => stageEl.classList.add('is-ready'), { once: true });
   } catch (err) {
@@ -487,13 +567,16 @@ if (params.has('sheet')) {
   const { initSheet } = await import('./scene/sheet.js');
   initSheet(canvas, params);
 } else {
+  state.lights = state.night;
   renderVehicle();
-  renderToggles();
+  renderGame();
+  renderTheme();
   renderPaint();
   for (const el of $$('[data-goto="fleet"]')) el.addEventListener('click', goToFleet);
   window.addEventListener('scroll', requestScroll, { passive: true });
   window.addEventListener('resize', requestScroll);
   onScroll();
   watchMap();
+  mountFigures();
   startScene();
 }

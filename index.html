@@ -7,6 +7,14 @@
     <meta name="description" content="Book a bike, three-wheeler, mini truck or 14 ft truck in Bengaluru. See the fare before you book and track the load to the door." />
     <meta name="theme-color" content="#ecedef" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      // Set before first paint so a night-mode visitor never sees a white flash.
+      (() => {
+        let saved = null;
+        try { saved = localStorage.getItem('bhejo-theme'); } catch {}
+        document.documentElement.dataset.theme = saved ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      })();
+    </script>
   </head>
   <body>
     <a class="skip" href="#services">Skip to content</a>
@@ -20,6 +28,7 @@
           <a href="#fares">Fares</a>
           <a href="#how">How it works</a>
         </nav>
+        <button class="nav__theme" type="button" aria-pressed="false" aria-label="Night mode" data-theme-toggle><i data-icon="moon"></i><i data-icon="sun"></i></button>
         <a class="btn btn--small btn--ink" href="#fares">Get a fare</a>
       </div>
     </header>
@@ -28,7 +37,7 @@
       <section class="stage" id="top" aria-label="The fleet">
         <span class="stage__anchor" id="fleet"></span>
         <div class="stage__pin">
-          <canvas id="scene" tabindex="0" aria-label="3D view of the fleet. Drag, or use the left and right arrow keys, to turn the vehicle."></canvas>
+          <canvas id="scene" tabindex="0" aria-label="3D view of the fleet. Drag, or use the left and right arrow keys, to turn the vehicle. While loading it yourself, tap a box or press Space to put the next one aboard."></canvas>
 
           <div class="hero" data-hero>
             <h1>Four vehicles.<br />One for every load.</h1>
@@ -61,8 +70,18 @@
 
             <div class="tiles">
               <button class="tile" type="button" aria-pressed="false" data-toggle="bay"><i data-icon="door-open"></i><span data-out="bay"></span></button>
-              <button class="tile" type="button" aria-pressed="true" data-toggle="cargo"><i data-icon="package"></i><span>Loaded</span></button>
+              <button class="tile" type="button" aria-pressed="false" data-game-toggle><i data-icon="hand-tap"></i><span data-out="game-tile">Load it yourself</span></button>
               <button class="tile" type="button" aria-pressed="false" data-toggle="lights"><i data-icon="headlights"></i><span>Headlights</span></button>
+            </div>
+
+            <div class="loader" data-game hidden>
+              <p class="loader__line"><span aria-live="polite" data-out="game-status"></span><b data-out="game-count"></b></p>
+              <div class="loader__meter" data-game-meter aria-hidden="true"></div>
+              <div class="loader__actions">
+                <button class="textlink" type="button" data-game-next>Load the next box</button>
+                <button class="textlink" type="button" data-game-all>Load the rest for me</button>
+                <button class="textlink" type="button" data-game-again hidden>Load it again <i data-icon="arrow-counter-clockwise" data-weight="bold"></i></button>
+              </div>
             </div>
 
             <div class="paints">
@@ -165,7 +184,8 @@
 
           <div class="fares__result">
             <div class="rig">
-              <img class="rig__img" data-quote-img alt="" width="720" height="450" />
+              <canvas class="rig__view" data-rig tabindex="0" aria-label="3D view of the vehicle for this trip."></canvas>
+              <p class="rig__hint"><i data-icon="hand-grabbing"></i> Drag to turn it</p>
               <div class="rig__text" aria-live="polite">
                 <p class="rig__name" data-out="name"></p>
                 <p>Carries <span data-out="payload"></span></p>
@@ -216,14 +236,17 @@
           <h2>Booked in a minute.<br />Tracked to the door.</h2>
           <ol class="route__stops">
             <li>
+              <div class="route__fig" data-figure="say"></div>
               <h3>Say what and where</h3>
               <p>Pickup, drop and what you are sending. We suggest the smallest vehicle that fits it.</p>
             </li>
             <li>
+              <div class="route__fig" data-figure="driver"></div>
               <h3>A driver takes the job</h3>
               <p>You get the driver's name, the vehicle number and a fixed fare before anything is loaded.</p>
             </li>
             <li>
+              <div class="route__fig" data-figure="follow"></div>
               <h3>Follow it home</h3>
               <p>Send the live link to whoever is receiving. Pay once it is unloaded.</p>
             </li>

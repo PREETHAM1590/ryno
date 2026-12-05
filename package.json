@@ -9,8 +9,12 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@astryxdesign/cli": "^0.7.19",
+    "@astryxdesign/core": "^0.7.19",
+    "@astryxdesign/theme-neutral": "^0.7.19",
     "@fontsource-variable/archivo": "^5.3.0",
     "@phosphor-icons/core": "^2.1.1",
+    "@stylexjs/stylex": "^0.19.2",
     "leaflet": "^1.9.4",
     "three": "^0.187.0"
   },
