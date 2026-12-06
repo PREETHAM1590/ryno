@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { DRIVE, deliverBlock, liftable, planLoad, stepDrive } from './logic.js';
 import { createStudio } from './studio.js';
-import { M, setInk } from './kit.js';
+import { M, setInk, place } from './kit.js';
+import { buildItem, disposeItem } from './items.js';
 import { buildBike } from './vehicles/bike.js';
 import { buildTrike } from './vehicles/trike.js';
 import { buildMini } from './vehicles/mini.js';
@@ -87,6 +88,10 @@ export function initStage(canvas, { stage, rig = null, reducedMotion = false, on
     v.group.position.set(v.x, 0, v.bay.z);
     v.rearX = v.rearX ?? -v.size.length / 2;
     prepareCargo(v);
+    // The vehicle's own load is kept, to come back when a visitor's order is cleared or does not fit it.
+    v.load = v.cargo[0].parent;
+    v.baseCargo = v.cargo;
+    v.baseHomes = v.homes.map((h) => ({ pos: h.pos.clone(), ry: h.ry }));
 
     // Headlamp light on the road ahead.
     v.pool = new THREE.Mesh(
@@ -132,29 +137,40 @@ export function initStage(canvas, { stage, rig = null, reducedMotion = false, on
 
   /* ---------- Cargo: where each item rides, and where it waits on the ground ---------- */
 
-  function prepareCargo(v) {
+  /**
+   * Works out where each item rides and where it waits on the ground. `plan` is a visitor's order as packed by
+   * order.js, which already knows what each item rests on; without one, the vehicle's own load is read as placed.
+   */
+  function prepareCargo(v, plan = null) {
     const n = v.cargo.length;
     const box = new THREE.Box3();
     const size = new THREE.Vector3();
     let foot = 0.3;
     v.homes = v.cargo.map((item, i) => {
       item.userData.cargoIndex = i;
-      box.setFromObject(item).getSize(size);
-      foot = Math.max(foot, size.x, size.z);
+      if (!plan) {
+        box.setFromObject(item).getSize(size);
+        foot = Math.max(foot, size.x, size.z);
+      }
       return { pos: item.position.clone(), ry: item.rotation.y };
     });
-    // An item rests on whatever sits directly beneath it, so that goes in first.
-    v.support = v.homes.map((a, i) => v.homes
-      .map((b, j) => (j !== i && b.pos.y < a.pos.y - 0.04 && Math.abs(a.pos.x - b.pos.x) < 0.42 && Math.abs(a.pos.z - b.pos.z) < 0.42 ? j : -1))
-      .filter((j) => j >= 0));
-    const gap = foot + 0.12;
-    const cols = clamp(Math.ceil(Math.sqrt(n * 1.3)), 2, 6);
-    const rows = Math.ceil(n / cols);
-    v.yard = v.homes.map((home, i) => ({
-      pos: new THREE.Vector3(v.rearX - 0.85 - Math.floor(i / cols) * gap, 0, ((i % cols) - (Math.min(cols, n) - 1) / 2) * gap + 0.35),
-      ry: home.ry + (((i * 37) % 7) - 3) * 0.07,
-    }));
-    v.yardDepth = 0.85 + rows * gap;
+    if (plan) {
+      v.support = plan.map((p) => p.support);
+      layYard(v, plan);
+    } else {
+      // An item rests on whatever sits directly beneath it, so that goes in first.
+      v.support = v.homes.map((a, i) => v.homes
+        .map((b, j) => (j !== i && b.pos.y < a.pos.y - 0.04 && Math.abs(a.pos.x - b.pos.x) < 0.42 && Math.abs(a.pos.z - b.pos.z) < 0.42 ? j : -1))
+        .filter((j) => j >= 0));
+      const gap = foot + 0.12;
+      const cols = clamp(Math.ceil(Math.sqrt(n * 1.3)), 2, 6);
+      const rows = Math.ceil(n / cols);
+      v.yard = v.homes.map((home, i) => ({
+        pos: new THREE.Vector3(v.rearX - 0.85 - Math.floor(i / cols) * gap, 0, ((i % cols) - (Math.min(cols, n) - 1) / 2) * gap + 0.35),
+        ry: home.ry + (((i * 37) % 7) - 3) * 0.07,
+      }));
+      v.yardDepth = 0.85 + rows * gap;
+    }
     // Where a fresh order waits, so the boxes can be set out again after a delivery.
     v.yardHome = v.yard.map((y) => ({ pos: y.pos.clone(), ry: y.ry }));
     // Every vehicle starts empty, its order on the ground beside it, for the visitor to load.
@@ -165,6 +181,64 @@ export function initStage(canvas, { stage, rig = null, reducedMotion = false, on
     v.hop = new Array(n).fill(null); // a box moving across the ground to where it was set down
     v.nudge = new Array(n).fill(0); // a shake, 1 fading to 0, for a box that cannot come out yet
     v.pop = new Array(n).fill(1); // fare card: 0 hidden, 1 shown
+  }
+
+  /**
+   * A visitor's items set out on the ground behind the vehicle in rows across, each in its own space, so a sofa and
+   * a parcel both get room. Long things lie across the row, which keeps the yard short.
+   */
+  function layYard(v, plan) {
+    const span = Math.max(3.4, v.size.width + 1.9);
+    const left = 0.35 - span / 2;
+    let x = v.rearX - 0.7; // near edge of the current row
+    let z = 0;
+    let depth = 0;
+    v.yard = plan.map((p, i) => {
+      const across = p.fx > p.fz + 0.05 && p.fx <= span;
+      const fx = across ? p.fz : p.fx;
+      const fz = across ? p.fx : p.fz;
+      if (z > 0 && z + fz > span) {
+        x -= depth + 0.2;
+        z = 0;
+        depth = 0;
+      }
+      const pos = new THREE.Vector3(x - fx / 2, 0, left + z + fz / 2);
+      z += fz + 0.16;
+      depth = Math.max(depth, fx);
+      const jitter = (((i * 37) % 7) - 3) * 0.05 * Math.min(1, 0.5 / Math.max(fx, fz));
+      return { pos, ry: p.ry + (across ? Math.PI / 2 : 0) + jitter };
+    });
+    v.yardDepth = v.rearX - x + depth;
+  }
+
+  /** Swaps a vehicle's load for a visitor's packed order, or back to its own load when `plan` is null. */
+  function setOrder(v, plan) {
+    if (delivery?.v === v) cancelDelivery();
+    if (state.selected === v.id) cancelBox();
+    hover.index = -1;
+    for (const item of v.cargo) {
+      item.removeFromParent();
+      if (v.cargo !== v.baseCargo) disposeItem(item);
+    }
+    if (plan) {
+      const list = [];
+      for (const p of plan) place(list, v.load, buildItem(p.id, p.pose), p.x, p.y, p.z, p.ry);
+      v.cargo = list;
+    } else {
+      v.cargo = v.baseCargo;
+      v.cargo.forEach((item, i) => {
+        item.position.copy(v.baseHomes[i].pos);
+        item.rotation.y = v.baseHomes[i].ry;
+        item.scale.setScalar(1);
+        item.visible = true;
+        v.load.add(item);
+      });
+    }
+    prepareCargo(v, plan);
+    // In the fare card a new order pops in item by item.
+    if (plan && card.id === v.id) v.pop.fill(0);
+    card.dirty = true;
+    if (state.selected === v.id) report();
   }
 
   const from = new THREE.Vector3();
@@ -655,7 +729,7 @@ export function initStage(canvas, { stage, rig = null, reducedMotion = false, on
     onDelivery?.({ phase, progress: d ? d.pos / DRIVE.distance : 0, speed: d ? d.speed / DRIVE.cruise : 0, event });
   }
 
-  /** Sends the selected truck out, once every box is aboard. Closes the door first. */
+  /** Sends the selected vehicle out, once everything is aboard and the visitor has shut the load space. */
   function startDelivery() {
     const v = fleet[state.selected];
     if (delivery || anim.mode < 0.5) return false;
@@ -1074,6 +1148,13 @@ export function initStage(canvas, { stage, rig = null, reducedMotion = false, on
     /** Makes room on the right of the view for the tracking phone. */
     setPhone(on) {
       state.phone = on;
+    },
+    /**
+     * Loads a visitor's order into a vehicle: `plan` is the packing from order.js (its `placed` list), or null to give
+     * the vehicle back its own load. The items wait on the ground, ready to be loaded.
+     */
+    setOrder(id, plan) {
+      if (fleet[id]) setOrder(fleet[id], plan);
     },
     /** Puts every box still on the ground aboard, one after another, opening the door first if it is shut. */
     loadAll() {
