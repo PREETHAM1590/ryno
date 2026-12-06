@@ -1,12 +1,10 @@
 import '@fontsource-variable/archivo/wdth.css';
 import './styles.css';
-import { VEHICLES, PAINTS, INCLUDED_KM, ORDER, fare, loadAt, fillFor, vehicleForLoad, posForVehicle } from './data.js';
+import { VEHICLES, PAINTS, INCLUDED_KM, fare, loadAt, fillFor, vehicleForLoad, posForVehicle } from './data.js';
 import { BRAND } from './brand.js';
-import { ITEMS, PRESETS, MAX_EACH, orderCount, orderKg, orderKey, describeItems, packFor, recommend, whyNot, kgText } from './order.js';
 import {
   normalizePhone, showPhone, bookingRef, SLOTS, slotText, whenText, whenProblem, dayValue, bookingMessage, fareLink, readFareLink,
 } from './booking.js';
-import { icon } from './icons.js';
 import { searchPlaces, reversePlace, roadRoute, directionsUrl, createMap } from './trip.js';
 import { mountFigures } from './figures.js';
 import { createEngine } from './sound.js';
@@ -52,23 +50,14 @@ const state = {
   from: null,
   to: null,
   line: null,
-  // What the visitor listed, item id to how many. While it holds anything it sets the load in place of the slider.
-  items: {},
 };
 let scene = null;
 let map = null;
 let thumbs = {};
 
 const km1 = (n) => n.toLocaleString('en-IN', { maximumFractionDigits: 1 });
-const weight = kgText;
-const listed = () => orderCount(state.items) > 0;
-const helperOn = (id = state.vehicle) => state.helper && VEHICLES[id].helper > 0;
-const lower = (id) => VEHICLES[id].name.toLowerCase();
-
-// The vehicles whose 3D load is the visitor's list, by the list it shows. The others carry their own boxes.
-const sceneOrder = {};
-// What the load in the selected vehicle is called: the visitor's things are items, the vehicle's own load boxes.
-const things = (n) => (sceneOrder[state.vehicle] ? (n === 1 ? 'item' : 'items') : n === 1 ? 'box' : 'boxes');
+const weight = (kg) => (kg < 1000 ? `${kg} kg` : `${(kg / 1000).toLocaleString('en-IN', { maximumFractionDigits: 2 })} tonnes`);
+const helperOn = () => state.helper && VEHICLES[state.vehicle].helper > 0;
 
 /* ---------- Rendering ---------- */
 
@@ -84,135 +73,13 @@ function renderVehicle() {
   renderFare();
 }
 
-// The fare card's 3D view: the vehicle fills up as the load slider rises, or carries the visitor's list, and the
-// helper stands by when added.
+// The fare card's 3D view: the vehicle fills up as the load slider rises, and the helper stands by when added.
 function renderCard(kg, helper) {
   const v = VEHICLES[state.vehicle];
-  const fill = listed() ? 1 : fillFor(state.vehicle, kg);
+  const fill = fillFor(state.vehicle, kg);
   scene?.setCard({ fill, helper });
   const full = fill > 0.9 ? 'full' : fill > 0.6 ? 'about three-quarters full' : fill > 0.35 ? 'about half full' : 'lightly loaded';
-  const load = sceneOrder[state.vehicle] ? `carrying ${describeItems(state.items)}` : full;
-  $('[data-rig]').setAttribute('aria-label', `${v.name}, ${load}${helper ? ', with a loading helper' : ''}. Drag, or use the left and right arrow keys, to turn it.`);
-}
-
-/* ---------- What are you moving: the item list ---------- */
-
-const itemList = $('[data-item-list]');
-const presetRow = $('[data-presets]');
-const article = (word) => (/^[aeiou]/i.test(word) ? 'an' : 'a');
-
-for (const item of ITEMS) {
-  const li = document.createElement('li');
-  li.className = 'item';
-  li.dataset.item = item.id;
-  li.innerHTML = `<span class="item__icon">${icon(item.icon)}</span>
-    <span class="item__text"><span class="item__name" id="item-${item.id}">${item.name}</span><span class="item__note">${item.note}</span></span>
-    <span class="stepper" role="group" aria-labelledby="item-${item.id}">
-      <button type="button" data-step="-1" aria-label="Remove ${article(item.one)} ${item.one}">${icon('minus')}</button>
-      <output class="stepper__n" aria-live="polite">0</output>
-      <button type="button" data-step="1" aria-label="Add ${article(item.one)} ${item.one}">${icon('plus')}</button>
-    </span>`;
-  itemList.append(li);
-}
-
-for (const preset of PRESETS) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'chip';
-  b.dataset.preset = preset.id;
-  b.textContent = preset.name;
-  b.setAttribute('aria-pressed', 'false');
-  // A quick pick fills the list; pressed again, it empties it.
-  b.addEventListener('click', () => setItems(b.getAttribute('aria-pressed') === 'true' ? {} : { ...preset.items }));
-  presetRow.append(b);
-}
-
-// A change to the list picks the smallest vehicle that takes it all, or the biggest when none does.
-function setItems(items) {
-  state.items = items;
-  renderItems();
-  const pick = listed() ? recommend(items) ?? 'truck' : state.vehicle;
-  if (pick !== state.vehicle) selectVehicle(pick);
-  else renderFare();
-}
-
-function renderItems() {
-  for (const li of $$('[data-item]', itemList)) {
-    const n = state.items[li.dataset.item] ?? 0;
-    $('output', li).textContent = n;
-    li.classList.toggle('is-on', n > 0);
-    // Not disabled, which would drop the focus of a keyboard user who has just stepped down to none.
-    $('[data-step="-1"]', li).setAttribute('aria-disabled', n === 0);
-    $('[data-step="1"]', li).setAttribute('aria-disabled', n >= MAX_EACH);
-  }
-  $('[data-items-clear]').hidden = !listed();
-  const key = orderKey(state.items);
-  for (const b of $$('[data-preset]', presetRow)) {
-    b.setAttribute('aria-pressed', orderKey(PRESETS.find((p) => p.id === b.dataset.preset).items) === key);
-  }
-}
-
-itemList.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-step]');
-  if (!b || b.getAttribute('aria-disabled') === 'true') return;
-  const id = b.closest('[data-item]').dataset.item;
-  const n = clamp((state.items[id] ?? 0) + Number(b.dataset.step), 0, MAX_EACH);
-  const items = { ...state.items, [id]: n };
-  if (!n) delete items[id];
-  setItems(items);
-});
-
-$('[data-items-clear]').addEventListener('click', () => {
-  setItems({});
-  presetRow.querySelector('button')?.focus();
-});
-
-// Under the vehicle picker: whether the list fits the vehicle picked, and a button for the one that suits it.
-function renderFit() {
-  const box = $('[data-fit]');
-  box.hidden = !listed();
-  if (box.hidden) return;
-  const id = state.vehicle;
-  const best = recommend(state.items);
-  let text;
-  let alt = null;
-  if (best === id) {
-    text = `The ${lower(id)} is the smallest vehicle that takes it all.`;
-  } else if (best && ORDER.indexOf(id) > ORDER.indexOf(best)) {
-    const save = fare(id, state.km, helperOn(id)).total - fare(best, state.km, helperOn(best)).total;
-    text = `It all fits. The ${lower(best)} takes it too${save > 0 ? `, for ${rupees(save)} less` : ''}.`;
-    alt = best;
-  } else if (best) {
-    text = `${whyNot(id, state.items)}.`;
-    alt = best;
-  } else {
-    text = `${whyNot('truck', state.items)}. That is more than one trip.`;
-    alt = id === 'truck' ? null : 'truck';
-  }
-  box.classList.toggle('is-alert', !best || ORDER.indexOf(id) < ORDER.indexOf(best));
-  set('fit', text);
-  const use = $('[data-fit-use]');
-  use.hidden = !alt;
-  if (alt) {
-    use.textContent = `Use the ${lower(alt)}`;
-    use.dataset.vehicle = alt;
-  }
-}
-
-$('[data-fit-use]').addEventListener('click', (e) => selectVehicle(e.currentTarget.dataset.vehicle));
-
-// The scene carries the list in the selected vehicle: what fits of it, or the vehicle's own boxes without a list or
-// when nothing on it fits. It is only reloaded when that changes, since reloading starts the loading game over.
-function syncScene() {
-  if (!scene) return;
-  const id = state.vehicle;
-  const pack = listed() ? packFor(id, state.items) : null;
-  const plan = pack?.placed.length ? pack.placed : null;
-  const key = plan ? orderKey(state.items) : '';
-  if ((sceneOrder[id] ?? '') === key) return;
-  if (key) sceneOrder[id] = key;
-  else delete sceneOrder[id];
-  scene.setOrder(id, plan);
+  $('[data-rig]').setAttribute('aria-label', `${v.name}, ${full}${helper ? ', with a loading helper' : ''}. Drag, or use the left and right arrow keys, to turn it.`);
 }
 
 function renderFare() {
@@ -221,17 +88,9 @@ function renderFare() {
   const helper = helperOn();
   const f = fare(state.vehicle, state.km, helper);
   const extraKm = Math.max(0, state.km - INCLUDED_KM);
-  const kg = listed() ? orderKg(state.items) : loadAt(state.pos);
+  const kg = loadAt(state.pos);
 
-  // A list takes the slider's place: the label, the weight and the line of what is on it.
-  const items = listed();
-  $('[data-load-label]').hidden = items;
-  $('[data-load]').hidden = items;
-  $('[data-order-label]').hidden = !items;
-  $('[data-order]').hidden = !items;
   out('load').forEach((el) => { el.textContent = weight(kg); });
-  set('order-kg', `About ${weight(kg)}`);
-  set('order', items ? `${describeItems(state.items)}.` : '');
   out('km-note').forEach((el) => {
     el.textContent = {
       sample: 'A sample distance. Add pickup and drop to measure the real one.',
@@ -253,9 +112,7 @@ function renderFare() {
     el.textContent = helperAllowed ? `${rupees(v.helper)} for loading and unloading` : 'Not needed for a bike';
   });
   $('[data-row="help"]').hidden = !helper;
-  syncScene();
   renderCard(kg, helper);
-  renderFit();
 
   const sw = $('[data-helper]');
   sw.disabled = !helperAllowed;
@@ -288,9 +145,9 @@ function renderCargo() {
 function hintText() {
   const c = state.cargo;
   const phase = state.run.phase;
-  if (Date.now() < blockedUntil) return `That one is under another ${things(1)}. Take the top ones off first.`;
+  if (Date.now() < blockedUntil) return 'That one is under another box. Take the top ones off first.';
   if (phase === 'arrived') {
-    return c.loaded > 0 ? `Unload it: tap ${article(things(1))} ${things(1)}, then tap the ground. Or drag it off.` : 'All unloaded. Send it back to the yard.';
+    return c.loaded > 0 ? 'Unload it: tap a box, then tap the ground. Or drag it off.' : 'All unloaded. Send it back to the yard.';
   }
   if (phase === 'returning') return 'Heading back to the yard for the next order';
   if (phase !== 'idle') return 'On the way. Follow it on the phone.';
@@ -301,7 +158,7 @@ function hintText() {
     return state.doorAsk ? `${gate.tap} before it leaves.` : `All aboard. ${gate.tap}, then press Deliver.`;
   }
   if (c.loaded >= 2) return `${c.loaded} in. Load the rest in one go, or keep going by hand.`;
-  return `Load the order: tap ${article(things(1))} ${things(1)}, then tap the vehicle. Or drag it on.`;
+  return 'Load the order: tap a box, then tap the vehicle. Or drag it on.';
 }
 
 // A tap on a box that has another box on top of it: the hint says why it would not come out, for a moment.
@@ -351,9 +208,9 @@ function renderRun() {
   // Deliver can be pressed with the load space open: it then asks for it to be shut, by tapping it on the vehicle.
   $('[data-deliver]').disabled = !ready;
   const gate = VEHICLES[state.vehicle].gate;
-  const aboard = `${c.total} ${things(c.total)} aboard`;
+  const aboard = `${c.total} ${c.total === 1 ? 'box' : 'boxes'} aboard`;
   out('deliver-note').forEach((el) => {
-    el.textContent = running || !c.total ? '' : !ready ? `Load every ${things(1)} to deliver` : !state.bay ? `${aboard}, ${gate.shut}` : state.doorAsk ? gate.ask : `${aboard}, ${gate.open}`;
+    el.textContent = running || !c.total ? '' : !ready ? 'Load every box to deliver' : !state.bay ? `${aboard}, ${gate.shut}` : state.doorAsk ? gate.ask : `${aboard}, ${gate.open}`;
     el.classList.toggle('is-alert', ready && state.bay && state.doorAsk);
   });
   $('[data-fill]').hidden = $('[data-quick]').hidden = !(!running && c.loaded >= 2 && c.loaded < c.total);
@@ -404,7 +261,6 @@ function renderPhone(left) {
   set('phone-speed', `${Math.round(r.speed * v.topKmh)} km/h`);
   set('phone-left', r.phase === 'arrived' || r.phase === 'returning' ? '0 km' : `${km1(left)} km`);
   set('phone-boxes', String(state.cargo.total));
-  set('phone-things', things(2)[0].toUpperCase() + things(2).slice(1));
 }
 
 // The scene reports every frame of a run, and the arrival once.
@@ -468,7 +324,7 @@ function closePhone() {
 function notifyPhone() {
   const c = state.cargo;
   const v = VEHICLES[state.vehicle];
-  const boxes = `${c.total} ${things(c.total)}`;
+  const boxes = `${c.total} ${c.total === 1 ? 'box' : 'boxes'}`;
   const notice = $('[data-phone-notice]');
   if (state.unloaded) {
     set('phone-notice-title', 'Delivered');
@@ -900,7 +756,7 @@ function sendBooking(e) {
   if (!phone) return fail('Enter a 10-digit mobile number, like 98765 43210.', field('phone'));
 
   const v = VEHICLES[state.vehicle];
-  const kg = listed() ? orderKg(state.items) : loadAt(state.pos);
+  const kg = loadAt(state.pos);
   const ref = bookingRef();
   const message = bookingMessage({
     ref,
@@ -908,7 +764,7 @@ function sendBooking(e) {
     drop,
     when: whenText(when),
     vehicle: v.name,
-    moving: listed() ? `${describeItems(state.items)} (about ${weight(kg)})` : `About ${weight(kg)} of goods`,
+    moving: `About ${weight(kg)} of goods`,
     helper: helperOn(),
     km: km1(state.km),
     fare: rupees(fare(state.vehicle, state.km, helperOn()).total),
@@ -951,7 +807,7 @@ $('[data-book-copy]').addEventListener('click', async () => {
 // in the address bar when even that fails.
 $('[data-share]').addEventListener('click', async () => {
   const url = fareLink(`${location.origin}${location.pathname}`, {
-    vehicle: state.vehicle, km: state.km, helper: helperOn(), from: state.from, to: state.to, items: state.items,
+    vehicle: state.vehicle, km: state.km, helper: helperOn(), from: state.from, to: state.to,
   });
   const text = `${tripLine()}, on ${BRAND.name}`;
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
@@ -967,15 +823,13 @@ $('[data-share]').addEventListener('click', async () => {
   flash('share', 'Copy the link from the address bar', 'Share this fare');
 });
 
-// Opening a shared fare: the list first, so a vehicle named in the link wins over the one the list would pick.
+// Opening a shared fare: the vehicle, with the load slider in its range, the helper, the distance and the places.
 function openSharedFare() {
   const s = readFareLink(location.search);
-  if (s.items) {
-    state.items = s.items;
-    state.vehicle = recommend(s.items) ?? 'truck';
+  if (s.vehicle) {
+    state.vehicle = s.vehicle;
+    state.pos = posForVehicle(s.vehicle);
   }
-  if (s.vehicle) state.vehicle = s.vehicle;
-  state.pos = posForVehicle(state.vehicle);
   if (s.helper) state.helper = true;
   if (s.km) {
     state.km = s.km;
@@ -1113,7 +967,6 @@ if (params.has('sheet')) {
 } else {
   state.lights = state.night;
   openSharedFare();
-  renderItems();
   renderVehicle();
   renderCargo();
   renderTheme();

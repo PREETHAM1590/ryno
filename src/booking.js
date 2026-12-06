@@ -1,7 +1,6 @@
 // Booking a trip and sharing a fare, as plain functions: checking a phone number, a booking reference, pickup time
 // slots, the message sent to Bhejo, and a link that opens the fare card set up the same way. No DOM here.
 import { VEHICLES } from './data.js';
-import { orderKey, parseItems } from './order.js';
 
 /**
  * An Indian mobile number as ten digits, from however it was typed: with +91 or 91 in front, a leading 0, spaces
@@ -103,8 +102,8 @@ export function bookingMessage(b) {
 const coords = (place) => `${place.lat.toFixed(5)},${place.lon.toFixed(5)}`;
 
 /**
- * A link to this page that opens the fare card as it is set now: vehicle, distance, helper, pickup and drop, and
- * the items. Item keys and coordinates are left readable; place names are encoded.
+ * A link to this page that opens the fare card as it is set now: vehicle, distance, helper, and pickup and drop.
+ * Coordinates are left readable; place names are encoded.
  */
 export function fareLink(base, s) {
   const q = [`v=${s.vehicle}`, `km=${Math.round(s.km * 10) / 10}`];
@@ -113,8 +112,6 @@ export function fareLink(base, s) {
     const place = s[key];
     if (place) q.push(`${key}=${encodeURIComponent(place.label)}`, `${key}At=${coords(place)}`);
   }
-  const items = orderKey(s.items ?? {});
-  if (items) q.push(`items=${items}`);
   return `${base}?${q.join('&')}#fares`;
 }
 
@@ -131,7 +128,5 @@ export function readFareLink(search) {
     const [lat, lon] = (p.get(`${key}At`) ?? '').split(',').map(Number);
     if (label && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0)) out[key] = { lat, lon, label: label.slice(0, 200) };
   }
-  const items = parseItems(p.get('items') ?? '');
-  if (Object.keys(items).length) out.items = items;
   return out;
 }

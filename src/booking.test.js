@@ -61,11 +61,9 @@ test('a fare link opens the fare card set up the same way', () => {
     vehicle: 'mini', km: 12.345, helper: true,
     from: { lat: 12.93521, lon: 77.62449, label: 'Koramangala 5th Block, Bengaluru & more' },
     to: { lat: 12.97842, lon: 77.64083, label: 'इंदिरानगर, 100 Feet Road' },
-    items: { fridge: 1, carton: 15 },
   };
   const link = fareLink('https://bhejo.in/', s);
-  assert.match(link, /^https:\/\/bhejo\.in\/\?v=mini&km=12\.3&helper=1&from=/);
-  assert.match(link, /items=carton:15,fridge:1#fares$/);
+  assert.match(link, /^https:\/\/bhejo\.in\/\?v=mini&km=12\.3&helper=1&from=.*#fares$/);
   const back = readFareLink(new URL(link).search);
   assert.equal(back.vehicle, 'mini');
   assert.equal(back.km, 12.3);
@@ -73,11 +71,10 @@ test('a fare link opens the fare card set up the same way', () => {
   assert.equal(back.from.label, s.from.label);
   assert.equal(back.to.label, s.to.label);
   assert.ok(Math.abs(back.from.lat - s.from.lat) < 1e-5 && Math.abs(back.to.lon - s.to.lon) < 1e-5);
-  assert.deepEqual(back.items, { carton: 15, fridge: 1 });
 });
 
 test('a broken or tampered link still opens the page, with only what makes sense', () => {
-  assert.deepEqual(readFareLink('?v=rocket&km=-4&helper=yes&from=Home&fromAt=999,1&items=gold:3'), {});
+  assert.deepEqual(readFareLink('?v=rocket&km=-4&helper=yes&from=Home&fromAt=999,1'), {});
   assert.deepEqual(readFareLink(''), {});
   assert.deepEqual(readFareLink('?v=truck&km=80'), { vehicle: 'truck', km: 80 });
 });

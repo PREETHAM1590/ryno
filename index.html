@@ -168,16 +168,6 @@
               <div class="tripmap__canvas" data-map aria-label="Map of the route"></div>
               <p class="tripmap__chip" data-out="map-chip"></p>
             </div>
-
-            <div class="items">
-              <div class="items__head">
-                <h3 class="items__title" id="items-title">What are you moving?</h3>
-                <button class="items__clear" type="button" data-items-clear hidden>Clear the list</button>
-              </div>
-              <p class="field__note">List your things and the fare card picks the smallest vehicle that takes them all.</p>
-              <div class="items__picks" role="group" aria-label="Quick picks" data-presets></div>
-              <ul class="items__list" aria-labelledby="items-title" data-item-list></ul>
-            </div>
           </div>
 
           <div class="fares__result">
@@ -192,23 +182,14 @@
             </div>
 
             <div class="field field--load">
-              <label class="field__label" for="load" data-load-label>How much are you sending? <output for="load" data-out="load"></output></label>
-              <p class="field__label" data-order-label hidden>Your list <span class="field__value" data-out="order-kg"></span></p>
+              <label class="field__label" for="load">How much are you sending? <output for="load" data-out="load"></output></label>
               <input class="range" id="load" type="range" min="0" max="100" step="1" data-load />
-              <p class="order" data-order hidden>
-                <span data-out="order"></span>
-                <a class="textlink" href="#fleet" data-goto="fleet">Load it yourself in 3D <i data-icon="arrow-right" data-weight="bold"></i></a>
-              </p>
               <div class="segmented" role="radiogroup" aria-label="Vehicle" data-vehicle-group>
                 <button type="button" role="radio" aria-checked="false" data-vehicle="bike">Bike</button>
                 <button type="button" role="radio" aria-checked="false" data-vehicle="trike">3-wheeler</button>
                 <button type="button" role="radio" aria-checked="true" data-vehicle="mini">Mini truck</button>
                 <button type="button" role="radio" aria-checked="false" data-vehicle="truck">14 ft truck</button>
               </div>
-              <p class="fit" aria-live="polite" data-fit hidden>
-                <span data-out="fit"></span>
-                <button class="textlink" type="button" data-fit-use hidden></button>
-              </p>
             </div>
 
             <div class="field field--row">
@@ -322,7 +303,7 @@
           <dl class="phone__stats">
             <div><dt>Speed</dt><dd data-out="phone-speed"></dd></div>
             <div><dt>To go</dt><dd data-out="phone-left"></dd></div>
-            <div><dt data-out="phone-things">Boxes</dt><dd data-out="phone-boxes"></dd></div>
+            <div><dt>Boxes</dt><dd data-out="phone-boxes"></dd></div>
           </dl>
           <p class="phone__foot"><span data-out="phone-route"></span><span>Tap to hear it</span></p>
         </div>
