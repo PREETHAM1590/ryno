@@ -8,7 +8,8 @@ const mix = (a, b, t) => a + (b - a) * t;
 /** Renderer, studio lighting and a shadow-only floor, so vehicles sit directly on the page. */
 export function createStudio(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // Every frame is drawn in full, so density is capped: a 1.5 image is sharp on phones and costs far less than 2.
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.VSMShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;

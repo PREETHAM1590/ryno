@@ -3,7 +3,8 @@
 // These are shared public instances meant for light use. Point them at your own before launch.
 const PHOTON = 'https://photon.komoot.io';
 const OSRM = 'https://router.project-osrm.org';
-const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+export const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+export const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
 
 const CITY = { lat: 12.9716, lon: 77.5946 };
 const INDIA = '68.1,6.5,97.4,35.7';
@@ -75,7 +76,7 @@ export async function createMap(el, accent) {
   map.attributionControl.setPrefix(false);
   L.tileLayer(TILES, {
     maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
+    attribution: ATTRIBUTION,
   }).addTo(map);
 
   const layer = L.layerGroup().addTo(map);

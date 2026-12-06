@@ -4,6 +4,9 @@ import { VEHICLES, PAINTS, INCLUDED_KM, fare, loadAt, fillFor, vehicleForLoad, p
 import { BRAND } from './brand.js';
 import { searchPlaces, reversePlace, roadRoute, directionsUrl, createMap } from './trip.js';
 import { mountFigures } from './figures.js';
+import { createEngine } from './sound.js';
+import { createPhoneMap, SAMPLE } from './phone.js';
+import { clockAfter, minutesLeft, routeKm } from './scene/logic.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -27,8 +30,15 @@ const state = {
   lights: false,
   helper: false,
   night: document.documentElement.dataset.theme === 'dark',
-  // The loading game in the showroom, as last reported by the scene.
-  game: { on: false, done: false, loaded: 0, total: 0, seconds: 0 },
+  // Boxes aboard the selected vehicle, as last reported by the scene.
+  cargo: { loaded: 0, total: 0 },
+  // The delivery run, as last reported by the scene.
+  run: { phase: 'idle', progress: 0, speed: 0 },
+  runSpeed: 1, // 1 is normal, more plays the run faster
+  deliveredAt: '',
+  tripKm: 0, // length of the run under way
+  unloaded: false, // every box taken off at the drop point: the delivery is done
+  doorAsk: false, // Deliver was pressed with the door open, so the page asks for it to be shut
   // Load slider position, 0 to 100. The vehicle follows it.
   pos: posForVehicle('mini'),
   km: 12,
@@ -41,7 +51,6 @@ const state = {
 let scene = null;
 let map = null;
 let thumbs = {};
-let lightsTouched = false;
 
 const km1 = (n) => n.toLocaleString('en-IN', { maximumFractionDigits: 1 });
 const weight = (kg) => (kg < 1000 ? `${kg} kg` : `${(kg / 1000).toLocaleString('en-IN', { maximumFractionDigits: 2 })} tonnes`);
@@ -57,7 +66,6 @@ function renderVehicle() {
   }
   for (const key of ['name', 'kind', 'line', 'payload', 'space']) out(key).forEach((el) => { el.textContent = v[key]; });
   out('from').forEach((el) => { el.textContent = rupees(v.base); });
-  out('bay').forEach((el) => { el.textContent = state.bay ? v.bayClose : v.bayOpen; });
   renderFare();
 }
 
@@ -134,50 +142,216 @@ function renderFare() {
   $('[data-book]').href = `mailto:hello@${BRAND.domain}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
-function renderToggles() {
-  for (const b of $$('[data-toggle]')) b.setAttribute('aria-pressed', state[b.dataset.toggle]);
-  out('bay').forEach((el) => { el.textContent = state.bay ? VEHICLES[state.vehicle].bayClose : VEHICLES[state.vehicle].bayOpen; });
-  // While boxes are going aboard the load bay stays open.
-  $('[data-toggle="bay"]').disabled = state.game.on;
+// The line under the showroom: how many boxes are aboard, and what a drag or tap does right now.
+function renderCargo() {
+  const c = state.cargo;
+  out('cargo-count').forEach((el) => { el.textContent = `${c.loaded} of ${c.total}`; });
+  $('[data-cargo-meter]').style.setProperty('--done', c.total ? c.loaded / c.total : 0);
+  set('hint', hintText());
+  renderRun();
 }
 
-function renderGame() {
-  const g = state.game;
-  const active = g.on || g.done;
-  $('[data-game]').hidden = !active;
-  stageEl.classList.toggle('is-loading', active);
-  $('[data-game-toggle]').setAttribute('aria-pressed', g.on);
-  out('game-tile').forEach((el) => { el.textContent = g.on ? 'Stop loading' : 'Load it yourself'; });
-  out('game-status').forEach((el) => {
-    el.textContent = g.done
-      ? `All aboard in ${g.seconds.toFixed(1)} seconds.`
-      : g.loaded ? 'Keep going.' : 'Tap a box to put it aboard.';
+// The hint walks the visitor through it: load the order, deliver it, unload it at the drop, head back.
+function hintText() {
+  const c = state.cargo;
+  const phase = state.run.phase;
+  if (Date.now() < blockedUntil) return 'That one is under another box. Take the top ones off first.';
+  if (phase === 'arrived') {
+    return c.loaded > 0 ? 'Unload it: tap a box, then tap the ground. Or drag it off.' : 'All unloaded. Send it back to the yard.';
+  }
+  if (phase === 'returning') return 'Heading back to the yard for the next order';
+  if (phase !== 'idle') return 'On the way. Follow it on the phone.';
+  if (c.total && c.loaded === c.total) {
+    // Each vehicle closes differently: the bike's box lid, a tailgate, the truck's rear doors. A tap on it shuts it.
+    const gate = VEHICLES[state.vehicle].gate;
+    if (!state.bay) return `All aboard, ${gate.shut}. Press Deliver.`;
+    return state.doorAsk ? `${gate.tap} before it leaves.` : `All aboard. ${gate.tap}, then press Deliver.`;
+  }
+  if (c.loaded >= 2) return `${c.loaded} in. Load the rest in one go, or keep going by hand.`;
+  return 'Load the order: tap a box, then tap the vehicle. Or drag it on.';
+}
+
+// A tap on a box that has another box on top of it: the hint says why it would not come out, for a moment.
+let blockedUntil = 0;
+function onBlocked() {
+  blockedUntil = Date.now() + 2600;
+  set('hint', hintText());
+  setTimeout(() => set('hint', hintText()), 2700);
+}
+
+function onCargo(info) {
+  state.cargo = info;
+  // At the drop point, the last box off finishes the delivery.
+  if (state.run.phase === 'arrived' && info.loaded === 0 && !state.unloaded) {
+    state.unloaded = true;
+    state.deliveredAt = clockAfter(new Date(), 0);
+    sound.ping();
+    notifyPhone();
+  }
+  renderCargo();
+}
+
+function onBay(open) {
+  state.bay = open;
+  if (!open) state.doorAsk = false;
+  renderCargo();
+}
+
+const sound = createEngine();
+// The first vehicle's recordings come down once the page has loaded, so the first Deliver sounds at once.
+addEventListener('load', () => sound.preload(state.vehicle), { once: true });
+const PHASE_TEXT = {
+  waiting: 'Starting up',
+  driving: 'On the way',
+  paused: 'Paused',
+  returning: 'Heading back to the yard',
+  arrived: 'Delivered',
+};
+
+// The Deliver button and the run panel: when a run can start, and how far along it is.
+function renderRun() {
+  const r = state.run;
+  const c = state.cargo;
+  const running = r.phase !== 'idle';
+  const ready = !running && c.total > 0 && c.loaded === c.total;
+  if (!ready) state.doorAsk = false;
+  // Deliver can be pressed with the load space open: it then asks for it to be shut, by tapping it on the vehicle.
+  $('[data-deliver]').disabled = !ready;
+  const gate = VEHICLES[state.vehicle].gate;
+  const aboard = `${c.total} ${c.total === 1 ? 'box' : 'boxes'} aboard`;
+  out('deliver-note').forEach((el) => {
+    el.textContent = running || !c.total ? '' : !ready ? 'Load every box to deliver' : !state.bay ? `${aboard}, ${gate.shut}` : state.doorAsk ? gate.ask : `${aboard}, ${gate.open}`;
+    el.classList.toggle('is-alert', ready && state.bay && state.doorAsk);
   });
-  out('game-count').forEach((el) => { el.textContent = `${g.loaded} of ${g.total}`; });
-  $('[data-game-meter]').style.setProperty('--done', g.total ? g.loaded / g.total : 0);
-  $('[data-game-next]').hidden = g.done;
-  $('[data-game-all]').hidden = g.done;
-  $('[data-game-again]').hidden = !g.done;
-  renderToggles();
+  $('[data-fill]').hidden = $('[data-quick]').hidden = !(!running && c.loaded >= 2 && c.loaded < c.total);
+  $('[data-run]').hidden = !running;
+  const left = Math.max(0, state.tripKm * (1 - r.progress));
+  const paused = r.phase === 'paused';
+  const pause = $('[data-pause]');
+  pause.setAttribute('aria-pressed', paused);
+  pause.ariaLabel = pause.title = paused ? 'Resume' : 'Pause';
+  pause.hidden = r.phase === 'arrived' || r.phase === 'returning';
+  // The way back is offered once everything is off at the drop point.
+  $('[data-return]').hidden = !(r.phase === 'arrived' && state.unloaded);
+  set('hint', hintText());
+  for (const b of $$('[data-speed]')) b.setAttribute('aria-pressed', Number(b.dataset.speed) === state.runSpeed);
+  for (const b of $$('[data-sound]')) {
+    b.setAttribute('aria-pressed', sound.muted);
+    b.ariaLabel = b.title = sound.muted ? 'Unmute' : 'Mute';
+  }
+  if (phoneOpen) renderPhone(left);
 }
 
-let closing = 0;
-function onGame(info) {
-  const was = state.game.on || state.game.done;
-  state.game = info;
-  clearTimeout(closing);
-  if (info.on) state.bay = true;
-  // Stopped part-way: everything goes back aboard and the bay shuts.
-  if (was && !info.on && !info.done) closeBay();
-  // Finished: let the last box land, then shut the bay on it.
-  if (info.done) closing = setTimeout(closeBay, 900);
-  renderGame();
+const set = (key, text) => out(key).forEach((el) => { el.textContent = text; });
+
+// The phone reads like a tracking app: the arrival time in real minutes at the vehicle's average speed in
+// town, its speed on the road now, and how far it has to go.
+function renderPhone(left) {
+  const r = state.run;
+  const v = VEHICLES[state.vehicle];
+  const now = new Date();
+  const mins = minutesLeft(left, v.avgKmh);
+  set('phone-clock', clockAfter(now, 0).replace(/ [ap]m$/, ''));
+  const there = r.phase === 'arrived' || r.phase === 'returning';
+  const c = state.cargo;
+  if (there && state.unloaded) {
+    set('phone-phase', 'Trip complete');
+    set('phone-eta', 'Delivered');
+    set('phone-arrive', `at ${state.deliveredAt}`);
+  } else if (there) {
+    set('phone-phase', 'Arrived at the drop');
+    set('phone-eta', 'Unloading');
+    set('phone-arrive', `${c.total - c.loaded} of ${c.total} off`);
+  } else {
+    set('phone-phase', r.phase === 'driving' ? 'On the way to the drop' : PHASE_TEXT[r.phase] ?? '');
+    set('phone-eta', `${mins} min`);
+    set('phone-arrive', `Arrives ${clockAfter(now, mins)}`);
+  }
+  $('[data-phone-meter]').style.setProperty('--done', r.progress);
+  set('phone-speed', `${Math.round(r.speed * v.topKmh)} km/h`);
+  set('phone-left', r.phase === 'arrived' || r.phase === 'returning' ? '0 km' : `${km1(left)} km`);
+  set('phone-boxes', String(state.cargo.total));
 }
 
-function closeBay() {
-  state.bay = false;
-  scene?.setBay(false);
-  renderToggles();
+// The scene reports every frame of a run, and the arrival once.
+function onDelivery(info) {
+  state.run = info;
+  // The vehicle sounds its horn on arrival, and the phone says it is there and waiting to be unloaded.
+  if (info.event === 'arrived') {
+    sound.horn(state.vehicle);
+    notifyPhone();
+  }
+  if (info.phase === 'idle') closePhone();
+  else phoneMap?.move(info.progress);
+  renderRun();
+}
+
+// The receiver's phone: it shows the run on a map, carries the delivered notice, and goes away once the page is scrolled.
+const phoneEl = $('[data-phone]');
+let phoneMap = null;
+let phoneOpen = false;
+let noticeAt = null; // scroll position when the notice appeared
+
+async function openPhone() {
+  if (phoneOpen) return;
+  phoneOpen = true;
+  noticeAt = null;
+  phoneEl.classList.remove('is-leaving');
+  phoneEl.hidden = false;
+  $('[data-phone-notice]').hidden = true;
+  scene?.setPhone(true);
+  document.documentElement.classList.add('is-tracking');
+  const v = VEHICLES[state.vehicle];
+  phoneEl.dataset.vehicle = state.vehicle;
+  set('phone-vehicle', v.name);
+  set('phone-plate', v.plate);
+  renderRun();
+  try {
+    phoneMap ??= await createPhoneMap($('[data-phone-map]'), BRAND.accent, { onTap: hearVehicle });
+    const sample = phoneMap.show(state.line, state.vehicle, scene?.topView(state.vehicle));
+    out('phone-route').forEach((el) => { el.textContent = sample ? 'Sample route' : `${km1(state.tripKm)} km by road`; });
+    phoneMap.move(state.run.progress);
+  } catch (err) {
+    // No map (offline, or tiles blocked): the phone still shows the status and the notice.
+    console.error(err);
+  }
+}
+
+function closePhone() {
+  if (!phoneOpen) return;
+  phoneOpen = false;
+  noticeAt = null;
+  scene?.setPhone(false);
+  document.documentElement.classList.remove('is-tracking');
+  phoneEl.classList.add('is-leaving');
+  setTimeout(() => {
+    if (!phoneOpen) phoneEl.hidden = true;
+  }, 260);
+}
+
+// Two notices: "arrived, unload it", then "delivered" once the last box is off. Only the second one lets a scroll
+// put the phone away.
+function notifyPhone() {
+  const c = state.cargo;
+  const v = VEHICLES[state.vehicle];
+  const boxes = `${c.total} ${c.total === 1 ? 'box' : 'boxes'}`;
+  const notice = $('[data-phone-notice]');
+  if (state.unloaded) {
+    set('phone-notice-title', 'Delivered');
+    set('phone-notice', `All ${boxes} unloaded, ${km1(state.tripKm)} km by ${v.name.toLowerCase()} ${v.plate}, at ${state.deliveredAt}`);
+    noticeAt = window.scrollY;
+  } else {
+    set('phone-notice-title', 'Arrived at the drop');
+    set('phone-notice', `Unload the ${boxes} to finish the delivery`);
+  }
+  // Shown afresh, so the second notice slides in like a new one.
+  notice.hidden = true;
+  requestAnimationFrame(() => { notice.hidden = false; });
+}
+
+// A tap on the phone plays the vehicle pulling away.
+function hearVehicle() {
+  sound.rev(state.vehicle);
 }
 
 function renderTheme() {
@@ -193,12 +367,11 @@ function setNight(on) {
   } catch {
     // Private browsing: the choice simply lasts for this visit.
   }
-  // Headlamps follow the time of day until the visitor takes the switch themselves.
-  if (!lightsTouched) state.lights = on;
+  // Headlamps follow the time of day.
+  state.lights = on;
   scene?.setNight(on);
   scene?.setLights(state.lights);
   renderTheme();
-  renderToggles();
   clearTimeout(repaint);
   repaint = setTimeout(() => scene && showThumbnails(scene.snapshots()), 450);
 }
@@ -218,6 +391,7 @@ function selectVehicle(id) {
   // Picking a vehicle by name moves the load slider into its stretch of the track.
   if (vehicleForLoad(loadAt(state.pos)) !== id) state.pos = posForVehicle(id);
   scene?.select(id);
+  sound.preload(id);
   renderVehicle();
 }
 
@@ -269,31 +443,85 @@ PAINTS.forEach((p, i) => {
 });
 rovingRadios(paintRow, (b) => selectPaint($$('button', paintRow).indexOf(b)));
 
-for (const b of $$('[data-toggle]')) {
-  b.addEventListener('click', () => {
-    const key = b.dataset.toggle;
-    state[key] = !state[key];
-    if (key === 'bay') scene?.setBay(state.bay);
-    if (key === 'lights') {
-      lightsTouched = true;
-      scene?.setLights(state.lights);
+$('[data-deliver]').addEventListener('click', () => {
+  if (!scene) return;
+  // The run follows the route drawn in the fare card, or the sample route the phone shows without one.
+  state.tripKm = state.line?.length > 1 ? state.km : routeKm(SAMPLE);
+  // The load space has to be shut before it leaves: the note and the hint ask for a tap on it, with a shake.
+  if (state.bay) {
+    state.doorAsk = true;
+    renderRun();
+    for (const el of [...out('deliver-note'), $('[data-hint]')]) {
+      el.classList.remove('is-asking');
+      void el.offsetWidth; // restart the shake on every press
+      el.classList.add('is-asking');
     }
-    renderToggles();
+    return;
+  }
+  state.unloaded = false;
+  // The scene checks that every box is aboard. Sound starts inside the click, as browsers require.
+  if (!scene.deliver()) return;
+  sound.start(state.vehicle);
+  openPhone();
+});
+$('[data-pause]').addEventListener('click', () => scene?.togglePause());
+$('[data-fill]').addEventListener('click', () => scene?.loadAll());for (const b of $$('[data-speed]')) {
+  b.addEventListener('click', () => {
+    state.runSpeed = Number(b.dataset.speed);
+    scene?.setRunSpeed(state.runSpeed);
+    renderRun();
+  });
+}
+$('[data-return]').addEventListener('click', () => scene?.returnToYard());
+for (const b of $$('[data-sound]')) {
+  b.addEventListener('click', () => {
+    sound.toggleMute();
+    renderRun();
   });
 }
 
-$('[data-game-toggle]').addEventListener('click', () => {
-  if (!scene) return;
-  if (state.game.on) scene.stopGame();
-  else {
-    scene.startGame();
-    // Keyboard players load with Space, so the view takes focus as the game starts.
-    canvas.focus({ preventScroll: true });
-  }
+// The phone floats: drag its frame to move it anywhere on screen, tap it to hear the vehicle.
+// The map and the buttons keep their own gestures. The map's tap is handled by Leaflet, which ignores drags.
+const phoneShift = { x: 0, y: 0 };
+let phoneDrag = null;
+phoneEl.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || e.target.closest('[data-phone-map], button')) return;
+  phoneDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: { ...phoneShift }, moved: false };
+  phoneEl.setPointerCapture(e.pointerId);
 });
-$('[data-game-next]').addEventListener('click', () => scene?.loadNext());
-$('[data-game-all]').addEventListener('click', () => scene?.loadAll());
-$('[data-game-again]').addEventListener('click', () => scene?.startGame());
+phoneEl.addEventListener('pointermove', (e) => {
+  if (!phoneDrag || e.pointerId !== phoneDrag.id) return;
+  const dx = e.clientX - phoneDrag.x;
+  const dy = e.clientY - phoneDrag.y;
+  if (!phoneDrag.moved && Math.hypot(dx, dy) < 6) return;
+  phoneDrag.moved = true;
+  phoneEl.classList.add('is-dragging');
+  // Kept fully on screen, 8 px from every edge.
+  const r = phoneEl.getBoundingClientRect();
+  const left = r.left - phoneShift.x;
+  const top = r.top - phoneShift.y;
+  const fit = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+  phoneShift.x = fit(phoneDrag.from.x + dx, 8 - left, innerWidth - 8 - r.width - left);
+  phoneShift.y = fit(phoneDrag.from.y + dy, 8 - top, innerHeight - 8 - r.height - top);
+  phoneEl.style.setProperty('--dx', `${phoneShift.x}px`);
+  phoneEl.style.setProperty('--dy', `${phoneShift.y}px`);
+});
+const dropPhone = (e) => {
+  if (!phoneDrag || e.pointerId !== phoneDrag.id) return;
+  const tapped = !phoneDrag.moved && e.type === 'pointerup';
+  phoneDrag = null;
+  phoneEl.classList.remove('is-dragging');
+  if (tapped) hearVehicle();
+};
+phoneEl.addEventListener('pointerup', dropPhone);
+phoneEl.addEventListener('pointercancel', dropPhone);
+window.addEventListener(
+  'scroll',
+  () => {
+    if (noticeAt !== null && Math.abs(window.scrollY - noticeAt) > 40) closePhone();
+  },
+  { passive: true },
+);
 $('[data-theme-toggle]').addEventListener('click', () => setNight(!state.night));
 
 $('[data-load]').addEventListener('input', (e) => {
@@ -543,7 +771,10 @@ async function startScene() {
       reducedMotion,
       rig: $('[data-rig]'),
       onThumbnails: showThumbnails,
-      onGame,
+      onCargo,
+      onBay,
+      onBlocked,
+      onDelivery,
     });
     // Apply anything the visitor changed while the scene was loading.
     if (state.vehicle !== scene.selected) scene.select(state.vehicle);
@@ -569,7 +800,7 @@ if (params.has('sheet')) {
 } else {
   state.lights = state.night;
   renderVehicle();
-  renderGame();
+  renderCargo();
   renderTheme();
   renderPaint();
   for (const el of $$('[data-goto="fleet"]')) el.addEventListener('click', goToFleet);

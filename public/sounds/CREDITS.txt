@@ -1,0 +1,11 @@
+Vehicle sounds cut from recordings on Wikimedia Commons by scripts/cut-sounds.mjs:
+trimmed, faded, mixed to mono, joined, loudness matched, and some raised in pitch.
+The clips made from TukTuk.ogv (trike-*) are shared under CC BY-SA 4.0, like the original.
+
+Pulsar2.ogg by Ashish j29, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Pulsar2.ogg
+TukTuk.ogv by Ian and Wendy Sewell, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:TukTuk.ogv
+WWS_FSRTarpan239Dvanstarting.ogg by Work With Sounds / Museum of Municipal Engineering, CC BY 4.0, https://commons.wikimedia.org/wiki/File:WWS_FSRTarpan239Dvanstarting.ogg
+WWS_FSRTarpan239Dvandriving.ogg by Work With Sounds / Museum of Municipal Engineering, CC BY 4.0, https://commons.wikimedia.org/wiki/File:WWS_FSRTarpan239Dvandriving.ogg
+WWS_CityBusMANSG220engine.ogg by Work With Sounds / Technical Museum of Slovenia, CC BY 4.0, https://commons.wikimedia.org/wiki/File:WWS_CityBusMANSG220engine.ogg
+WWS_CityBusMANSG220horn.ogg by Work With Sounds / Technical Museum of Slovenia, CC BY 4.0, https://commons.wikimedia.org/wiki/File:WWS_CityBusMANSG220horn.ogg
+Car_Horn.wav by 15HPanska_Ruttner_Jan, CC0, https://commons.wikimedia.org/wiki/File:Car_Horn.wav
