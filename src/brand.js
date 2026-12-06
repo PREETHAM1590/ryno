@@ -7,6 +7,11 @@ export const BRAND = {
   // Where bookings go. With a WhatsApp business number (country code and number, digits only, like 919876543210)
   // the booking opens as a WhatsApp message to it; left empty, it opens as an email to hello@ the domain.
   whatsapp: '',
+  // The app's store pages. Until they are filled in, the download buttons open the store home pages.
+  apps: {
+    android: '', // e.g. https://play.google.com/store/apps/details?id=in.bhejo.app
+    ios: '', // e.g. https://apps.apple.com/in/app/bhejo/id0000000000
+  },
   accent: '#e03a12',
   font: '"Archivo Variable", "Helvetica Neue", Arial, sans-serif',
 };

@@ -823,6 +823,12 @@ $('[data-share]').addEventListener('click', async () => {
   flash('share', 'Copy the link from the address bar', 'Share this fare');
 });
 
+// The download buttons go to the app's own store pages once brand.js has them.
+for (const a of $$('[data-store]')) {
+  const url = BRAND.apps?.[a.dataset.store];
+  if (url) a.href = url;
+}
+
 // Opening a shared fare: the vehicle, with the load slider in its range, the helper, the distance and the places.
 function openSharedFare() {
   const s = readFareLink(location.search);
