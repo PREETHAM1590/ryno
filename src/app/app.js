@@ -1,20 +1,25 @@
-// The Bhejo app: book a vehicle, keep your trips, install it on the phone. Installable as a web app (see
-// /app/manifest.webmanifest and /app/sw.js). Screens are picked by the address hash, so the phone's back
-// button and gesture move between them like a native app.
+// The Bhejo app: splash, onboarding, sign-in with a code, then book a vehicle, keep trips and manage the account.
+// Installable as a web app (see /app/manifest.webmanifest and /app/sw.js). Screens are picked by the address hash,
+// so the phone's back button and gesture move between them like a native app.
 import '@fontsource-variable/archivo/wdth.css';
 import './app.css';
 import { VEHICLES, ORDER, INCLUDED_KM, fare } from '../data.js';
 import { BRAND } from '../brand.js';
 import { normalizePhone, showPhone, bookingRef, SLOTS, slotText, whenText, whenProblem, dayValue, bookingMessage } from '../booking.js';
 import { searchPlaces, reversePlace, roadRoute, directionsUrl, createMap } from '../trip.js';
-import { createStore, etaMinutes, minutesText } from './store.js';
+import { mountFigures } from '../figures.js';
+import { createStore, etaMinutes, minutesText, SAVED_KINDS } from './store.js';
+import { createCode, checkCode, resendIn, codeMessage, initials, MAX_TRIES } from './auth.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const rupees = (n) => `₹${n.toLocaleString('en-IN')}`;
 const km1 = (km) => (km < 10 ? km.toFixed(1) : Math.round(km).toString());
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || BRAND.accent;
+const scroller = $('[data-scroller]');
+const KIND_NAMES = { home: 'Home', work: 'Work' };
 
 const store = createStore();
 
@@ -27,6 +32,8 @@ const state = {
   vehicle: 'mini',
   helper: false,
   when: { now: true },
+  pending: null, // the sign-in code waiting to be typed
+  lastSent: null, // the trip on the Sent screen
 };
 
 // ---------- Small pieces ----------
@@ -49,7 +56,7 @@ async function copyText(text) {
   }
 }
 
-/** Opens the booking message, written out, in WhatsApp when Bhejo has a number, otherwise in the email app. */
+/** Opens a message to Bhejo, written out, in WhatsApp when Bhejo has a number, otherwise in the email app. */
 function sendToBhejo(subject, message) {
   if (BRAND.whatsapp) window.open(`https://wa.me/${BRAND.whatsapp}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
   else location.href = `mailto:hello@${BRAND.domain}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
@@ -89,6 +96,14 @@ function factsHtml(rows) {
 }
 
 const helperOn = () => state.helper && VEHICLES[state.vehicle].helper > 0;
+const shortPlace = (p) => p.name ?? p.label.split(',')[0];
+const dateText = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+function renderMe() {
+  const p = store.profile();
+  const phone = store.session()?.phone ?? p.phone;
+  for (const el of $$('[data-initials]')) el.textContent = initials(p.name, phone);
+}
 
 // ---------- Maps, created the first time they are seen ----------
 
@@ -100,11 +115,197 @@ async function mapFor(name) {
   return map;
 }
 
+// ---------- Splash ----------
+
+function hideSplash() {
+  const splash = $('[data-splash]');
+  splash.classList.add('is-gone');
+  setTimeout(() => splash.remove(), 400);
+}
+
+// ---------- Onboarding ----------
+
+const slides = $('[data-slides]');
+const slideCount = slides.children.length;
+const slideAt = () => Math.round(slides.scrollLeft / Math.max(1, slides.clientWidth));
+let figuresMounted = false;
+
+function renderWelcome() {
+  if (!figuresMounted) {
+    figuresMounted = true;
+    mountFigures($('[data-screen="welcome"]'));
+  }
+  const i = slideAt();
+  $$('[data-dots] span').forEach((d, n) => d.classList.toggle('is-on', n === i));
+  $('[data-welcome-next]').textContent = i === slideCount - 1 ? 'Get started' : 'Next';
+}
+
+slides.addEventListener('scroll', () => requestAnimationFrame(renderWelcome), { passive: true });
+$('[data-welcome-next]').addEventListener('click', () => {
+  const i = slideAt();
+  if (i >= slideCount - 1) return finishWelcome();
+  slides.scrollTo({ left: (i + 1) * slides.clientWidth, behavior: reducedMotion ? 'auto' : 'smooth' });
+});
+$('[data-welcome-done]').addEventListener('click', finishWelcome);
+function finishWelcome() {
+  store.setOnboarded();
+  go(store.session() ? '#/home' : '#/login', true);
+}
+
+// ---------- Sign in ----------
+
+const loginForm = $('[data-login]');
+const loginPhone = loginForm.elements.phone;
+
+loginPhone.addEventListener('input', () => {
+  $('[data-login-error]').textContent = '';
+  loginPhone.removeAttribute('aria-invalid');
+  $('[data-login-go]').disabled = !normalizePhone(loginPhone.value);
+});
+
+loginForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const phone = normalizePhone(loginPhone.value);
+  if (!phone) {
+    $('[data-login-error]').textContent = 'Enter a 10-digit mobile number, like 98765 43210.';
+    loginPhone.setAttribute('aria-invalid', 'true');
+    return loginPhone.focus();
+  }
+  state.pending = createCode(phone);
+  go('#/verify');
+});
+
+const verifyForm = $('[data-verify]');
+const otpInput = $('[data-otp-input]');
+let resendTimer = 0;
+
+function renderOtp() {
+  const digits = otpInput.value;
+  $$('[data-otp-box]').forEach((box, i) => {
+    box.textContent = digits[i] ?? '';
+    box.classList.toggle('is-current', i === Math.min(digits.length, 3) && document.activeElement === otpInput);
+  });
+}
+
+function renderResend() {
+  const wait = resendIn(state.pending);
+  const b = $('[data-resend]');
+  b.disabled = wait > 0;
+  b.textContent = wait > 0 ? `Send a new code in 0:${String(wait).padStart(2, '0')}` : 'Send a new code';
+}
+
+function renderVerify() {
+  if (!state.pending) return go('#/login', true);
+  $('[data-verify-phone]').textContent = showPhone(state.pending.phone);
+  $('[data-demo-code]').textContent = state.pending.code;
+  $('[data-verify-error]').textContent = '';
+  otpInput.value = '';
+  renderOtp();
+  renderResend();
+  clearInterval(resendTimer);
+  resendTimer = setInterval(() => {
+    if (!$('[data-screen="verify"]').hidden) renderResend();
+    else clearInterval(resendTimer);
+  }, 1000);
+  setTimeout(() => otpInput.focus(), 300);
+}
+
+otpInput.addEventListener('input', () => {
+  otpInput.value = otpInput.value.replace(/\D/g, '').slice(0, 4);
+  $('[data-verify-error]').textContent = '';
+  renderOtp();
+  if (otpInput.value.length === 4) verifyForm.requestSubmit();
+});
+otpInput.addEventListener('focus', renderOtp);
+otpInput.addEventListener('blur', renderOtp);
+
+verifyForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const { result, pending } = checkCode(state.pending, otpInput.value);
+  if (result !== 'ok') {
+    state.pending = pending ?? state.pending;
+    $('[data-verify-error]').textContent = codeMessage(result, MAX_TRIES - (state.pending?.tries ?? 0));
+    otpInput.value = '';
+    renderOtp();
+    return otpInput.focus();
+  }
+  const phone = state.pending.phone;
+  state.pending = null;
+  store.signIn(phone);
+  store.saveProfile({ ...store.profile(), phone });
+  renderMe();
+  go(store.profile().name ? '#/home' : '#/name', true);
+});
+
+$('[data-demo-fill]').addEventListener('click', () => {
+  otpInput.value = state.pending?.code ?? '';
+  otpInput.dispatchEvent(new Event('input'));
+});
+$('[data-resend]').addEventListener('click', () => {
+  if (!state.pending || resendIn(state.pending) > 0) return;
+  state.pending = createCode(state.pending.phone);
+  renderVerify();
+  toast('A new code is on its way');
+});
+for (const b of $$('[data-verify-back]')) b.addEventListener('click', () => go('#/login', true));
+
+const nameForm = $('[data-name-form]');
+nameForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  store.saveProfile({ ...store.profile(), name: nameForm.elements.name.value.trim() });
+  renderMe();
+  go('#/home', true);
+});
+$('[data-name-skip]').addEventListener('click', () => go('#/home', true));
+
+// ---------- Home ----------
+
+function renderHome() {
+  const saved = store.saved();
+  $('[data-saved-chips]').innerHTML = SAVED_KINDS.map((k) => {
+    const p = saved[k];
+    return p
+      ? `<button class="chip" type="button" data-go-saved="${k}"><strong>${KIND_NAMES[k]}</strong> ${escapeHtml(shortPlace(p))}</button>`
+      : `<a class="chip chip--add" href="#/places">Add ${KIND_NAMES[k].toLowerCase()}</a>`;
+  }).join('');
+
+  $('[data-tiles]').innerHTML = ORDER.map((id) => {
+    const v = VEHICLES[id];
+    return `<button class="tile" type="button" data-go-vehicle="${id}">
+      <span class="tile__name">${escapeHtml(v.name)}</span>
+      <span class="tile__meta">Up to ${escapeHtml(v.payload)}</span>
+      <span class="tile__fare">from ${rupees(v.base)}</span>
+    </button>`;
+  }).join('');
+
+  const last = store.trips()[0];
+  $('[data-last]').hidden = !last;
+  if (last) $('[data-last-trip]').innerHTML = tripCard(last);
+}
+
+let afterBook = null;
+$('[data-whereto]').addEventListener('click', () => {
+  afterBook = '#/search/to';
+  go('#/book');
+});
+$('[data-saved-chips]').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-go-saved]');
+  if (!b) return;
+  state.to = store.saved()[b.dataset.goSaved];
+  go('#/book');
+  updateRoute();
+});
+$('[data-tiles]').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-go-vehicle]');
+  if (!b) return;
+  state.vehicle = b.dataset.goVehicle;
+  go('#/book');
+});
+
 // ---------- Book ----------
 
 function renderVehicles() {
-  const box = $('[data-vehicles]');
-  box.innerHTML = ORDER.map((id) => {
+  $('[data-vehicles]').innerHTML = ORDER.map((id) => {
     const v = VEHICLES[id];
     const price = state.km ? rupees(fare(id, state.km, state.helper && v.helper > 0).total) : `from ${rupees(v.base)}`;
     const eta = state.km ? ` · ${minutesText(etaMinutes(state.km, v.avgKmh))}` : '';
@@ -133,8 +334,7 @@ function renderBook() {
 
   renderVehicles();
 
-  const row = $('[data-helper-row]');
-  row.hidden = v.helper === 0;
+  $('[data-helper-row]').hidden = v.helper === 0;
   $('[data-helper]').checked = state.helper;
   $('[data-helper-price]').textContent = v.helper ? `${rupees(v.helper)} · loads and unloads with the driver` : '';
 
@@ -169,12 +369,6 @@ async function updateRoute() {
   }
   state.routing = false;
   renderBook();
-}
-
-function setPlace(key, place) {
-  state[key] = place;
-  if (place) store.remember(place);
-  updateRoute();
 }
 
 $('[data-vehicles]').addEventListener('change', (e) => {
@@ -217,7 +411,7 @@ function renderSlots() {
   }).join('');
 }
 
-$('.segmented [name="when"]').closest('.segmented').addEventListener('change', (e) => {
+$('[data-when]').addEventListener('change', (e) => {
   const later = e.target.value === 'later';
   $('[data-later]').hidden = !later;
   state.when = later ? { day: $('[data-day]').value, slot: undefined } : { now: true };
@@ -228,15 +422,15 @@ $('[data-slots]').addEventListener('change', (e) => {
   state.when = { day: $('[data-day]').value, slot: Number(e.target.value) };
 });
 
-// ---------- Place search ----------
+// ---------- Place search: for the pickup, the drop, or a saved place ----------
 
 let searchFor = 'from';
 let searchAbort = null;
 let searchTimer = 0;
 
-function placeRow(p) {
-  return `<li><button class="result" type="button" data-lat="${p.lat}" data-lon="${p.lon}" data-label="${escapeHtml(p.label)}">
-    <span class="result__name">${escapeHtml(p.name ?? p.label)}</span>
+function placeRow(p, tag = '') {
+  return `<li><button class="result" type="button" data-lat="${p.lat}" data-lon="${p.lon}" data-label="${escapeHtml(p.label)}" data-name="${escapeHtml(p.name ?? '')}" data-detail="${escapeHtml(p.detail ?? '')}">
+    <span class="result__name">${tag ? `<span class="result__tag">${tag}</span>` : ''}${escapeHtml(p.name ?? p.label)}</span>
     ${p.detail ? `<span class="result__detail">${escapeHtml(p.detail)}</span>` : ''}
   </button></li>`;
 }
@@ -244,18 +438,27 @@ function placeRow(p) {
 function showRecent() {
   const recent = store.recent();
   $('[data-search-note]').textContent = recent.length ? 'Recent' : '';
-  $('[data-results]').innerHTML = recent.map(placeRow).join('');
+  $('[data-results]').innerHTML = recent.map((p) => placeRow(p)).join('');
 }
 
 function openSearch(key) {
-  searchFor = key === 'to' ? 'to' : 'from';
+  searchFor = ['from', 'to', ...SAVED_KINDS].includes(key) ? key : 'from';
   const panel = $('[data-search]');
   const input = $('[data-search-input]');
-  input.placeholder = searchFor === 'from' ? 'Search the pickup place' : 'Search the drop place';
+  input.placeholder = {
+    from: 'Search the pickup place',
+    to: 'Search the drop place',
+    home: 'Search your home address',
+    work: 'Search your work address',
+  }[searchFor];
   input.value = '';
+  // Saved places are offered for the pickup and the drop, not while saving one.
+  const saved = store.saved();
+  const offer = SAVED_KINDS.includes(searchFor) ? [] : SAVED_KINDS.filter((k) => saved[k]);
+  $('[data-search-saved]').innerHTML = offer.length ? `<ul>${offer.map((k) => placeRow(saved[k], KIND_NAMES[k])).join('')}</ul>` : '';
   panel.hidden = false;
   showRecent();
-  input.focus();
+  setTimeout(() => input.focus(), 50);
 }
 
 function closeSearch() {
@@ -274,25 +477,31 @@ $('[data-search-input]').addEventListener('input', (e) => {
     try {
       const places = await searchPlaces(q, searchAbort.signal);
       $('[data-search-note]').textContent = places.length ? '' : 'Nothing found. Try the area or a landmark nearby.';
-      $('[data-results]').innerHTML = places.map(placeRow).join('');
+      $('[data-results]').innerHTML = places.map((p) => placeRow(p)).join('');
     } catch (err) {
       if (err.name !== 'AbortError') $('[data-search-note]').textContent = 'Search is not reachable. Check the connection and try again.';
     }
   }, 250);
 });
 
-$('[data-results]').addEventListener('click', (e) => {
+$('[data-search]').addEventListener('click', (e) => {
   const b = e.target.closest('.result');
   if (!b) return;
-  const name = $('.result__name', b).textContent;
-  const detail = $('.result__detail', b)?.textContent ?? '';
-  pickPlace({ lat: Number(b.dataset.lat), lon: Number(b.dataset.lon), label: b.dataset.label, name, detail });
+  const d = b.dataset;
+  pickPlace({ lat: Number(d.lat), lon: Number(d.lon), label: d.label, name: d.name || undefined, detail: d.detail });
 });
 
 function pickPlace(place) {
   const key = searchFor;
+  store.remember(place);
+  if (SAVED_KINDS.includes(key)) {
+    store.setSaved(key, place);
+    toast(`${KIND_NAMES[key]} saved`);
+    return back('#/places');
+  }
+  state[key] = place;
   back('#/book');
-  setPlace(key, place);
+  updateRoute();
 }
 
 $('[data-locate]').addEventListener('click', () => {
@@ -318,14 +527,11 @@ $('[data-locate]').addEventListener('click', () => {
   );
 });
 
-$('[data-search-close]').addEventListener('click', () => back('#/book'));
-$('[data-search]').addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') back('#/book');
-});
+$('[data-search-close]').addEventListener('click', () => back(SAVED_KINDS.includes(searchFor) ? '#/places' : '#/book'));
 
 // ---------- Confirm and send ----------
 
-const confirmDialog = $('[data-confirm]');
+const confirmModal = $('[data-confirm]');
 const confirmForm = $('[data-confirm-form]');
 const cf = (name) => confirmForm.elements[name];
 
@@ -343,13 +549,15 @@ function openConfirm() {
     ['Vehicle', `${v.name}${helperOn() ? ', with a loading helper' : ''}`],
     ['Estimated fare', `${rupees(fare(state.vehicle, state.km, helperOn()).total)} for ${km1(state.km)} km`],
   ]);
-  const profile = store.profile();
-  if (!cf('phone').value) cf('phone').value = profile.phone ? showPhone(profile.phone) : '';
-  if (!cf('name').value) cf('name').value = profile.name;
+  const phone = store.session()?.phone ?? store.profile().phone;
+  if (!cf('phone').value && phone) cf('phone').value = showPhone(phone);
   $('[data-confirm-error]').textContent = '';
-  $('[data-confirm-note]').textContent = `Sending opens the booking, written out, in your ${channel} app. Send it from there and Bhejo calls you to confirm the driver.`;
-  if (!confirmDialog.open) confirmDialog.showModal();
-  if (!cf('phone').value) cf('phone').focus();
+  $('[data-confirm-note]').textContent = `Sending opens the booking, written out, in your ${channel} app. Send it from there and Bhejo calls to confirm the driver.`;
+  confirmModal.hidden = false;
+}
+
+function closeConfirm() {
+  confirmModal.hidden = true;
 }
 
 confirmForm.addEventListener('submit', (e) => {
@@ -360,9 +568,7 @@ confirmForm.addEventListener('submit', (e) => {
     cf('phone').setAttribute('aria-invalid', 'true');
     return cf('phone').focus();
   }
-  const v = VEHICLES[state.vehicle];
   const helper = helperOn();
-  const total = fare(state.vehicle, state.km, helper).total;
   const trip = {
     ref: bookingRef(),
     createdAt: new Date().toISOString(),
@@ -374,20 +580,19 @@ confirmForm.addEventListener('submit', (e) => {
     helper,
     when: state.when,
     whenText: whenText(state.when),
-    fare: total,
-    name: cf('name').value.trim(),
+    fare: fare(state.vehicle, state.km, helper).total,
+    name: store.profile().name,
     phone,
     notes: cf('notes').value.trim(),
     status: 'requested',
   };
   store.addTrip(trip);
-  store.saveProfile({ name: trip.name, phone });
   // Inside the tap, so the browser lets it open.
   sendToBhejo(`Booking request ${trip.ref}`, messageFor(trip));
   cf('notes').value = '';
-  confirmDialog.close();
-  go(`#/trip/${trip.ref}`, true);
-  toast(`Booking ${trip.ref} is written out in ${channel}. Send it there to book.`);
+  cf('phone').value = '';
+  state.lastSent = trip;
+  go('#/sent', true);
 });
 
 function messageFor(trip) {
@@ -409,34 +614,48 @@ function messageFor(trip) {
 }
 
 cf('phone').addEventListener('input', () => cf('phone').removeAttribute('aria-invalid'));
-$('[data-confirm-close]').addEventListener('click', () => back('#/book'));
-confirmDialog.addEventListener('cancel', (e) => {
-  e.preventDefault();
-  back('#/book');
-});
-confirmDialog.addEventListener('click', (e) => {
-  if (e.target === confirmDialog) back('#/book');
-});
+for (const el of $$('[data-confirm-close]')) el.addEventListener('click', () => back('#/book'));
 $('[data-book]').addEventListener('click', () => go('#/confirm'));
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!confirmModal.hidden) back('#/book');
+  else if (!$('[data-search]').hidden) $('[data-search-close]').click();
+});
+
+// ---------- Sent ----------
+
+function renderSent() {
+  const t = state.lastSent;
+  if (!t) return go('#/trips', true);
+  $('[data-sent-ref]').textContent = t.ref;
+  $('[data-sent-text]').textContent = `It is open in your ${channel} app. Send it from there to book, and Bhejo calls ${showPhone(t.phone)} to confirm the driver.`;
+  $('[data-sent-trip]').href = `#/trip/${encodeURIComponent(t.ref)}`;
+}
+$('[data-sent-again]').addEventListener('click', () => state.lastSent && sendToBhejo(`Booking request ${state.lastSent.ref}`, messageFor(state.lastSent)));
 
 // ---------- Trips ----------
 
-const dateText = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-const shortPlace = (p) => p.name ?? p.label.split(',')[0];
+function tripCard(t) {
+  const v = VEHICLES[t.vehicle];
+  const cancelled = t.status === 'cancelled';
+  return `<a class="tripcard ${cancelled ? 'is-cancelled' : ''}" href="#/trip/${encodeURIComponent(t.ref)}">
+    <span class="tripcard__top"><span>${escapeHtml(v?.name ?? t.vehicle)} · ${escapeHtml(t.whenText)}</span><strong>${rupees(t.fare)}</strong></span>
+    <span class="tripcard__route"><span class="route__dot route__dot--from" aria-hidden="true"></span>${escapeHtml(shortPlace(t.from))}</span>
+    <span class="tripcard__route"><span class="route__dot route__dot--to" aria-hidden="true"></span>${escapeHtml(shortPlace(t.to))}</span>
+    <span class="tripcard__meta"><span class="state ${cancelled ? '' : 'state--live'}">${cancelled ? 'Cancelled' : 'Requested'}</span> · ${escapeHtml(t.ref)} · ${dateText(t.createdAt)}</span>
+  </a>`;
+}
 
 function renderTrips() {
-  const trips = store.trips();
+  const filter = $('[data-trip-filter] input:checked').value;
+  const all = store.trips();
+  const trips = filter === 'all' ? all : all.filter((t) => t.status === filter);
   $('[data-trips-empty]').hidden = trips.length > 0;
-  $('[data-trips]').innerHTML = trips.map((t) => {
-    const v = VEHICLES[t.vehicle];
-    return `<li><a class="tripcard ${t.status === 'cancelled' ? 'is-cancelled' : ''}" href="#/trip/${encodeURIComponent(t.ref)}">
-      <span class="tripcard__top"><span>${escapeHtml(v?.name ?? t.vehicle)} · ${escapeHtml(t.whenText)}</span><strong>${rupees(t.fare)}</strong></span>
-      <span class="tripcard__route"><span class="route__dot route__dot--from" aria-hidden="true"></span>${escapeHtml(shortPlace(t.from))}</span>
-      <span class="tripcard__route"><span class="route__dot route__dot--to" aria-hidden="true"></span>${escapeHtml(shortPlace(t.to))}</span>
-      <span class="tripcard__meta">${escapeHtml(t.ref)} · ${t.status === 'cancelled' ? 'Cancelled' : 'Requested'} · ${dateText(t.createdAt)}</span>
-    </a></li>`;
-  }).join('');
+  $('[data-empty-title]').textContent = all.length ? (filter === 'cancelled' ? 'No cancelled trips' : 'No active trips') : 'No trips yet';
+  $('[data-empty-text]').textContent = all.length ? 'Trips show here as their status changes.' : 'Trips you book are kept here, with the fare and the route.';
+  $('[data-trips]').innerHTML = trips.map((t) => `<li>${tripCard(t)}</li>`).join('');
 }
+$('[data-trip-filter]').addEventListener('change', renderTrips);
 
 let current = null;
 
@@ -462,9 +681,7 @@ async function renderTrip(ref) {
   $('[data-trip-title]').textContent = `${shortPlace(t.from)} to ${shortPlace(t.to)}`;
   const status = $('[data-trip-status]');
   status.classList.toggle('is-cancelled', cancelled);
-  status.textContent = cancelled
-    ? 'Cancelled on this phone'
-    : `Requested · Bhejo calls ${showPhone(t.phone)} to confirm the driver`;
+  status.textContent = cancelled ? 'Cancelled' : `Requested · Bhejo calls ${showPhone(t.phone)} to confirm the driver`;
   $('[data-trip-facts]').innerHTML = factsHtml([
     ['Reference', t.ref],
     ['Pickup', t.from.label],
@@ -506,35 +723,42 @@ $('[data-trip-share]').addEventListener('click', async () => {
 
 // ---------- Account ----------
 
-const profileForm = $('[data-profile]');
-function renderAccount() {
-  const p = store.profile();
-  profileForm.elements.name.value = p.name;
-  profileForm.elements.phone.value = p.phone ? showPhone(p.phone) : '';
-  $('[data-profile-error]').textContent = '';
-  let saved = null;
+function readTheme() {
   try {
-    saved = localStorage.getItem('bhejo-theme');
-  } catch {}
-  $(`[data-theme-pick] [value="${saved ?? 'system'}"]`).checked = true;
+    return localStorage.getItem('bhejo-theme');
+  } catch {
+    return null;
+  }
 }
 
+function renderAccount() {
+  const p = store.profile();
+  const phone = store.session()?.phone ?? p.phone;
+  $('[data-me-name]').textContent = p.name || 'Add your name';
+  $('[data-me-phone]').textContent = phone ? showPhone(phone) : '';
+  const n = store.trips().length;
+  $('[data-trip-count]').textContent = n ? String(n) : '';
+  $(`[data-theme-pick] [value="${readTheme() ?? 'system'}"]`).checked = true;
+}
+
+const profileForm = $('[data-profile]');
+function renderProfile() {
+  const p = store.profile();
+  profileForm.elements.name.value = p.name;
+  const phone = store.session()?.phone ?? p.phone;
+  profileForm.elements.phone.value = phone ? showPhone(phone) : '';
+}
 profileForm.addEventListener('submit', (e) => {
   e.preventDefault();
-  const raw = profileForm.elements.phone.value.trim();
-  const phone = raw ? normalizePhone(raw) : '';
-  if (phone === null) return ($('[data-profile-error]').textContent = 'Enter a 10-digit mobile number, like 98765 43210.');
-  store.saveProfile({ name: profileForm.elements.name.value.trim(), phone });
-  renderAccount();
+  store.saveProfile({ ...store.profile(), name: profileForm.elements.name.value.trim() });
+  renderMe();
   toast('Saved');
+  back('#/account');
 });
 
 const dark = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
-  let saved = null;
-  try {
-    saved = localStorage.getItem('bhejo-theme');
-  } catch {}
+  const saved = readTheme();
   const isDark = saved ? saved === 'dark' : dark.matches;
   document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
   $('meta[name="theme-color"]').content = isDark ? '#151619' : '#ffffff';
@@ -548,10 +772,56 @@ $('[data-theme-pick]').addEventListener('change', (e) => {
   applyTheme();
 });
 
-twoTap($('[data-clear]'), 'Clear trips on this phone', 'Tap again to clear every trip', () => {
+twoTap($('[data-clear]'), 'Clear trips', 'Tap again to clear every trip', () => {
   store.clearTrips();
+  renderAccount();
   toast('Trips cleared');
 }, $('[data-clear-text]'));
+
+twoTap($('[data-signout]'), 'Sign out', 'Tap again to sign out', () => {
+  store.signOut();
+  loginPhone.value = '';
+  $('[data-login-go]').disabled = true;
+  go('#/login', true);
+}, $('[data-signout-text]'));
+
+// Saved places.
+function renderPlaces() {
+  const saved = store.saved();
+  $('[data-places]').innerHTML = SAVED_KINDS.map((k) => {
+    const p = saved[k];
+    return `<li class="place">
+      <a class="row" href="#/search/${k}">
+        <span class="place__text"><strong>${KIND_NAMES[k]}</strong><small>${p ? escapeHtml(p.label) : 'Not set. Tap to add.'}</small></span>
+      </a>
+      ${p ? `<button class="textbtn textbtn--danger place__remove" type="button" data-remove-place="${k}">Remove</button>` : ''}
+    </li>`;
+  }).join('');
+}
+$('[data-places]').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-remove-place]');
+  if (!b) return;
+  store.setSaved(b.dataset.removePlace, null);
+  renderPlaces();
+});
+
+// Help: the rate card and answers, written from the same tariff the fares use.
+function renderHelp() {
+  $('[data-rates] tbody').innerHTML = ORDER.map((id) => {
+    const v = VEHICLES[id];
+    return `<tr><th scope="row">${escapeHtml(v.name)}</th><td>${rupees(v.base)}</td><td>${rupees(v.perKm)}</td><td>${v.helper ? rupees(v.helper) : '–'}</td></tr>`;
+  }).join('');
+  $('[data-rates-note]').textContent = `The base fare covers the first ${INCLUDED_KM} km. The per-km rate applies after that, by road.`;
+  const mini = VEHICLES.mini;
+  const sample = fare('mini', 10, false);
+  $('[data-faq-fare]').textContent = `Each vehicle has a base fare that covers the first ${INCLUDED_KM} km, then a rate for every km after that, measured along the road. A loading helper is added when you ask for one. For example, 10 km in a mini truck is ${rupees(mini.base)} plus ${10 - INCLUDED_KM} km at ${rupees(mini.perKm)}, which is ${rupees(sample.total)}.`;
+  $('[data-faq-vehicles]').innerHTML = ORDER.map((id) => {
+    const v = VEHICLES[id];
+    return `<li><strong>${escapeHtml(v.name)}</strong>, up to ${escapeHtml(v.payload)}, ${escapeHtml(v.space)}. ${escapeHtml(v.line)}</li>`;
+  }).join('');
+  $('[data-mail]').href = `mailto:hello@${BRAND.domain}`;
+  $('[data-mail-text]').textContent = `hello@${BRAND.domain}`;
+}
 
 // ---------- Install ----------
 
@@ -563,13 +833,12 @@ try {
   installDismissed = sessionStorage.getItem('bhejo-install-dismissed') === '1';
 } catch {}
 
-function renderInstall() {
+function renderInstall(screen = document.body.dataset.view) {
   const can = !standalone && (installEvent || ios);
   $('[data-install-row]').hidden = !can;
-  $('[data-install]').hidden = !can || installDismissed;
-  $('[data-install-text]').textContent = installEvent
-    ? 'Install Bhejo on this phone'
-    : 'To install, tap Share, then Add to Home Screen';
+  // The banner only shows on the home screen, never over sign-in or a booking in progress.
+  $('[data-install]').hidden = !can || installDismissed || screen !== 'home';
+  $('[data-install-text]').textContent = installEvent ? 'Install Bhejo on this phone' : 'To install, tap Share, then Add to Home Screen';
   $('[data-install-go]').hidden = !installEvent;
 }
 
@@ -607,11 +876,31 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 
 // ---------- Router ----------
 
-const TITLES = { book: 'Book a trip', trips: 'Your trips', trip: 'Trip', account: 'Account' };
+// chrome: 'tabs' shows the tab bar, 'back' a back arrow with the title, 'none' a full-screen page.
+// gate: 'out' screens are for signed-out visitors; every other screen needs a sign-in.
+const SCREENS = {
+  welcome: { chrome: 'none', gate: 'out' },
+  login: { chrome: 'none', gate: 'out' },
+  verify: { chrome: 'none', gate: 'out' },
+  name: { chrome: 'none' },
+  home: { chrome: 'tabs', tab: 'home', render: renderHome },
+  book: { chrome: 'back', title: 'Book a trip', up: '#/home', render: renderBook },
+  sent: { chrome: 'none', render: renderSent },
+  trips: { chrome: 'tabs', tab: 'trips', title: 'Trips', render: renderTrips },
+  trip: { chrome: 'back', title: 'Trip', up: '#/trips' },
+  account: { chrome: 'tabs', tab: 'account', title: 'Account', render: renderAccount },
+  profile: { chrome: 'back', title: 'Edit profile', up: '#/account', render: renderProfile },
+  places: { chrome: 'back', title: 'Saved places', up: '#/account', render: renderPlaces },
+  help: { chrome: 'back', title: 'Help and fares', up: '#/account', render: renderHelp },
+};
+// Overlays sit on a screen: the confirm sheet on Book, search on Book or on Saved places.
+const OVERLAYS = { search: true, confirm: true };
 
-// Each history entry remembers how many app screens lie behind it, so Back inside the app never leaves it.
+// Each history entry remembers how many app screens lie behind it, so Back inside the app never leaves it,
+// and screens slide in from the right going forward and from the left going back.
 let depth = 0;
 let replacing = false;
+let shown = null;
 
 function go(hash, replace = false) {
   if (location.hash === hash) return route();
@@ -626,35 +915,71 @@ function back(fallback) {
   else go(fallback, true);
 }
 
+$('[data-back]').addEventListener('click', () => back(SCREENS[document.body.dataset.view]?.up ?? '#/home'));
+
+/** Where a visitor has to go first, or null when they may see `name`. */
+function gateFor(name) {
+  if (store.session()) return SCREENS[name]?.gate === 'out' ? '#/home' : null;
+  if (!store.onboarded()) return name === 'welcome' ? null : '#/welcome';
+  return name === 'login' || name === 'verify' ? null : '#/login';
+}
+
 function route() {
-  const [, name = 'book', arg = ''] = location.hash.match(/^#\/([a-z]+)\/?(.*)$/) ?? [];
-  const overlay = name === 'search' || name === 'confirm';
-  const screen = name === 'search' || name === 'confirm' ? 'book' : TITLES[name] ? name : 'book';
+  const [, name = '', arg = ''] = location.hash.match(/^#\/([a-z]+)\/?(.*)$/) ?? [];
+  const gate = gateFor(name);
+  if (gate) return go(gate, true);
+  if (!SCREENS[name] && !OVERLAYS[name]) return go('#/home', true);
+
+  const before = depth;
   if (typeof history.state?.depth !== 'number') history.replaceState({ depth: replacing ? depth : depth + 1 }, '');
   depth = history.state.depth;
+  const direction = replacing ? 'none' : depth > before ? 'forward' : depth < before ? 'back' : 'none';
   replacing = false;
 
-  for (const el of $$('[data-screen]')) el.hidden = el.dataset.screen !== screen;
-  const tab = screen === 'trip' ? 'trips' : screen;
+  const screen = OVERLAYS[name] ? (SAVED_KINDS.includes(arg) ? 'places' : 'book') : name;
+  const cfg = SCREENS[screen];
+
+  if (shown !== screen) {
+    for (const el of $$('[data-screen]')) el.hidden = el.dataset.screen !== screen;
+    const el = $(`[data-screen="${screen}"]`);
+    el.classList.remove('is-forward', 'is-back');
+    if (shown && direction !== 'none' && !reducedMotion) {
+      void el.offsetWidth;
+      el.classList.add(direction === 'forward' ? 'is-forward' : 'is-back');
+    }
+    scroller.scrollTop = 0;
+    shown = screen;
+  }
+
+  document.body.dataset.view = screen;
+  document.body.dataset.chrome = cfg.chrome;
+  $('[data-title]').textContent = cfg.title ?? '';
+  $('[data-bar-mark]').hidden = screen !== 'home';
+  $('[data-bar-me]').hidden = screen !== 'home';
+  $('[data-back]').hidden = cfg.chrome !== 'back';
   for (const a of $$('[data-tab]')) {
-    if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page');
+    if (a.dataset.tab === cfg.tab) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
-  $('[data-title]').textContent = TITLES[screen];
-  document.body.dataset.view = screen;
 
   if (name === 'search') openSearch(decodeURIComponent(arg));
   else closeSearch();
   if (name === 'confirm') openConfirm();
-  else if (confirmDialog.open) confirmDialog.close();
+  else closeConfirm();
 
+  cfg.render?.();
+  if (screen === 'trip') renderTrip(decodeURIComponent(arg));
+  if (screen === 'verify') renderVerify();
+  if (screen === 'welcome') requestAnimationFrame(renderWelcome);
+  renderInstall(screen);
   if (screen === 'book') {
-    renderBook();
     mapFor('book');
-  } else if (screen === 'trips') renderTrips();
-  else if (screen === 'trip') renderTrip(decodeURIComponent(arg));
-  else if (screen === 'account') renderAccount();
-  if (!overlay) scrollTo(0, 0);
+    if (afterBook) {
+      const next = afterBook;
+      afterBook = null;
+      go(next);
+    }
+  }
 }
 
 addEventListener('hashchange', route);
@@ -662,10 +987,12 @@ addEventListener('hashchange', route);
 // ---------- Start ----------
 
 history.replaceState({ depth: 0 }, '');
-$('[data-domain]').textContent = BRAND.domain;
-$('[data-channel]').textContent = channel;
+for (const el of $$('[data-domain]')) el.textContent = BRAND.domain;
+for (const el of $$('[data-channel]')) el.textContent = channel;
+for (const el of $$('[data-city]')) el.textContent = BRAND.city;
 applyTheme();
 renderDays();
-renderInstall();
+renderMe();
 route();
 updateRoute();
+setTimeout(hideSplash, reducedMotion ? 300 : 1300);

@@ -1,7 +1,7 @@
 // Keeps the Bhejo app opening without a connection. Pages are fetched fresh when online and fall back to the
 // last copy offline; the app's own scripts, styles, fonts and icons are served from the cache and refreshed
 // behind the scenes. Maps, place search and routing come from other sites and are never cached here.
-const CACHE = 'bhejo-app-v1';
+const CACHE = 'bhejo-app-v2';
 const SHELL = ['/app/', '/app/manifest.webmanifest', '/app/icon-192.png', '/app/icon-512.png', '/favicon.svg'];
 
 self.addEventListener('install', (event) => {

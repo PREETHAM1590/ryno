@@ -53,6 +53,30 @@ test('recent places keep the last six, newest first, without repeats', () => {
   assert.equal(s.recent().length, 6);
 });
 
+test('signing in and out, and the onboarding flag', () => {
+  const s = createStore(memory());
+  assert.equal(s.session(), null);
+  assert.equal(s.onboarded(), false);
+  s.signIn('9876543210', 5);
+  assert.deepEqual(s.session(), { phone: '9876543210', since: 5 });
+  s.signOut();
+  assert.equal(s.session(), null);
+  s.setOnboarded();
+  assert.equal(s.onboarded(), true);
+  assert.equal(createStore(memory({ 'bhejo-app-session': '{"phone":"12"}' })).session(), null);
+});
+
+test('home and work can be saved and cleared, other kinds are ignored', () => {
+  const s = createStore(memory());
+  assert.deepEqual(s.saved(), { home: null, work: null });
+  s.setSaved('home', place('Koramangala'));
+  s.setSaved('gym', place('Somewhere'));
+  assert.equal(s.saved().home.label, 'Koramangala');
+  assert.equal(s.saved().gym, undefined);
+  s.setSaved('home', null);
+  assert.equal(s.saved().home, null);
+});
+
 test('a long road line is thinned and keeps both ends', () => {
   const line = Array.from({ length: 1000 }, (_, i) => [i, i]);
   const thin = thinLine(line, 300);

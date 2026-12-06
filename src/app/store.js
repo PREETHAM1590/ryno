@@ -1,6 +1,14 @@
 // What the app keeps on the phone: booked trips, the visitor's name and number, and recently used places.
 // Everything is read defensively, so a damaged or old entry is skipped instead of breaking the app. No DOM here.
-const KEYS = { trips: 'bhejo-app-trips', profile: 'bhejo-app-profile', recent: 'bhejo-app-recent' };
+const KEYS = {
+  trips: 'bhejo-app-trips',
+  profile: 'bhejo-app-profile',
+  recent: 'bhejo-app-recent',
+  session: 'bhejo-app-session',
+  onboarded: 'bhejo-app-onboarded',
+  saved: 'bhejo-app-saved',
+};
+export const SAVED_KINDS = ['home', 'work'];
 const MAX_TRIPS = 50;
 const MAX_RECENT = 6;
 const MAX_LINE = 300;
@@ -60,6 +68,27 @@ export function createStore(storage = globalThis.localStorage) {
       const list = read(KEYS.recent, []);
       return Array.isArray(list) ? list.filter(isPlace) : [];
     },
+    /** The signed-in number, or null. */
+    session() {
+      const s = read(KEYS.session, null);
+      return s && typeof s.phone === 'string' && /^\d{10}$/.test(s.phone) ? s : null;
+    },
+    signIn: (phone, now = Date.now()) => write(KEYS.session, { phone, since: now }),
+    signOut: () => write(KEYS.session, null),
+
+    onboarded: () => read(KEYS.onboarded, false) === true,
+    setOnboarded: () => write(KEYS.onboarded, true),
+
+    /** Saved places by kind (home, work), each a place or null. */
+    saved() {
+      const s = read(KEYS.saved, {});
+      return Object.fromEntries(SAVED_KINDS.map((k) => [k, isPlace(s?.[k]) ? s[k] : null]));
+    },
+    setSaved(kind, place) {
+      if (!SAVED_KINDS.includes(kind)) return;
+      write(KEYS.saved, { ...this.saved(), [kind]: place && isPlace(place) ? place : null });
+    },
+
     /** Puts a place first in the recent list, without repeating it. */
     remember(place) {
       if (!isPlace(place)) return;

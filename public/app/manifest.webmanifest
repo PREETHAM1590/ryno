@@ -7,7 +7,7 @@
   "scope": "/app/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#ffffff",
+  "background_color": "#111214",
   "theme_color": "#ffffff",
   "lang": "en-IN",
   "categories": ["business", "travel", "utilities"],
