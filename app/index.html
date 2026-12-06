@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <title>Bhejo · Book a vehicle</title>
-    <meta name="description" content="Book a bike, three-wheeler, mini truck or 14 ft truck in Bengaluru, see the fare first and keep your trips in one place." />
+    <meta name="description" content="Book a bike, three-wheeler, mini truck or 14 ft truck in Bengaluru, track the driver, and keep receipts for every trip." />
     <meta name="theme-color" content="#111214" />
     <link rel="manifest" href="/app/manifest.webmanifest" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -47,7 +47,10 @@
             <button class="iconbtn bar__back" type="button" data-back aria-label="Back"><i data-icon="arrow-left"></i></button>
             <a class="wordmark bar__mark" href="#/home" data-bar-mark aria-label="Bhejo home">bhejo<span>.</span></a>
             <h1 class="bar__title" data-title></h1>
-            <a class="avatar avatar--small bar__me" href="#/account" data-bar-me aria-label="Account"><span data-initials></span></a>
+            <span class="bar__tools" data-bar-home>
+              <a class="iconbtn bell" href="#/inbox" aria-label="Notifications"><i data-icon="bell"></i><span class="bell__dot" data-bell-dot hidden></span></a>
+              <a class="avatar avatar--small" href="#/account" aria-label="Account"><span data-initials></span></a>
+            </span>
           </header>
 
           <div class="install" data-install hidden>
@@ -57,7 +60,7 @@
           </div>
 
           <main>
-            <!-- Onboarding -->
+            <!-- ===== Onboarding ===== -->
             <section class="screen screen--full welcome" data-screen="welcome" hidden aria-label="Welcome to Bhejo">
               <button class="textbtn welcome__skip" type="button" data-welcome-done>Skip</button>
               <div class="slides" data-slides>
@@ -69,12 +72,12 @@
                 <article class="slide">
                   <div class="slide__art" data-figure="say"></div>
                   <h2>See the fare before you book</h2>
-                  <p>The fare is worked out from the road distance and the vehicle, before you send anything.</p>
+                  <p>Add the pickup, any stops and the drop. The fare is worked out from the road distance before you book.</p>
                 </article>
                 <article class="slide">
                   <div class="slide__art" data-figure="follow"></div>
-                  <h2>Every trip in one place</h2>
-                  <p>Your bookings stay in the app with the route, the fare and the reference to quote.</p>
+                  <h2>Follow the driver to the door</h2>
+                  <p>See the driver on the map, share a code at pickup, and keep a receipt for every trip.</p>
                 </article>
               </div>
               <div class="welcome__foot">
@@ -83,7 +86,7 @@
               </div>
             </section>
 
-            <!-- Sign in -->
+            <!-- ===== Sign in ===== -->
             <section class="screen screen--full auth" data-screen="login" hidden aria-labelledby="login-title">
               <span class="auth__mark" aria-hidden="true"></span>
               <h2 class="auth__title" id="login-title">Sign in with your mobile number</h2>
@@ -112,7 +115,7 @@
                   <span class="otp__box" data-otp-box></span><span class="otp__box" data-otp-box></span><span class="otp__box" data-otp-box></span><span class="otp__box" data-otp-box></span>
                 </label>
                 <p class="error" data-verify-error role="alert"></p>
-                <div class="demo" data-demo>
+                <div class="demo">
                   <p><strong>Demo build.</strong> No SMS is sent yet, so your code is shown here: <span class="demo__code" data-demo-code></span></p>
                   <button class="btn btn--small btn--quiet" type="button" data-demo-fill>Fill it in</button>
                 </div>
@@ -134,58 +137,70 @@
               </form>
             </section>
 
-            <!-- Home -->
+            <!-- ===== Home ===== -->
             <section class="screen home" data-screen="home" hidden aria-labelledby="home-title">
               <div class="home__top">
                 <h2 class="home__title" id="home-title">Move goods across <span data-city></span></h2>
-                <button class="whereto" type="button" data-whereto>
-                  <i data-icon="magnifying-glass"></i><span>Where to?</span>
-                </button>
+                <div class="pickupcard">
+                  <button class="pickupcard__row" type="button" data-home-pickup>
+                    <span class="route__dot route__dot--pickup" aria-hidden="true"></span>
+                    <span class="pickupcard__text"><small>Pickup</small><span data-home-pickup-text>Set the pickup location</span></span>
+                  </button>
+                  <button class="pickupcard__row" type="button" data-home-drop>
+                    <span class="route__dot route__dot--drop" aria-hidden="true"></span>
+                    <span class="pickupcard__text"><small>Drop</small><span class="is-empty">Where to?</span></span>
+                  </button>
+                </div>
                 <div class="chips" data-saved-chips></div>
               </div>
 
+              <div class="block" data-live hidden>
+                <h3 class="block__title">On the move</h3>
+                <div class="livecards" data-live-list></div>
+              </div>
+
               <div class="block">
-                <h3 class="block__title">Vehicles</h3>
+                <h3 class="block__title">Choose a vehicle</h3>
                 <div class="tiles" data-tiles></div>
+                <a class="service" href="#/movers">
+                  <span class="service__icon" aria-hidden="true"><i data-icon="package"></i></span>
+                  <span class="service__text"><strong>Packers and movers</strong><small>Get a quote for a house or office move</small></span>
+                  <i data-icon="caret-right"></i>
+                </a>
               </div>
 
-              <div class="block" data-last hidden>
-                <h3 class="block__title">Last trip</h3>
-                <div data-last-trip></div>
+              <div class="block" data-recent hidden>
+                <h3 class="block__title">Book again</h3>
+                <div class="recentlist" data-recent-list></div>
               </div>
 
               <div class="block">
-                <h3 class="block__title">How booking works</h3>
+                <h3 class="block__title">How it works</h3>
                 <ol class="steps">
-                  <li><span>1</span><p><strong>Pick the places and the vehicle.</strong> The fare shows before you book.</p></li>
-                  <li><span>2</span><p><strong>Send the booking.</strong> It opens written out in your <span data-channel>email</span> app.</p></li>
-                  <li><span>3</span><p><strong>Bhejo calls to confirm.</strong> The driver comes to the pickup with your reference.</p></li>
+                  <li><span>1</span><p><strong>Add the places and pick a vehicle.</strong> The fare shows before you book.</p></li>
+                  <li><span>2</span><p><strong>A driver is assigned.</strong> Follow them on the map to the pickup.</p></li>
+                  <li><span>3</span><p><strong>Share the code at pickup.</strong> The trip starts, and you pay the driver at the drop.</p></li>
                 </ol>
               </div>
             </section>
 
-            <!-- Book -->
+            <!-- ===== Book ===== -->
             <section class="screen screen--book" data-screen="book" hidden aria-labelledby="book-title">
               <h2 class="sr-only" id="book-title">Book a trip</h2>
               <div class="map" data-map="book" aria-label="Map of the trip"></div>
 
               <div class="sheet">
-                <div class="route">
-                  <button class="route__field" type="button" data-pick="from">
-                    <span class="route__dot route__dot--from" aria-hidden="true"></span>
-                    <span class="route__text"><small>Pickup</small><span data-place="from">Where from?</span></span>
-                  </button>
-                  <button class="route__field" type="button" data-pick="to">
-                    <span class="route__dot route__dot--to" aria-hidden="true"></span>
-                    <span class="route__text"><small>Drop</small><span data-place="to">Where to?</span></span>
-                  </button>
-                  <button class="iconbtn route__swap" type="button" data-swap aria-label="Swap pickup and drop"><i data-icon="arrows-down-up"></i></button>
-                </div>
+                <div class="route" data-points></div>
                 <p class="route__meta" data-route-meta aria-live="polite">Add a pickup and a drop to see the fare</p>
 
                 <fieldset class="group">
                   <legend>Vehicle</legend>
                   <div class="vehicles" data-vehicles></div>
+                </fieldset>
+
+                <fieldset class="group">
+                  <legend>What are you sending?</legend>
+                  <div class="chips chips--pick" data-goods></div>
                 </fieldset>
 
                 <label class="switch" data-helper-row>
@@ -211,59 +226,195 @@
 
               <div class="cta">
                 <p class="cta__fare"><small>Estimated fare</small><strong data-total>–</strong></p>
-                <button class="btn" type="button" data-book disabled>Book</button>
+                <button class="btn" type="button" data-continue disabled>Continue</button>
               </div>
             </section>
 
-            <!-- Sent -->
-            <section class="screen screen--full sent" data-screen="sent" hidden aria-labelledby="sent-title">
-              <span class="sent__check" aria-hidden="true"><i data-icon="check" data-weight="bold"></i></span>
-              <h2 class="auth__title" id="sent-title">Booking written out</h2>
-              <p class="sent__ref" data-sent-ref></p>
-              <p class="auth__lead" data-sent-text></p>
-              <div class="sent__actions">
-                <a class="btn btn--wide" data-sent-trip href="#/trips">View trip</a>
-                <a class="btn btn--wide btn--quiet" href="#/home">Back to home</a>
-                <button class="textbtn" type="button" data-sent-again>Nothing opened? Send again</button>
+            <!-- ===== Review ===== -->
+            <section class="screen review" data-screen="review" hidden aria-labelledby="review-title">
+              <h2 class="sr-only" id="review-title">Review booking</h2>
+              <div class="pad">
+                <ol class="stops" data-review-points></ol>
+              </div>
+              <div class="block">
+                <h3 class="block__title">Trip</h3>
+                <dl class="facts" data-review-facts></dl>
+              </div>
+              <div class="block">
+                <h3 class="block__title">Fare</h3>
+                <dl class="bill" data-review-bill></dl>
+                <p class="hint">The fare is an estimate from the road distance. Tolls and parking, if any, are paid on the way.</p>
+              </div>
+              <div class="block">
+                <h3 class="block__title">Pay the driver by</h3>
+                <div class="paylist" data-pay>
+                  <label class="pay"><input type="radio" name="pay" value="cash" checked /><span class="pay__icon"><i data-icon="money"></i></span><span class="pay__text"><strong>Cash</strong><small>Pay the driver at the drop</small></span></label>
+                  <label class="pay"><input type="radio" name="pay" value="upi" /><span class="pay__icon"><i data-icon="qr-code"></i></span><span class="pay__text"><strong>UPI</strong><small>Scan the driver's QR code at the drop</small></span></label>
+                </div>
+              </div>
+              <div class="block">
+                <label class="field">
+                  <span>Notes for the driver</span>
+                  <input data-review-notes placeholder="Fragile items, parking, gate code" maxlength="200" />
+                </label>
+              </div>
+              <div class="cta">
+                <p class="cta__fare"><small data-review-pay>Cash at the drop</small><strong data-review-total>–</strong></p>
+                <button class="btn" type="button" data-place-order>Book</button>
               </div>
             </section>
 
-            <!-- Trips -->
+            <!-- ===== One trip: tracking, scheduled, delivered or cancelled ===== -->
+            <section class="screen track" data-screen="trip" hidden aria-labelledby="trip-title">
+              <div class="map map--track" data-map="trip" aria-label="Map of the trip">
+                <button class="iconbtn map__fit" type="button" data-trip-fit aria-label="Show the whole trip"><i data-icon="navigation-arrow"></i></button>
+              </div>
+              <div class="sheet track__sheet">
+                <p class="demo-note" data-demo-note><strong>Demo trip.</strong> The driver and the drive are simulated and run faster than a real trip.</p>
+                <div class="track__head">
+                  <h2 class="track__title" id="trip-title" data-trip-title aria-live="polite"></h2>
+                  <p class="track__eta" data-trip-eta></p>
+                  <div class="progress" data-progress aria-hidden="true"></div>
+                </div>
+
+                <div class="otpcard" data-otp hidden>
+                  <p>Share this code with the driver at the pickup to start the trip</p>
+                  <strong class="otpcard__code" data-otp-code></strong>
+                </div>
+
+                <div class="driver" data-driver hidden>
+                  <span class="avatar"><span data-driver-initials></span></span>
+                  <span class="driver__text">
+                    <strong data-driver-name></strong>
+                    <small data-driver-meta></small>
+                    <span class="driver__plate" data-driver-plate></span>
+                  </span>
+                  <button class="iconbtn iconbtn--ring" type="button" data-driver-call aria-label="Call the driver"><i data-icon="phone"></i></button>
+                </div>
+
+                <div class="track__actions" data-live-actions>
+                  <button class="btn btn--quiet" type="button" data-trip-share><i data-icon="share-network"></i> Share trip</button>
+                  <button class="btn btn--quiet" type="button" data-trip-cancel-open><i data-icon="x"></i> Cancel</button>
+                </div>
+
+                <div class="scheduled" data-scheduled hidden>
+                  <p data-scheduled-text></p>
+                  <button class="btn btn--wide" type="button" data-run-demo>Run the demo trip now</button>
+                </div>
+
+                <div class="done" data-done hidden>
+                  <div class="done__actions">
+                    <a class="btn" data-trip-rate href="#">Rate this trip</a>
+                    <a class="btn btn--quiet" data-trip-receipt href="#"><i data-icon="receipt"></i> Receipt</a>
+                  </div>
+                  <p class="done__rated" data-trip-rated hidden></p>
+                </div>
+
+                <div class="block block--flush">
+                  <h3 class="block__title">Route</h3>
+                  <ol class="stops" data-trip-points></ol>
+                </div>
+                <div class="block block--flush">
+                  <h3 class="block__title">Details</h3>
+                  <dl class="facts" data-trip-facts></dl>
+                </div>
+                <div class="block block--flush">
+                  <h3 class="block__title">Timeline</h3>
+                  <ol class="timeline" data-timeline></ol>
+                </div>
+                <div class="track__more">
+                  <button class="btn btn--quiet" type="button" data-trip-again><i data-icon="arrow-counter-clockwise"></i> Book again</button>
+                  <a class="btn btn--quiet" data-trip-help href="#/help"><i data-icon="question"></i> Get help</a>
+                </div>
+                <button class="textbtn" type="button" data-trip-send></button>
+                <button class="textbtn textbtn--danger" type="button" data-trip-remove hidden></button>
+              </div>
+            </section>
+
+            <!-- ===== Rate ===== -->
+            <section class="screen rate" data-screen="rate" hidden aria-labelledby="rate-title">
+              <form class="pad rate__form" data-rate-form novalidate>
+                <span class="avatar avatar--large"><span data-rate-initials></span></span>
+                <h2 class="rate__title" id="rate-title" data-rate-title>How was the trip?</h2>
+                <p class="hint" data-rate-sub></p>
+                <div class="stars" data-stars role="radiogroup" aria-label="Rating out of 5">
+                  <button type="button" role="radio" data-star="1" aria-label="1 star"><i data-icon="star" data-weight="fill"></i></button>
+                  <button type="button" role="radio" data-star="2" aria-label="2 stars"><i data-icon="star" data-weight="fill"></i></button>
+                  <button type="button" role="radio" data-star="3" aria-label="3 stars"><i data-icon="star" data-weight="fill"></i></button>
+                  <button type="button" role="radio" data-star="4" aria-label="4 stars"><i data-icon="star" data-weight="fill"></i></button>
+                  <button type="button" role="radio" data-star="5" aria-label="5 stars"><i data-icon="star" data-weight="fill"></i></button>
+                </div>
+                <div class="chips chips--pick chips--center" data-rate-tags></div>
+                <fieldset class="group rate__tip">
+                  <legend>Add a tip for the driver</legend>
+                  <div class="segmented" data-tip>
+                    <label><input type="radio" name="tip" value="0" checked /><span>None</span></label>
+                    <label><input type="radio" name="tip" value="20" /><span>₹20</span></label>
+                    <label><input type="radio" name="tip" value="50" /><span>₹50</span></label>
+                    <label><input type="radio" name="tip" value="100" /><span>₹100</span></label>
+                  </div>
+                  <p class="hint">Paid to the driver with the fare, all of it goes to them.</p>
+                </fieldset>
+                <label class="field rate__comment">
+                  <span>Anything else?</span>
+                  <input name="comment" maxlength="300" placeholder="Optional" />
+                </label>
+                <button class="btn btn--wide" type="submit" data-rate-submit disabled>Submit</button>
+              </form>
+            </section>
+
+            <!-- ===== Receipt ===== -->
+            <section class="screen receipt" data-screen="receipt" hidden aria-labelledby="receipt-title">
+              <article class="invoice" data-invoice>
+                <header class="invoice__head">
+                  <p class="wordmark">bhejo<span>.</span></p>
+                  <div>
+                    <h2 id="receipt-title">Trip receipt</h2>
+                    <p data-inv-ref></p>
+                  </div>
+                </header>
+                <dl class="facts facts--tight" data-inv-facts></dl>
+                <ol class="stops stops--tight" data-inv-points></ol>
+                <dl class="bill" data-inv-bill></dl>
+                <p class="invoice__foot" data-inv-foot></p>
+              </article>
+              <div class="pad receipt__actions">
+                <button class="btn" type="button" data-inv-print><i data-icon="printer"></i> Save as PDF</button>
+                <button class="btn btn--quiet" type="button" data-inv-share><i data-icon="share-network"></i> Share</button>
+              </div>
+            </section>
+
+            <!-- ===== Trips ===== -->
             <section class="screen" data-screen="trips" hidden aria-labelledby="trips-title">
               <h2 class="sr-only" id="trips-title">Your trips</h2>
               <div class="pad">
-                <div class="segmented" data-trip-filter>
+                <div class="segmented segmented--small" data-trip-filter>
                   <label><input type="radio" name="tripfilter" value="all" checked /><span>All</span></label>
-                  <label><input type="radio" name="tripfilter" value="requested" /><span>Active</span></label>
+                  <label><input type="radio" name="tripfilter" value="ongoing" /><span>Ongoing</span></label>
+                  <label><input type="radio" name="tripfilter" value="completed" /><span>Done</span></label>
                   <label><input type="radio" name="tripfilter" value="cancelled" /><span>Cancelled</span></label>
                 </div>
               </div>
               <ul class="trips" data-trips></ul>
               <div class="empty" data-trips-empty hidden>
                 <p class="empty__title" data-empty-title>No trips yet</p>
-                <p data-empty-text>Trips you book are kept here, with the fare and the route.</p>
+                <p data-empty-text>Trips you book are kept here, with the route, the driver and the receipt.</p>
                 <a class="btn" href="#/home">Book a trip</a>
               </div>
             </section>
 
-            <!-- One trip -->
-            <section class="screen screen--trip" data-screen="trip" hidden aria-labelledby="trip-title">
-              <div class="map map--trip" data-map="trip" aria-label="Map of the trip"></div>
-              <div class="sheet">
-                <h2 class="trip__title" id="trip-title" data-trip-title></h2>
-                <p class="status" data-trip-status></p>
-                <dl class="facts" data-trip-facts></dl>
-                <div class="actions">
-                  <button class="btn" type="button" data-trip-resend><i data-icon="paper-plane-tilt"></i> Send again</button>
-                  <button class="btn btn--quiet" type="button" data-trip-again><i data-icon="arrow-counter-clockwise"></i> Book again</button>
-                  <button class="btn btn--quiet" type="button" data-trip-share><i data-icon="share-network"></i> Share</button>
-                  <a class="btn btn--quiet" data-trip-directions target="_blank" rel="noopener"><i data-icon="map-pin"></i> Route on map</a>
-                </div>
-                <button class="textbtn textbtn--danger" type="button" data-trip-cancel></button>
+            <!-- ===== Notifications ===== -->
+            <section class="screen" data-screen="inbox" hidden aria-labelledby="inbox-title">
+              <h2 class="sr-only" id="inbox-title">Notifications</h2>
+              <ul class="inbox" data-inbox></ul>
+              <div class="empty" data-inbox-empty hidden>
+                <p class="empty__title">Nothing new</p>
+                <p>Updates about your trips show here: a driver assigned, arrived, delivered.</p>
               </div>
+              <div class="pad" data-inbox-tools hidden><button class="textbtn" type="button" data-inbox-clear>Clear all</button></div>
             </section>
 
-            <!-- Account -->
+            <!-- ===== Account ===== -->
             <section class="screen" data-screen="account" hidden aria-labelledby="account-title">
               <h2 class="sr-only" id="account-title">Account</h2>
               <a class="me" href="#/profile">
@@ -273,9 +424,15 @@
               </a>
 
               <div class="list">
-                <a class="row" href="#/places"><i data-icon="map-pin"></i><span>Saved places</span><i data-icon="caret-right"></i></a>
-                <a class="row" href="#/trips"><i data-icon="receipt"></i><span>Your trips</span><small class="row__meta" data-trip-count></small><i data-icon="caret-right"></i></a>
-                <a class="row" href="#/help"><i data-icon="question"></i><span>Help and fares</span><i data-icon="caret-right"></i></a>
+                <a class="row" href="#/addresses"><i data-icon="map-pin"></i><span>Saved addresses</span><small class="row__meta" data-addr-count></small><i data-icon="caret-right"></i></a>
+                <a class="row" href="#/business"><i data-icon="buildings"></i><span>Business details for receipts</span><small class="row__meta" data-gst-state></small><i data-icon="caret-right"></i></a>
+                <a class="row" href="#/inbox"><i data-icon="bell"></i><span>Notifications</span><small class="row__meta" data-inbox-count></small><i data-icon="caret-right"></i></a>
+              </div>
+
+              <div class="list">
+                <a class="row" href="#/movers"><i data-icon="package"></i><span>Packers and movers</span><i data-icon="caret-right"></i></a>
+                <a class="row" href="#/help"><i data-icon="question"></i><span>Help and support</span><i data-icon="caret-right"></i></a>
+                <a class="row" href="#/refer"><i data-icon="gift"></i><span>Tell a friend</span><i data-icon="caret-right"></i></a>
               </div>
 
               <div class="list list--pad">
@@ -285,6 +442,10 @@
                   <label><input type="radio" name="theme" value="light" /><span>Day</span></label>
                   <label><input type="radio" name="theme" value="dark" /><span>Night</span></label>
                 </div>
+                <label class="switch switch--plain">
+                  <span class="switch__text">Trip updates on this phone<small data-notify-note>Alerts when a driver is assigned, arrives and delivers</small></span>
+                  <input type="checkbox" role="switch" data-notify-toggle />
+                </label>
               </div>
 
               <div class="list">
@@ -293,40 +454,119 @@
                 <button class="row row--danger" type="button" data-clear><i data-icon="trash"></i><span data-clear-text>Clear trips</span></button>
                 <button class="row row--danger" type="button" data-signout><i data-icon="sign-out"></i><span data-signout-text>Sign out</span></button>
               </div>
-              <p class="fineprint">Trips and your details stay on this phone. Bookings are sent to Bhejo from your <span data-channel>email</span> app, and Bhejo calls to confirm.</p>
+              <p class="fineprint">Trips, addresses and your details stay on this phone. Driver tracking in this build is a demo until the app is connected to Bhejo's dispatch.</p>
             </section>
 
-            <!-- Edit profile -->
+            <!-- ===== Profile ===== -->
             <section class="screen" data-screen="profile" hidden aria-labelledby="profile-title">
               <h2 class="sr-only" id="profile-title">Edit profile</h2>
-              <div class="profile__head">
-                <span class="avatar avatar--large"><span data-initials></span></span>
-              </div>
+              <div class="profile__head"><span class="avatar avatar--large"><span data-initials></span></span></div>
               <form class="list list--pad" data-profile novalidate>
-                <label class="field">
-                  <span>Name</span>
-                  <input name="name" autocomplete="name" placeholder="Your name" />
-                </label>
-                <label class="field">
-                  <span>Mobile number</span>
-                  <input name="phone" readonly aria-describedby="phone-note" />
-                </label>
+                <label class="field"><span>Name</span><input name="name" autocomplete="name" placeholder="Your name" /></label>
+                <label class="field"><span>Email for receipts</span><input name="email" type="email" autocomplete="email" placeholder="Optional" /></label>
+                <label class="field"><span>Mobile number</span><input name="phone" readonly aria-describedby="phone-note" /></label>
                 <p class="hint" id="phone-note">You signed in with this number. To use another, sign out and sign in again.</p>
+                <p class="error" data-profile-error role="alert"></p>
                 <button class="btn btn--wide" type="submit">Save</button>
               </form>
             </section>
 
-            <!-- Saved places -->
-            <section class="screen" data-screen="places" hidden aria-labelledby="places-title">
-              <h2 class="sr-only" id="places-title">Saved places</h2>
-              <ul class="list" data-places></ul>
-              <p class="fineprint">Saved places show on the home screen, so a trip to them is one tap.</p>
+            <!-- ===== Business details ===== -->
+            <section class="screen" data-screen="business" hidden aria-labelledby="business-title">
+              <h2 class="sr-only" id="business-title">Business details</h2>
+              <form class="list list--pad" data-business novalidate>
+                <p class="hint">Booking for a shop or company? These details print on every receipt, so you can file them with your accounts.</p>
+                <label class="field"><span>Business name</span><input name="company" autocomplete="organization" placeholder="Rao Traders" /></label>
+                <label class="field"><span>GSTIN</span><input name="gstin" autocapitalize="characters" maxlength="15" placeholder="29ABCDE1234F1Z5" /></label>
+                <label class="field"><span>Billing address</span><input name="address" autocomplete="street-address" placeholder="Shop number, street, area" /></label>
+                <p class="error" data-business-error role="alert"></p>
+                <button class="btn btn--wide" type="submit">Save</button>
+                <button class="textbtn textbtn--danger" type="button" data-business-clear>Remove business details</button>
+              </form>
             </section>
 
-            <!-- Help -->
+            <!-- ===== Saved addresses ===== -->
+            <section class="screen" data-screen="addresses" hidden aria-labelledby="addresses-title">
+              <h2 class="sr-only" id="addresses-title">Saved addresses</h2>
+              <ul class="list" data-addresses></ul>
+              <div class="pad"><a class="btn btn--quiet btn--wide" href="#/address/new"><i data-icon="plus"></i> Add an address</a></div>
+              <p class="fineprint">Saved addresses show on the home screen and in search, with the floor and contact filled in.</p>
+            </section>
+
+            <section class="screen" data-screen="address" hidden aria-labelledby="address-title">
+              <h2 class="sr-only" id="address-title">Address</h2>
+              <form class="list list--pad" data-address-form novalidate>
+                <div class="field">
+                  <span>Place</span>
+                  <button class="placebtn" type="button" data-address-place><i data-icon="map-pin"></i><span data-address-place-text>Search for the place</span></button>
+                </div>
+                <label class="field"><span>House, flat, floor</span><input name="house" placeholder="Flat 4B, 2nd floor" /></label>
+                <label class="field"><span>Landmark</span><input name="landmark" placeholder="Near the metro station" /></label>
+                <fieldset class="group">
+                  <legend>Save as</legend>
+                  <div class="segmented" data-address-label>
+                    <label><input type="radio" name="label" value="Home" checked /><span>Home</span></label>
+                    <label><input type="radio" name="label" value="Work" /><span>Work</span></label>
+                    <label><input type="radio" name="label" value="Other" /><span>Other</span></label>
+                  </div>
+                </fieldset>
+                <label class="field" data-address-title-row hidden><span>Name for it</span><input name="title" placeholder="Shop, warehouse, parents' home" /></label>
+                <label class="field"><span>Contact name</span><input name="contactName" autocomplete="name" placeholder="Who the driver meets" /></label>
+                <label class="field"><span>Contact number</span><input name="contactPhone" type="tel" inputmode="tel" placeholder="98765 43210" /></label>
+                <p class="error" data-address-error role="alert"></p>
+                <button class="btn btn--wide" type="submit">Save address</button>
+                <button class="textbtn textbtn--danger" type="button" data-address-delete hidden>Delete this address</button>
+              </form>
+            </section>
+
+            <!-- ===== Packers and movers ===== -->
+            <section class="screen" data-screen="movers" hidden aria-labelledby="movers-title">
+              <h2 class="sr-only" id="movers-title">Packers and movers</h2>
+              <form class="list list--pad" data-movers novalidate>
+                <p class="hint">Tell us about the move and Bhejo calls you with a quote for packing, loading, the truck and unpacking.</p>
+                <div class="field"><span>Moving from</span><button class="placebtn" type="button" data-mover-place="mfrom"><i data-icon="map-pin"></i><span data-mover-text="mfrom">Search for the place</span></button></div>
+                <div class="field"><span>Moving to</span><button class="placebtn" type="button" data-mover-place="mto"><i data-icon="map-pin"></i><span data-mover-text="mto">Search for the place</span></button></div>
+                <fieldset class="group">
+                  <legend>Size of the home</legend>
+                  <div class="segmented segmented--small" data-mover-size>
+                    <label><input type="radio" name="size" value="1 RK" /><span>1 RK</span></label>
+                    <label><input type="radio" name="size" value="1 BHK" checked /><span>1 BHK</span></label>
+                    <label><input type="radio" name="size" value="2 BHK" /><span>2 BHK</span></label>
+                    <label><input type="radio" name="size" value="3 BHK or more" /><span>3 BHK+</span></label>
+                  </div>
+                </fieldset>
+                <label class="field"><span>Moving day</span><input name="day" type="date" data-mover-day /></label>
+                <label class="switch switch--plain"><span class="switch__text">Lift at the old place</span><input type="checkbox" role="switch" name="liftFrom" /></label>
+                <label class="switch switch--plain"><span class="switch__text">Lift at the new place</span><input type="checkbox" role="switch" name="liftTo" /></label>
+                <label class="field"><span>Anything to know</span><input name="notes" maxlength="300" placeholder="Fridge, piano, a lot of books" /></label>
+                <p class="error" data-movers-error role="alert"></p>
+                <button class="btn btn--wide" type="submit">Request a quote</button>
+                <p class="hint" data-movers-note></p>
+              </form>
+            </section>
+
+            <!-- ===== Help ===== -->
             <section class="screen help" data-screen="help" hidden aria-labelledby="help-title">
-              <h2 class="sr-only" id="help-title">Help and fares</h2>
-              <div class="pad">
+              <h2 class="sr-only" id="help-title">Help and support</h2>
+              <div class="block">
+                <h3 class="block__title">Report a problem with a trip</h3>
+                <form class="issue" data-issue novalidate>
+                  <label class="field"><span>Trip</span><select name="ref" data-issue-trip></select></label>
+                  <label class="field"><span>What went wrong</span>
+                    <select name="kind">
+                      <option>Goods damaged or missing</option>
+                      <option>Driver behaviour</option>
+                      <option>Fare or payment</option>
+                      <option>Driver late or did not come</option>
+                      <option>Something else</option>
+                    </select>
+                  </label>
+                  <label class="field"><span>Tell us more</span><input name="text" maxlength="500" placeholder="What happened" /></label>
+                  <p class="error" data-issue-error role="alert"></p>
+                  <button class="btn" type="submit">Send to support</button>
+                </form>
+              </div>
+              <div class="block">
                 <h3 class="block__title">Rate card</h3>
                 <table class="rates" data-rates>
                   <thead><tr><th scope="col">Vehicle</th><th scope="col">Base</th><th scope="col">Per km</th><th scope="col">Helper</th></tr></thead>
@@ -335,29 +575,26 @@
                 <p class="hint" data-rates-note></p>
               </div>
               <div class="faq">
-                <details>
-                  <summary>How is the fare worked out?</summary>
-                  <p data-faq-fare></p>
-                </details>
-                <details>
-                  <summary>Which vehicle do I need?</summary>
-                  <ul class="faq__list" data-faq-vehicles></ul>
-                </details>
-                <details>
-                  <summary>How is a booking confirmed?</summary>
-                  <p>When you send a booking, it opens written out in your <span data-channel>email</span> app. Send it from there. Bhejo then calls the number on the booking to confirm the driver and the time.</p>
-                </details>
-                <details>
-                  <summary>How do I cancel?</summary>
-                  <p>Open the trip under Trips and tap Cancel this booking twice. A cancellation message opens for you to send to Bhejo.</p>
-                </details>
-                <details>
-                  <summary>Where are my trips kept?</summary>
-                  <p>On this phone, in the app. Clearing the browser's data for this site removes them.</p>
-                </details>
+                <details><summary>How is the fare worked out?</summary><p data-faq-fare></p></details>
+                <details><summary>Which vehicle do I need?</summary><ul class="faq__list" data-faq-vehicles></ul></details>
+                <details><summary>Can I add more than one drop?</summary><p>Yes. On the booking screen, tap Add a stop. You can add two stops between the pickup and the drop, and the fare covers the whole road distance.</p></details>
+                <details><summary>What is the code at pickup for?</summary><p>The driver asks for it before loading. It makes sure the goods go with the driver you booked.</p></details>
+                <details><summary>How do I pay?</summary><p>Pay the driver at the drop, in cash or by UPI. The receipt in the app shows the fare, the tip and how you paid.</p></details>
+                <details><summary>How do I cancel?</summary><p>Open the trip and tap Cancel. You can cancel until loading starts.</p></details>
               </div>
               <div class="list">
                 <a class="row" data-mail><i data-icon="envelope-simple"></i><span>Write to <span data-mail-text></span></span><i data-icon="arrow-up-right"></i></a>
+              </div>
+            </section>
+
+            <!-- ===== Tell a friend ===== -->
+            <section class="screen screen--full refer" data-screen="refer" hidden aria-labelledby="refer-title">
+              <div class="slide__art refer__art" data-figure="say"></div>
+              <h2 class="auth__title" id="refer-title">Know someone moving house or running a shop?</h2>
+              <p class="auth__lead">Send them the app. It opens in any browser and installs on Android in one tap.</p>
+              <div class="sent__actions">
+                <button class="btn btn--wide" type="button" data-refer-share><i data-icon="share-network"></i> Share the app</button>
+                <button class="btn btn--wide btn--quiet" type="button" data-refer-copy>Copy the link</button>
               </div>
             </section>
           </main>
@@ -365,7 +602,7 @@
 
         <nav class="tabs" data-tabs aria-label="App">
           <a href="#/home" data-tab="home"><i data-icon="house"></i><span>Home</span></a>
-          <a href="#/trips" data-tab="trips"><i data-icon="receipt"></i><span>Trips</span></a>
+          <a href="#/trips" data-tab="trips"><i data-icon="receipt"></i><span>Trips</span><span class="tabs__dot" data-trips-dot hidden></span></a>
           <a href="#/account" data-tab="account"><i data-icon="user-circle"></i><span>Account</span></a>
         </nav>
 
@@ -382,27 +619,45 @@
           <ul class="results" data-results></ul>
         </div>
 
-        <!-- Booking confirmation, a bottom sheet -->
-        <div class="modal" data-confirm hidden>
-          <div class="modal__scrim" data-confirm-close></div>
-          <form class="modal__sheet" data-confirm-form role="dialog" aria-modal="true" aria-labelledby="confirm-title" novalidate>
+        <!-- Address details for a pickup, stop or drop -->
+        <div class="modal" data-details hidden>
+          <div class="modal__scrim" data-details-close></div>
+          <form class="modal__sheet" data-details-form role="dialog" aria-modal="true" aria-labelledby="details-title" novalidate>
             <span class="modal__grip" aria-hidden="true"></span>
             <div class="modal__head">
-              <h2 id="confirm-title">Confirm booking</h2>
-              <button class="iconbtn" type="button" data-confirm-close aria-label="Close"><i data-icon="x"></i></button>
+              <h2 id="details-title" data-details-title>Pickup details</h2>
+              <button class="iconbtn" type="button" data-details-close aria-label="Close"><i data-icon="x"></i></button>
             </div>
-            <dl class="facts facts--tight" data-confirm-facts></dl>
-            <label class="field">
-              <span>Mobile number for the driver</span>
-              <input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="98765 43210" required />
-            </label>
-            <label class="field">
-              <span>Notes for the driver</span>
-              <input name="notes" placeholder="Floor, lift, gate code" />
-            </label>
-            <p class="error" data-confirm-error role="alert"></p>
-            <button class="btn btn--wide" type="submit">Send booking</button>
-            <p class="fineprint" data-confirm-note></p>
+            <button class="placebtn" type="button" data-details-change><i data-icon="map-pin"></i><span data-details-place></span><small>Change</small></button>
+            <label class="field"><span>House, flat, floor</span><input name="house" placeholder="Flat 4B, 2nd floor" /></label>
+            <label class="field"><span>Landmark</span><input name="landmark" placeholder="Optional" /></label>
+            <label class="check"><input type="checkbox" name="me" /><span>I am the contact here</span></label>
+            <label class="field"><span>Contact name</span><input name="contactName" autocomplete="name" placeholder="Who the driver meets" /></label>
+            <label class="field"><span>Contact number</span><input name="contactPhone" type="tel" inputmode="tel" placeholder="98765 43210" /></label>
+            <p class="error" data-details-error role="alert"></p>
+            <button class="btn btn--wide" type="submit">Confirm</button>
+          </form>
+        </div>
+
+        <!-- Cancel a trip -->
+        <div class="modal" data-cancel hidden>
+          <div class="modal__scrim" data-cancel-close></div>
+          <form class="modal__sheet" data-cancel-form role="dialog" aria-modal="true" aria-labelledby="cancel-title" novalidate>
+            <span class="modal__grip" aria-hidden="true"></span>
+            <div class="modal__head">
+              <h2 id="cancel-title">Cancel this trip?</h2>
+              <button class="iconbtn" type="button" data-cancel-close aria-label="Close"><i data-icon="x"></i></button>
+            </div>
+            <p class="hint">Tell us why, so we can do better.</p>
+            <div class="reasons">
+              <label class="check"><input type="radio" name="reason" value="Booked by mistake" /><span>Booked by mistake</span></label>
+              <label class="check"><input type="radio" name="reason" value="Driver is taking too long" /><span>Driver is taking too long</span></label>
+              <label class="check"><input type="radio" name="reason" value="Plans changed" /><span>Plans changed</span></label>
+              <label class="check"><input type="radio" name="reason" value="Need a different vehicle" /><span>Need a different vehicle</span></label>
+              <label class="check"><input type="radio" name="reason" value="Something else" /><span>Something else</span></label>
+            </div>
+            <button class="btn btn--wide btn--danger" type="submit" data-cancel-go disabled>Cancel trip</button>
+            <button class="textbtn" type="button" data-cancel-close>Keep the trip</button>
           </form>
         </div>
 

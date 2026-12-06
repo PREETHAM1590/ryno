@@ -58,6 +58,18 @@ export async function roadRoute(from, to, signal) {
   };
 }
 
+/** Driving route through several places in order (pickup, stops, drop): total kilometres by road and the line. */
+export async function roadRouteThrough(places, signal) {
+  const coords = places.map((p) => `${p.lon},${p.lat}`).join(';');
+  const data = await getJson(`${OSRM}/route/v1/driving/${coords}?overview=full&geometries=geojson`, signal);
+  if (data.code !== 'Ok' || !data.routes.length) throw new Error('No road route through these places');
+  const route = data.routes[0];
+  return {
+    km: Math.max(0.1, Math.round(route.distance / 100) / 10),
+    line: route.geometry.coordinates.map(([lon, lat]) => [lat, lon]),
+  };
+}
+
 export function directionsUrl(from, to) {
   const route = `${from.lat.toFixed(5)},${from.lon.toFixed(5)};${to.lat.toFixed(5)},${to.lon.toFixed(5)}`;
   return `https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${encodeURIComponent(route)}`;
