@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>Bhejo · Book a vehicle</title>
+    <meta name="description" content="Book a bike, three-wheeler, mini truck or 14 ft truck in Bengaluru, see the fare first and keep your trips in one place." />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="manifest" href="/app/manifest.webmanifest" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/app/icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Bhejo" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <script>
+      // Same theme key as the website, set before first paint.
+      (() => {
+        let saved = null;
+        try { saved = localStorage.getItem('bhejo-theme'); } catch {}
+        document.documentElement.dataset.theme = saved ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="app">
+      <header class="bar">
+        <a class="wordmark" href="#/book" aria-label="Bhejo, book a trip">bhejo<span>.</span></a>
+        <h1 class="bar__title" data-title>Book a trip</h1>
+      </header>
+
+      <div class="install" data-install hidden>
+        <p data-install-text>Install Bhejo on this phone</p>
+        <button class="btn btn--small" type="button" data-install-go><i data-icon="download-simple"></i> Install</button>
+        <button class="iconbtn" type="button" data-install-close aria-label="Not now"><i data-icon="x"></i></button>
+      </div>
+
+      <main>
+        <!-- Book -->
+        <section class="screen screen--book" data-screen="book" aria-labelledby="book-title">
+          <h2 class="sr-only" id="book-title">Book a trip</h2>
+          <div class="map" data-map="book" aria-label="Map of the trip"></div>
+
+          <div class="sheet">
+            <div class="route">
+              <button class="route__field" type="button" data-pick="from">
+                <span class="route__dot route__dot--from" aria-hidden="true"></span>
+                <span class="route__text"><small>Pickup</small><span data-place="from">Where from?</span></span>
+              </button>
+              <button class="route__field" type="button" data-pick="to">
+                <span class="route__dot route__dot--to" aria-hidden="true"></span>
+                <span class="route__text"><small>Drop</small><span data-place="to">Where to?</span></span>
+              </button>
+              <button class="iconbtn route__swap" type="button" data-swap aria-label="Swap pickup and drop"><i data-icon="arrows-down-up"></i></button>
+            </div>
+            <p class="route__meta" data-route-meta aria-live="polite">Add a pickup and a drop to see the fare</p>
+
+            <fieldset class="group">
+              <legend>Vehicle</legend>
+              <div class="vehicles" data-vehicles></div>
+            </fieldset>
+
+            <label class="switch" data-helper-row>
+              <span class="switch__text">Loading helper<small data-helper-price></small></span>
+              <input type="checkbox" role="switch" data-helper />
+            </label>
+
+            <fieldset class="group">
+              <legend>Pickup time</legend>
+              <div class="segmented">
+                <label><input type="radio" name="when" value="now" checked /><span>Now</span></label>
+                <label><input type="radio" name="when" value="later" /><span>Schedule</span></label>
+              </div>
+              <div class="later" data-later hidden>
+                <label class="field">
+                  <span>Day</span>
+                  <select data-day></select>
+                </label>
+                <div class="slots" data-slots role="radiogroup" aria-label="Time window"></div>
+              </div>
+            </fieldset>
+          </div>
+
+          <div class="cta">
+            <p class="cta__fare"><small>Estimated fare</small><strong data-total>–</strong></p>
+            <button class="btn" type="button" data-book disabled>Book</button>
+          </div>
+        </section>
+
+        <!-- Trips -->
+        <section class="screen" data-screen="trips" hidden aria-labelledby="trips-title">
+          <h2 class="sr-only" id="trips-title">Your trips</h2>
+          <ul class="trips" data-trips></ul>
+          <div class="empty" data-trips-empty hidden>
+            <p class="empty__title">No trips yet</p>
+            <p>Trips you book from this phone are kept here, with the fare and the route.</p>
+            <a class="btn" href="#/book">Book a trip</a>
+          </div>
+        </section>
+
+        <!-- One trip -->
+        <section class="screen screen--trip" data-screen="trip" hidden aria-labelledby="trip-title">
+          <div class="map map--trip" data-map="trip" aria-label="Map of the trip"></div>
+          <div class="sheet">
+            <a class="back" href="#/trips"><i data-icon="arrow-left"></i> Trips</a>
+            <h2 class="trip__title" id="trip-title" data-trip-title></h2>
+            <p class="status" data-trip-status></p>
+            <dl class="facts" data-trip-facts></dl>
+            <div class="actions">
+              <button class="btn" type="button" data-trip-resend><i data-icon="paper-plane-tilt"></i> Send again</button>
+              <button class="btn btn--quiet" type="button" data-trip-again><i data-icon="arrow-counter-clockwise"></i> Book again</button>
+              <button class="btn btn--quiet" type="button" data-trip-share><i data-icon="share-network"></i> Share</button>
+              <a class="btn btn--quiet" data-trip-directions target="_blank" rel="noopener"><i data-icon="map-pin"></i> Route on map</a>
+            </div>
+            <button class="textbtn textbtn--danger" type="button" data-trip-cancel></button>
+          </div>
+        </section>
+
+        <!-- Account -->
+        <section class="screen" data-screen="account" hidden aria-labelledby="account-title">
+          <h2 class="sr-only" id="account-title">Account</h2>
+          <form class="list" data-profile novalidate>
+            <p class="list__label">Your details</p>
+            <label class="field">
+              <span>Name</span>
+              <input name="name" autocomplete="name" placeholder="Optional" />
+            </label>
+            <label class="field">
+              <span>Mobile number</span>
+              <input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="98765 43210" />
+            </label>
+            <p class="error" data-profile-error role="alert"></p>
+            <button class="btn" type="submit">Save</button>
+          </form>
+
+          <div class="list">
+            <p class="list__label">Appearance</p>
+            <div class="segmented" data-theme-pick>
+              <label><input type="radio" name="theme" value="system" /><span>System</span></label>
+              <label><input type="radio" name="theme" value="light" /><span>Day</span></label>
+              <label><input type="radio" name="theme" value="dark" /><span>Night</span></label>
+            </div>
+          </div>
+
+          <div class="list">
+            <p class="list__label">This app</p>
+            <button class="row" type="button" data-install-row hidden><i data-icon="download-simple"></i><span>Install on this phone</span></button>
+            <a class="row" href="/"><i data-icon="globe"></i><span>Fares and vehicles on <span data-domain></span></span></a>
+            <button class="row row--danger" type="button" data-clear><i data-icon="x"></i><span data-clear-text>Clear trips on this phone</span></button>
+          </div>
+          <p class="fineprint">Trips and your details stay on this phone. Bookings are sent to Bhejo from your <span data-channel>email</span> app, and Bhejo calls to confirm.</p>
+        </section>
+      </main>
+
+      <nav class="tabs" aria-label="App">
+        <a href="#/book" data-tab="book"><i data-icon="truck"></i><span>Book</span></a>
+        <a href="#/trips" data-tab="trips"><i data-icon="receipt"></i><span>Trips</span></a>
+        <a href="#/account" data-tab="account"><i data-icon="user-circle"></i><span>Account</span></a>
+      </nav>
+    </div>
+
+    <!-- Place search, full screen -->
+    <div class="search" data-search hidden role="dialog" aria-modal="true" aria-labelledby="search-label">
+      <div class="search__bar">
+        <button class="iconbtn" type="button" data-search-close aria-label="Back"><i data-icon="arrow-left"></i></button>
+        <label class="sr-only" id="search-label" for="search-input">Search for a place</label>
+        <input id="search-input" class="search__input" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search a place or address" data-search-input />
+      </div>
+      <button class="row" type="button" data-locate><i data-icon="crosshair"></i><span>Use my current location</span></button>
+      <p class="search__note" data-search-note aria-live="polite"></p>
+      <ul class="results" data-results></ul>
+    </div>
+
+    <!-- Booking confirmation -->
+    <dialog class="confirm" data-confirm aria-labelledby="confirm-title">
+      <form method="dialog" data-confirm-form novalidate>
+        <div class="confirm__head">
+          <h2 id="confirm-title">Confirm booking</h2>
+          <button class="iconbtn" type="button" data-confirm-close aria-label="Close"><i data-icon="x"></i></button>
+        </div>
+        <dl class="facts facts--tight" data-confirm-facts></dl>
+        <label class="field">
+          <span>Mobile number</span>
+          <input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="98765 43210" required />
+        </label>
+        <label class="field">
+          <span>Name</span>
+          <input name="name" autocomplete="name" placeholder="Optional" />
+        </label>
+        <label class="field">
+          <span>Notes for the driver</span>
+          <input name="notes" placeholder="Floor, lift, gate code" />
+        </label>
+        <p class="error" data-confirm-error role="alert"></p>
+        <button class="btn btn--wide" type="submit" data-confirm-send>Send booking</button>
+        <p class="fineprint" data-confirm-note></p>
+      </form>
+    </dialog>
+
+    <p class="toast" data-toast role="status" aria-live="polite"></p>
+
+    <script type="module" src="/src/app/app.js"></script>
+  </body>
+</html>
