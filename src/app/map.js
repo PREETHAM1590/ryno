@@ -20,6 +20,7 @@ export async function createAppMap(el, accent, { draggable = false } = {}) {
   let driver = null;
   let pulse = null;
   let pulseKey = '';
+  let driverPicture = null;
   let bounds = null;
 
   const pin = (pt, i) => {
@@ -52,16 +53,27 @@ export async function createAppMap(el, accent, { draggable = false } = {}) {
       if (bounds) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 });
       else if (single) map.setView(single, 14);
     },
-    /** Moves the driver's marker to [lat, lon], or removes it with null. */
-    setDriver(at) {
+    /**
+     * Moves the driver's marker to [lat, lon], or removes it with null. With `picture` (the vehicle seen from
+     * above, front at the top) the marker is the 3D vehicle turned to `heading` degrees; else a plain truck icon.
+     */
+    setDriver(at, { picture = null, heading = 0, size = 56 } = {}) {
       if (!at) {
         driver?.remove();
         driver = null;
+        driverPicture = null;
         return;
       }
-      if (!driver) {
-        driver = L.marker(at, { icon: L.divIcon({ className: 'drivermark', html: TRUCK, iconSize: [36, 36] }), keyboard: false, zIndexOffset: 500 }).addTo(map);
+      if (!driver || driverPicture !== picture) {
+        driver?.remove();
+        driverPicture = picture;
+        const icon = picture
+          ? L.divIcon({ className: 'drivermark3d', html: `<img src="${picture}" alt="" width="${size}" height="${size}" />`, iconSize: [size, size] })
+          : L.divIcon({ className: 'drivermark', html: TRUCK, iconSize: [36, 36] });
+        driver = L.marker(at, { icon, keyboard: false, interactive: false, zIndexOffset: 500 }).addTo(map);
       } else driver.setLatLng(at);
+      const img = picture && driver.getElement()?.querySelector('img');
+      if (img) img.style.transform = `rotate(${heading}deg)`;
     },
     /** A widening ring at a place while a driver is being found, or none with null. */
     setPulse(at) {
@@ -70,6 +82,10 @@ export async function createAppMap(el, accent, { draggable = false } = {}) {
       pulseKey = key;
       pulse?.remove();
       pulse = at ? L.marker(at, { icon: L.divIcon({ className: 'pulse', iconSize: [120, 120] }), keyboard: false, interactive: false }).addTo(map) : null;
+    },
+    /** Centres the map on [lat, lon] without moving any pins. */
+    view(at, zoom = 15) {
+      map.setView(at, zoom, { animate: false });
     },
     follow(at) {
       if (at && !map.getBounds().pad(-0.2).contains(at)) map.panTo(at, { animate: true });

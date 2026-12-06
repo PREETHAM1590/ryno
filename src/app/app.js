@@ -11,10 +11,12 @@ import { isGstin, LABELS } from './store.js';
 import { createCode, checkCode, resendIn, codeMessage, initials, MAX_TRIES } from './auth.js';
 import {
   $, $$, store, BRAND, rupees, escapeHtml, shortPlace, toast, share, copyText, twoTap, reducedMotion, go, back,
-  route, onRoute, setGate, SCREENS, sendToBhejo, channel, bhejoEmail, dayText,
+  route, onRoute, setGate, SCREENS, sendToBhejo, channel, bhejoEmail, dayText, mapFor,
 } from './ui.js';
+import { reversePlace } from '../trip.js';
 import { book, renderDays, updateRoute, startWithDrop, addSearchTarget } from './book.js';
 import { tick, renderLive, renderDots, bookingText, notifyOn } from './track.js';
+import { loadPictures, vehiclePicture } from './renders.js';
 
 function renderMe() {
   const p = store.profile();
@@ -188,14 +190,17 @@ function renderHome() {
 
   $('[data-tiles]').innerHTML = ORDER.map((id) => {
     const v = VEHICLES[id];
-    return `<button class="tile" type="button" data-go-vehicle="${id}">
-      <span class="tile__name">${escapeHtml(v.name)}</span>
-      <span class="tile__meta">Up to ${escapeHtml(v.payload)}</span>
-      <span class="tile__fare">from ${rupees(v.base)}</span>
+    return `<button class="fleetcard" type="button" data-go-vehicle="${id}">
+      ${vehiclePicture(id, 'side', 'fleetcard__pic')}
+      <span class="fleetcard__name">${escapeHtml(v.name)}</span>
+      <span class="fleetcard__meta">Up to ${escapeHtml(v.payload)}</span>
+      <span class="fleetcard__fare">from ${rupees(v.base)}</span>
     </button>`;
   }).join('');
+  $('[data-service-art]').innerHTML = vehiclePicture('truck', 'side', 'service__pic');
 
   renderLive();
+  homeMap();
 
   // Book again: the last finished trips, one per drop.
   const seen = new Set();
@@ -210,6 +215,34 @@ function renderHome() {
   </button>`).join('');
 }
 
+// The map behind the home screen, centred on the pickup once there is one, on the city until then.
+const CITY = { lat: 12.9716, lon: 77.5946 };
+async function homeMap() {
+  const map = await mapFor('home');
+  const at = book.points[0]?.place ?? CITY;
+  map.view([at.lat, at.lon], book.points[0] ? 16 : 12);
+}
+$('[data-home-locate]').addEventListener('click', () => {
+  if (!navigator.geolocation) return toast('This phone does not share its location with the browser');
+  toast('Finding where you are…');
+  navigator.geolocation.getCurrentPosition(
+    async ({ coords }) => {
+      const lat = Number(coords.latitude.toFixed(6));
+      const lon = Number(coords.longitude.toFixed(6));
+      let place = null;
+      try {
+        place = await reversePlace(lat, lon);
+      } catch {}
+      place = place ? { ...place, lat, lon } : { lat, lon, name: 'Current location', label: `Current location (${lat.toFixed(4)}, ${lon.toFixed(4)})` };
+      book.points[0] = { place, house: '', landmark: '', contact: { name: store.profile().name, phone: store.session()?.phone ?? '' } };
+      store.remember(place);
+      renderHome();
+      updateRoute();
+    },
+    (err) => toast(err.code === err.PERMISSION_DENIED ? 'Location is turned off for Bhejo. Search for the pickup instead.' : 'Could not find your location. Search for the pickup instead.'),
+    { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 },
+  );
+});
 $('[data-home-pickup]').addEventListener('click', () => bookThenSearch(0));
 $('[data-home-drop]').addEventListener('click', () => bookThenSearch(book.points.length - 1));
 $('[data-saved-chips]').addEventListener('click', (e) => {
@@ -490,16 +523,57 @@ moversForm.addEventListener('submit', (e) => {
 
 // Help and support.
 const issueForm = $('[data-issue]');
+// Fares: every vehicle with its picture and rate card, and a calculator for any distance.
+let calcVehicle = 'mini';
+function renderFares() {
+  $('[data-fares-intro]').textContent = `Each fare is a base that covers the first ${INCLUDED_KM} km, then a rate for every km after that, by road through every stop. The fare shows before you book.`;
+  $('[data-fares]').innerHTML = ORDER.map((id) => {
+    const v = VEHICLES[id];
+    return `<li class="farecard">
+      ${vehiclePicture(id, 'side', 'farecard__pic')}
+      <div class="farecard__body">
+        <p class="farecard__name">${escapeHtml(v.name)}</p>
+        <p class="farecard__meta">Up to ${escapeHtml(v.payload)} · ${escapeHtml(v.space)}</p>
+        <p class="farecard__line">${escapeHtml(v.line)}</p>
+        <dl class="farecard__rates">
+          <div><dt>Base, first ${INCLUDED_KM} km</dt><dd>${rupees(v.base)}</dd></div>
+          <div><dt>Every km after</dt><dd>${rupees(v.perKm)}</dd></div>
+          <div><dt>Loading helper</dt><dd>${v.helper ? rupees(v.helper) : 'Not offered'}</dd></div>
+        </dl>
+      </div>
+    </li>`;
+  }).join('');
+  $('[data-calc-vehicle]').innerHTML = ORDER.map((id) => `<label><input type="radio" name="calc" value="${id}" ${id === calcVehicle ? 'checked' : ''} /><span>${escapeHtml(VEHICLES[id].name)}</span></label>`).join('');
+  renderCalc();
+}
+function renderCalc() {
+  const km = Number($('[data-calc-km]').value);
+  const v = VEHICLES[calcVehicle];
+  const helperBox = $('[data-calc-helper]');
+  helperBox.disabled = !v.helper;
+  if (!v.helper) helperBox.checked = false;
+  const helper = helperBox.checked;
+  const f = fare(calcVehicle, km, helper);
+  $('[data-calc-km-out]').textContent = `${km} km`;
+  $('[data-calc-bill]').innerHTML = [
+    [`Base fare, first ${INCLUDED_KM} km`, rupees(f.base)],
+    km > INCLUDED_KM ? [`${km - INCLUDED_KM} km × ${rupees(v.perKm)}`, rupees(f.distance)] : null,
+    helper ? ['Loading helper', rupees(f.help)] : null,
+  ].filter(Boolean).map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join('')
+    + `<div class="bill__total"><dt>${escapeHtml(v.name)}, ${km} km</dt><dd>${rupees(f.total)}</dd></div>`;
+}
+$('[data-calc-vehicle]').addEventListener('change', (e) => {
+  calcVehicle = e.target.value;
+  renderCalc();
+});
+$('[data-calc-km]').addEventListener('input', renderCalc);
+$('[data-calc-helper]').addEventListener('change', renderCalc);
+
 function renderHelp(arg) {
   if (arg === null) return;
   const trips = store.trips();
   $('[data-issue-trip]').innerHTML = trips.map((t) => `<option value="${escapeHtml(t.ref)}">${escapeHtml(t.ref)} · ${escapeHtml(shortPlace(t.points[0].place))} to ${escapeHtml(shortPlace(t.points.at(-1).place))}</option>`).join('')
     + '<option value="">Not about a trip</option>';
-  $('[data-rates] tbody').innerHTML = ORDER.map((id) => {
-    const v = VEHICLES[id];
-    return `<tr><th scope="row">${escapeHtml(v.name)}</th><td>${rupees(v.base)}</td><td>${rupees(v.perKm)}</td><td>${v.helper ? rupees(v.helper) : '–'}</td></tr>`;
-  }).join('');
-  $('[data-rates-note]').textContent = `The base fare covers the first ${INCLUDED_KM} km. The per-km rate applies after that, by road.`;
   const mini = VEHICLES.mini;
   $('[data-faq-fare]').textContent = `Each vehicle has a base fare that covers the first ${INCLUDED_KM} km, then a rate for every km after that, along the road through every stop. A loading helper is added when you ask for one. For example, 10 km in a mini truck is ${rupees(mini.base)} plus ${10 - INCLUDED_KM} km at ${rupees(mini.perKm)}, which is ${rupees(fare('mini', 10, false).total)}.`;
   $('[data-faq-vehicles]').innerHTML = ORDER.map((id) => {
@@ -594,6 +668,7 @@ Object.assign(SCREENS, {
   address: { chrome: 'back', title: 'Address', up: '#/addresses', render: renderAddress },
   movers: { chrome: 'back', title: 'Packers and movers', up: '#/home', render: renderMovers },
   help: { chrome: 'back', title: 'Help and support', up: '#/account', render: renderHelp },
+  fares: { chrome: 'back', title: 'Fares and vehicles', up: '#/home', render: (arg) => arg !== null && renderFares() },
   refer: {
     chrome: 'back',
     title: 'Tell a friend',
@@ -625,4 +700,12 @@ renderMe();
 tick();
 route();
 updateRoute();
-setTimeout(hideSplash, reducedMotion ? 300 : 1300);
+// The 3D fleet is drawn behind the splash on the first launch; the screen showing then picks the pictures up.
+const splashAt = Date.now();
+const pictures = loadPictures();
+Promise.race([pictures, new Promise((r) => setTimeout(r, 2600))]).then(() => {
+  setTimeout(hideSplash, Math.max(0, (reducedMotion ? 300 : 1300) - (Date.now() - splashAt)));
+});
+pictures.then((p) => {
+  if (p && !/^#\/(search|details|cancel)\b/.test(location.hash)) route();
+});

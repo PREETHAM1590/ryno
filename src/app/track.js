@@ -5,6 +5,7 @@ import { VEHICLES } from '../data.js';
 import { showPhone } from '../booking.js';
 import { PHASES, phaseAt, phaseStarts, along, lineKm, minutesLeft } from './dispatch.js';
 import { book, updateRoute, stopsHtml, billHtml } from './book.js';
+import { pictures, vehiclePicture } from './renders.js';
 import {
   $, $$, store, rupees, km1, escapeHtml, shortPlace, toast, share, factsHtml, mapFor, go, back, twoTap,
   timeText, dateText, dayText, sendToBhejo, channel, SCREENS, OVERLAYS, currentScreen, BRAND,
@@ -55,6 +56,20 @@ function driverAt(t, ph) {
     default: return null;
   }
 }
+
+/** The way the vehicle faces, in degrees clockwise from north, while it drives; null while it stands. */
+function headingAt(t, ph) {
+  const line = ph.id === 'enroute' ? t.approach : ph.id === 'transit' ? t.line : null;
+  if (!line || line.length < 2) return null;
+  const a = along(line, Math.max(0, ph.progress - 0.01));
+  const b = along(line, Math.min(1, ph.progress + 0.01));
+  const east = (b[1] - a[1]) * Math.cos((a[0] * Math.PI) / 180);
+  const north = b[0] - a[0];
+  return east || north ? (Math.atan2(east, north) * 180) / Math.PI : null;
+}
+let lastHeading = 0;
+// Marker size by vehicle, so a bike reads smaller than a truck on the map.
+const MARKER = { bike: 44, trike: 50, mini: 58, truck: 70 };
 
 // ---------- Notifications ----------
 
@@ -170,6 +185,12 @@ async function updateTrip(t = store.trip(current)) {
   const showDriver = (live && idx >= 1) || s.kind === 'completed';
   $('[data-driver]').hidden = !showDriver;
   $('[data-driver-initials]').textContent = t.driver.initials;
+  const picKey = `${t.vehicle}:${!!pictures()}`;
+  const picEl = $('[data-driver-pic]');
+  if (picEl.dataset.key !== picKey) {
+    picEl.dataset.key = picKey;
+    picEl.innerHTML = vehiclePicture(t.vehicle, 'side', 'driver__pic');
+  }
   $('[data-driver-name]').textContent = t.driver.name;
   $('[data-driver-meta]').textContent = `★ ${t.driver.rating} · ${t.driver.trips.toLocaleString('en-IN')} trips · demo driver`;
   $('[data-driver-plate]').textContent = `${VEHICLES[t.vehicle].name} · ${t.driver.plate}`;
@@ -210,7 +231,10 @@ async function updateTrip(t = store.trip(current)) {
     shownPhase = phaseKey;
   }
   const at = live ? driverAt(t, ph) : null;
-  map.setDriver(at);
+  const heading = live ? headingAt(t, ph) : null;
+  if (heading !== null) lastHeading = heading;
+  map.setDriver(at, { picture: pictures()?.[t.vehicle]?.top ?? null, heading: lastHeading, size: MARKER[t.vehicle] ?? 56 });
+  if (at && live && idx >= 1) map.follow(at);
   map.setPulse(live && ph.id === 'finding' ? [pickupOf(t).lat, pickupOf(t).lon] : null);
 }
 
@@ -411,6 +435,7 @@ export function tripCard(t) {
   const st = statusText(t);
   const stops = t.points.length - 2;
   return `<a class="tripcard ${t.status === 'cancelled' ? 'is-cancelled' : ''}" href="#/trip/${encodeURIComponent(t.ref)}">
+    ${vehiclePicture(t.vehicle, 'side', 'tripcard__pic')}
     <span class="tripcard__top"><span class="state ${st.live ? 'state--live' : ''}">${escapeHtml(st.text)}</span><strong>${rupees(t.fare.total + tipOf(t))}</strong></span>
     <span class="tripcard__route"><span class="route__dot route__dot--pickup" aria-hidden="true"></span>${escapeHtml(shortPlace(pickupOf(t)))}</span>
     ${stops ? `<span class="tripcard__stops">${stops} stop${stops > 1 ? 's' : ''}</span>` : ''}
@@ -437,17 +462,27 @@ SCREENS.trips = { chrome: 'tabs', tab: 'trips', title: 'Trips', render: renderTr
 export function renderLive() {
   const live = store.trips().filter((t) => t.status === 'active' || t.status === 'scheduled');
   $('[data-live]').hidden = !live.length;
-  $('[data-live-list]').innerHTML = live.map((t) => {
+  const html = live.map((t) => {
     const s = liveState(t);
     const title = s.kind === 'active' ? s.ph.phase.short : 'Scheduled';
     const sub = s.kind === 'active' ? etaText(t, s.ph) : t.whenText;
+    const segs = PHASES.slice(0, DELIVERED);
+    const bar = s.kind === 'active'
+      ? `<span class="livecard__bar">${segs.map((_, i) => `<span style="--done:${(i < s.ph.index ? 1 : i === s.ph.index ? s.ph.progress : 0).toFixed(2)}"></span>`).join('')}</span>`
+      : '';
     return `<a class="livecard" href="#/trip/${encodeURIComponent(t.ref)}">
-      <span class="livecard__pulse" aria-hidden="true"></span>
-      <span class="livecard__text"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(sub)}</small><small>${escapeHtml(VEHICLES[t.vehicle].name)} · ${escapeHtml(shortPlace(pickupOf(t)))} to ${escapeHtml(shortPlace(dropOf(t)))}</small></span>
+      <span class="livecard__art">${vehiclePicture(t.vehicle, 'side', 'livecard__pic')}<span class="livecard__pulse" aria-hidden="true"></span></span>
+      <span class="livecard__text"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(sub)}</small><small>${escapeHtml(shortPlace(pickupOf(t)))} to ${escapeHtml(shortPlace(dropOf(t)))}</small>${bar}</span>
       <span class="livecard__go">Track</span>
     </a>`;
   }).join('');
+  // Redrawn every second: only touch the page when something shown has changed, so the pictures never flicker.
+  if (html !== liveHtml) {
+    liveHtml = html;
+    $('[data-live-list]').innerHTML = html;
+  }
 }
+let liveHtml = null;
 
 // ---------- Notifications list ----------
 

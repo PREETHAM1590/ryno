@@ -139,34 +139,56 @@
 
             <!-- ===== Home ===== -->
             <section class="screen home" data-screen="home" hidden aria-labelledby="home-title">
+              <div class="hero">
+                <div class="map map--hero" data-map="home" aria-hidden="true"></div>
+                <span class="hero__pin" aria-hidden="true"><i data-icon="map-pin" data-weight="fill"></i></span>
+                <button class="iconbtn hero__locate" type="button" data-home-locate aria-label="Use my location"><i data-icon="crosshair-simple"></i></button>
+              </div>
+
               <div class="home__top">
-                <h2 class="home__title" id="home-title">Move goods across <span data-city></span></h2>
+                <h2 class="sr-only" id="home-title">Book a vehicle</h2>
                 <div class="pickupcard">
                   <button class="pickupcard__row" type="button" data-home-pickup>
                     <span class="route__dot route__dot--pickup" aria-hidden="true"></span>
-                    <span class="pickupcard__text"><small>Pickup</small><span data-home-pickup-text>Set the pickup location</span></span>
+                    <span class="pickupcard__text"><small>Pickup from</small><span data-home-pickup-text>Set the pickup location</span></span>
+                    <i data-icon="caret-down"></i>
                   </button>
-                  <button class="pickupcard__row" type="button" data-home-drop>
-                    <span class="route__dot route__dot--drop" aria-hidden="true"></span>
-                    <span class="pickupcard__text"><small>Drop</small><span class="is-empty">Where to?</span></span>
+                  <button class="pickupcard__drop" type="button" data-home-drop>
+                    <i data-icon="magnifying-glass"></i>
+                    <span>Where is the drop?</span>
                   </button>
                 </div>
-                <div class="chips" data-saved-chips></div>
+                <div class="chips chips--scroll" data-saved-chips></div>
               </div>
 
-              <div class="block" data-live hidden>
-                <h3 class="block__title">On the move</h3>
+              <div class="block block--tight" data-live hidden>
                 <div class="livecards" data-live-list></div>
               </div>
 
               <div class="block">
-                <h3 class="block__title">Choose a vehicle</h3>
-                <div class="tiles" data-tiles></div>
-                <a class="service" href="#/movers">
-                  <span class="service__icon" aria-hidden="true"><i data-icon="package"></i></span>
-                  <span class="service__text"><strong>Packers and movers</strong><small>Get a quote for a house or office move</small></span>
-                  <i data-icon="caret-right"></i>
-                </a>
+                <div class="block__head">
+                  <h3 class="block__title">Pick a vehicle</h3>
+                  <a class="block__link" href="#/fares">See fares</a>
+                </div>
+                <div class="fleet" data-tiles></div>
+              </div>
+
+              <div class="block">
+                <h3 class="block__title">More from Bhejo</h3>
+                <div class="services">
+                  <a class="service service--movers" href="#/movers">
+                    <span class="service__text"><strong>Packers and movers</strong><small>House and office shifting, quote on call</small><em>Get a quote</em></span>
+                    <span class="service__art" data-service-art></span>
+                  </a>
+                  <a class="service service--small" href="#/fares">
+                    <span class="service__icon" aria-hidden="true"><i data-icon="receipt"></i></span>
+                    <span class="service__text"><strong>Fares</strong><small>Rate card by vehicle</small></span>
+                  </a>
+                  <a class="service service--small" href="#/addresses">
+                    <span class="service__icon" aria-hidden="true"><i data-icon="bookmark-simple"></i></span>
+                    <span class="service__text"><strong>Saved places</strong><small>Home, work, shop</small></span>
+                  </a>
+                </div>
               </div>
 
               <div class="block" data-recent hidden>
@@ -178,7 +200,7 @@
                 <h3 class="block__title">How it works</h3>
                 <ol class="steps">
                   <li><span>1</span><p><strong>Add the places and pick a vehicle.</strong> The fare shows before you book.</p></li>
-                  <li><span>2</span><p><strong>A driver is assigned.</strong> Follow them on the map to the pickup.</p></li>
+                  <li><span>2</span><p><strong>A driver is assigned.</strong> Follow the vehicle on the map to the pickup.</p></li>
                   <li><span>3</span><p><strong>Share the code at pickup.</strong> The trip starts, and you pay the driver at the drop.</p></li>
                 </ol>
               </div>
@@ -289,6 +311,7 @@
                     <small data-driver-meta></small>
                     <span class="driver__plate" data-driver-plate></span>
                   </span>
+                  <span class="driver__vehicle" data-driver-pic aria-hidden="true"></span>
                   <button class="iconbtn iconbtn--ring" type="button" data-driver-call aria-label="Call the driver"><i data-icon="phone"></i></button>
                 </div>
 
@@ -450,7 +473,7 @@
 
               <div class="list">
                 <button class="row" type="button" data-install-row hidden><i data-icon="download-simple"></i><span>Install on this phone</span></button>
-                <a class="row" href="/"><i data-icon="globe"></i><span>Fares and vehicles on <span data-domain></span></span><i data-icon="arrow-up-right"></i></a>
+                <a class="row" href="#/fares"><i data-icon="receipt"></i><span>Fares and vehicles</span><i data-icon="caret-right"></i></a>
                 <button class="row row--danger" type="button" data-clear><i data-icon="trash"></i><span data-clear-text>Clear trips</span></button>
                 <button class="row row--danger" type="button" data-signout><i data-icon="sign-out"></i><span data-signout-text>Sign out</span></button>
               </div>
@@ -545,6 +568,28 @@
               </form>
             </section>
 
+            <!-- ===== Fares ===== -->
+            <section class="screen fares" data-screen="fares" hidden aria-labelledby="fares-title">
+              <h2 class="sr-only" id="fares-title">Fares and vehicles</h2>
+              <p class="fares__intro" data-fares-intro></p>
+              <ul class="farecards" data-fares></ul>
+              <div class="block">
+                <h3 class="block__title">Work out a fare</h3>
+                <div class="calc">
+                  <div class="segmented segmented--small" data-calc-vehicle></div>
+                  <label class="calc__km">
+                    <span>Distance by road <output data-calc-km-out>10 km</output></span>
+                    <input type="range" min="1" max="60" value="10" data-calc-km />
+                  </label>
+                  <label class="check"><input type="checkbox" data-calc-helper /> With a loading helper</label>
+                  <dl class="bill" data-calc-bill></dl>
+                </div>
+              </div>
+              <div class="pad fares__book">
+                <a class="btn btn--block" href="#/book">Book a vehicle</a>
+              </div>
+            </section>
+
             <!-- ===== Help ===== -->
             <section class="screen help" data-screen="help" hidden aria-labelledby="help-title">
               <h2 class="sr-only" id="help-title">Help and support</h2>
@@ -566,13 +611,8 @@
                   <button class="btn" type="submit">Send to support</button>
                 </form>
               </div>
-              <div class="block">
-                <h3 class="block__title">Rate card</h3>
-                <table class="rates" data-rates>
-                  <thead><tr><th scope="col">Vehicle</th><th scope="col">Base</th><th scope="col">Per km</th><th scope="col">Helper</th></tr></thead>
-                  <tbody></tbody>
-                </table>
-                <p class="hint" data-rates-note></p>
+              <div class="list">
+                <a class="row" href="#/fares"><i data-icon="receipt"></i><span>Fares and vehicles</span><i data-icon="caret-right"></i></a>
               </div>
               <div class="faq">
                 <details><summary>How is the fare worked out?</summary><p data-faq-fare></p></details>

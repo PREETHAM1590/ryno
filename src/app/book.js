@@ -5,6 +5,7 @@ import { normalizePhone, showPhone, bookingRef, SLOTS, slotText, whenText, whenP
 import { searchPlaces, reversePlace, roadRoute, roadRouteThrough } from '../trip.js';
 import { etaMinutes, minutesText, thinLine } from './store.js';
 import { demoDriver, demoStart } from './dispatch.js';
+import { vehiclePicture } from './renders.js';
 import {
   $, $$, store, rupees, km1, escapeHtml, shortPlace, toast, factsHtml, mapFor, go, back, SCREENS, OVERLAYS,
 } from './ui.js';
@@ -92,6 +93,7 @@ function renderVehicles() {
     const eta = book.km ? ` · ${minutesText(etaMinutes(book.km, v.avgKmh))}` : '';
     return `<label class="vehicle">
       <input type="radio" name="vehicle" value="${id}" ${id === book.vehicle ? 'checked' : ''} />
+      ${vehiclePicture(id, 'side', 'vehicle__pic')}
       <span class="vehicle__name">${escapeHtml(v.name)}<small>${escapeHtml(v.payload)} · ${escapeHtml(v.space)}${eta}</small></span>
       <span class="vehicle__fare">${price}</span>
     </label>`;

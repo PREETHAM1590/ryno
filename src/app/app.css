@@ -2996,6 +2996,539 @@ a.note:active {
   margin: 8px auto 8px;
 }
 
+/* ---------- The 3D fleet ----------
+   Vehicle pictures are renders of the website's 3D models. They stand on a "studio floor": one warm neutral,
+   lighter at the centre where the key light falls, so the render's own shadow reads as sitting on it. */
+
+:root {
+  --stage: #efede8;
+  --stage-hi: #faf9f6;
+  --lift: 0 1px 2px rgb(17 18 20 / 0.06), 0 8px 24px rgb(17 18 20 / 0.08);
+}
+
+[data-theme='dark'] {
+  --stage: #1d1f23;
+  --stage-hi: #2a2d32;
+  --lift: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
+}
+
+.is-pending {
+  display: block;
+  background: linear-gradient(100deg, transparent 30%, var(--fill) 50%, transparent 70%) 0 0 / 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Home: the map behind, the booking card floating over its lower edge. */
+.hero {
+  position: relative;
+  height: 210px;
+  overflow: hidden;
+}
+
+/* Tiles overlap by half a pixel, so the dark filter never shows hairline seams between them. */
+.map .leaflet-tile-container img.leaflet-tile {
+  width: 256.5px !important;
+  height: 256.5px !important;
+}
+
+.map--hero {
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  pointer-events: none;
+}
+
+.map--hero .leaflet-control-attribution {
+  display: none;
+}
+
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 72px;
+  background: linear-gradient(to bottom, transparent, var(--surface));
+  pointer-events: none;
+  z-index: 1;
+}
+
+.hero__pin {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 30px);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  transform: translateX(-50%);
+  color: var(--accent);
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.3));
+}
+
+.hero__pin .icon {
+  width: 40px;
+  height: 40px;
+}
+
+.hero__pin::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  width: 10px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.35);
+}
+
+.hero__locate {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  z-index: 2;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--lift);
+}
+
+.home .home__top {
+  position: relative;
+  z-index: 3;
+  margin-top: -76px;
+  padding-top: 0;
+  border-bottom: 0;
+}
+
+.home .pickupcard {
+  background: var(--surface);
+  box-shadow: var(--lift);
+  border: 1px solid var(--line);
+}
+
+.home .pickupcard::before {
+  display: none;
+}
+
+.pickupcard__row > .icon {
+  margin-left: auto;
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+}
+
+.pickupcard__drop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  margin: 0 8px 8px;
+  padding: 0 14px;
+  border-radius: var(--r-control);
+  background: var(--fill);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.pickupcard__drop .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+
+.pickupcard__drop:active {
+  background: var(--line);
+}
+
+.chips--scroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  margin: 0 -20px;
+  padding: 0 20px;
+  scrollbar-width: none;
+}
+
+.chips--scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.chips--scroll .chip {
+  flex: none;
+  max-width: 220px;
+}
+
+.block__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.block__link {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--accent-ink);
+}
+
+.block--tight {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  border-bottom: 0;
+}
+
+/* Vehicle cards on home: the render large, then name, load and starting fare. */
+.fleet {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.fleetcard {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 0 0 14px;
+  border-radius: var(--r-card);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  text-align: left;
+  transition: transform 0.15s var(--ease), box-shadow 0.15s var(--ease);
+}
+
+.fleetcard:hover {
+  box-shadow: var(--lift);
+}
+
+.fleetcard:active {
+  transform: scale(0.98);
+}
+
+.fleetcard__pic {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  margin-bottom: 10px;
+  object-fit: cover;
+  background: radial-gradient(ellipse 70% 60% at 50% 55%, var(--stage-hi), var(--stage));
+}
+
+.fleetcard__name,
+.fleetcard__meta,
+.fleetcard__fare {
+  padding: 0 14px;
+}
+
+.fleetcard__name {
+  font-weight: 500;
+}
+
+.fleetcard__meta {
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+
+.fleetcard__fare {
+  margin-top: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Services: movers wide with the loaded truck, the rest as small cards. */
+.services {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.services .service {
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.service--movers {
+  grid-column: 1 / -1;
+  position: relative;
+  min-height: 132px;
+  padding: 18px;
+  overflow: hidden;
+  align-items: stretch;
+  background: radial-gradient(ellipse 60% 90% at 85% 60%, var(--stage-hi), var(--stage)) !important;
+}
+
+.service--movers .service__text {
+  position: relative;
+  z-index: 1;
+  max-width: 55%;
+  align-content: start;
+  gap: 4px;
+}
+
+.service--movers strong {
+  font-size: 1.0625rem;
+}
+
+.service--movers em {
+  justify-self: start;
+  margin-top: 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-style: normal;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.service__art {
+  position: absolute;
+  right: -28px;
+  bottom: -14px;
+  width: 62%;
+}
+
+.service__pic {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+}
+
+.service--small {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+/* Live trip on home: the vehicle, what it is doing, and the trip's progress. */
+.livecard__art {
+  position: relative;
+  flex: none;
+  width: 76px;
+  height: 52px;
+  border-radius: 10px;
+  background: radial-gradient(ellipse at 50% 60%, #3a3d43, #24262a);
+  overflow: hidden;
+}
+
+.livecard__pic {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.livecard__art .livecard__pulse {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+}
+
+.livecard__bar {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+  margin-top: 8px;
+}
+
+.livecard__bar span {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--accent) calc(var(--done) * 100%), rgb(255 255 255 / 0.2) 0);
+}
+
+/* Booking: vehicle rows with their pictures. */
+.vehicle {
+  min-height: 76px;
+  padding: 8px 14px 8px 8px;
+}
+
+.vehicle input {
+  order: 4;
+}
+
+.vehicle__pic {
+  flex: none;
+  width: 88px;
+  height: 56px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: radial-gradient(ellipse 70% 60% at 50% 55%, var(--stage-hi), var(--stage));
+}
+
+.vehicle:has(input:checked) {
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* Trip list cards: the vehicle to the right of the route. */
+.tripcard {
+  position: relative;
+  padding-right: 112px;
+}
+
+.tripcard__pic {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  width: 84px;
+  height: 54px;
+  transform: translateY(-50%);
+  border-radius: 10px;
+  object-fit: cover;
+  background: radial-gradient(ellipse 70% 60% at 50% 55%, var(--stage-hi), var(--stage));
+}
+
+.tripcard.is-cancelled .tripcard__pic {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+/* Tracking: the 3D vehicle from above, turned along the road, and its side view in the driver card. */
+.drivermark3d img {
+  display: block;
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.35));
+  transition: transform 0.9s linear;
+}
+
+.driver .driver__plate {
+  white-space: nowrap;
+  font-size: 0.75rem;
+}
+
+.driver__vehicle {
+  flex: none;
+  width: 76px;
+  height: 48px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: radial-gradient(ellipse 70% 60% at 50% 55%, var(--stage-hi), var(--stage));
+}
+
+.driver__pic {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Fares: one card per vehicle, the render as the header. */
+.fares__intro {
+  padding: 16px 20px 4px;
+  font-size: 0.9375rem;
+  color: var(--ink-2);
+}
+
+.farecards {
+  display: grid;
+  gap: 12px;
+  padding: 12px 20px 8px;
+}
+
+.farecard {
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.farecard__pic {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: radial-gradient(ellipse 70% 60% at 50% 55%, var(--stage-hi), var(--stage));
+}
+
+.farecard__body {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px 6px;
+}
+
+.farecard__name {
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.farecard__meta {
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.farecard__line {
+  margin-top: 4px;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+
+.farecard__rates {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.farecard__rates div {
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 0;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.farecard__rates div + div {
+  border-top: 1px solid var(--line);
+}
+
+.farecard__rates dt {
+  color: var(--ink-2);
+}
+
+.farecard__rates dd {
+  font-weight: 500;
+}
+
+.calc {
+  display: grid;
+  gap: 14px;
+}
+
+.calc .segmented {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.calc__km {
+  display: grid;
+  gap: 8px;
+}
+
+.calc__km > span {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.calc__km output {
+  font-weight: 500;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.calc__km input {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.fares__book {
+  padding: 20px;
+}
+
+.btn--block {
+  width: 100%;
+}
+
 /* ---------- Printing a receipt: only the receipt ---------- */
 
 @media print {
