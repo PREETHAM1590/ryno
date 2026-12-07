@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Bhejo · Goods delivery in Bengaluru, from a bike to a 14 ft truck</title>
+    <meta name="description" content="Book a bike, three-wheeler, mini truck or 14 ft truck in Bengaluru. See the fare before you book and track the load to the door." />
+    <meta name="theme-color" content="#ecedef" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      // Set before first paint so a night-mode visitor never sees a white flash.
+      (() => {
+        let saved = null;
+        try { saved = localStorage.getItem('bhejo-theme'); } catch {}
+        document.documentElement.dataset.theme = saved ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#services">Skip to content</a>
+
+    <header class="nav" data-nav>
+      <div class="nav__inner">
+        <a class="wordmark" href="#top" aria-label="Bhejo, back to top">bhejo<span>.</span></a>
+        <nav class="nav__links" aria-label="Sections">
+          <a href="#fleet" data-goto="fleet">Fleet</a>
+          <a href="#how">How it works</a>
+          <a href="#fares">Fares</a>
+          <a href="#services">Services</a>
+        </nav>
+        <button class="nav__theme" type="button" aria-pressed="false" aria-label="Night mode" data-theme-toggle><i data-icon="moon"></i><i data-icon="sun"></i></button>
+        <a class="btn btn--small btn--ink" href="#fares">Get a fare</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="stage" id="top" aria-label="The fleet">
+        <span class="stage__anchor" id="fleet"></span>
+        <div class="stage__pin">
+          <canvas id="scene" tabindex="0" aria-label="3D view of the fleet. Drag to turn the vehicle, drag a box on or off it, and tap the vehicle to open or shut the door. Keyboard: arrow keys turn it, Space or Enter loads the next box, U unloads the last one."></canvas>
+
+          <div class="hero" data-hero>
+            <h1>Four vehicles.<br />One for every load.</h1>
+            <p class="hero__lede">Send a parcel by bike or a whole house by truck. Pick the size, see the fare, and follow it on the map until it is unloaded.</p>
+            <div class="hero__actions">
+              <a class="btn btn--primary" href="#fares">Get a fare <i data-icon="arrow-right" data-weight="bold"></i></a>
+              <button class="textlink" type="button" data-goto="fleet">Look inside the fleet <i data-icon="arrow-down" data-weight="bold"></i></button>
+            </div>
+          </div>
+          <p class="stage__foot" data-hero-foot><i data-icon="map-pin-line"></i> Now running in Bengaluru</p>
+
+          <div class="showroom" data-showroom inert>
+            <div class="picker" role="radiogroup" aria-label="Vehicle" data-vehicle-group>
+              <button type="button" role="radio" aria-checked="false" data-vehicle="bike"><img data-thumb="bike" alt="" /><span>Bike</span></button>
+              <button type="button" role="radio" aria-checked="false" data-vehicle="trike"><img data-thumb="trike" alt="" /><span>3-wheeler</span></button>
+              <button type="button" role="radio" aria-checked="true" data-vehicle="mini"><img data-thumb="mini" alt="" /><span>Mini truck</span></button>
+              <button type="button" role="radio" aria-checked="false" data-vehicle="truck"><img data-thumb="truck" alt="" /><span>14 ft truck</span></button>
+            </div>
+
+            <div class="vehicle" aria-live="polite">
+              <p class="vehicle__kind" data-out="kind"></p>
+              <h2 class="vehicle__name" data-out="name"></h2>
+              <p class="vehicle__line" data-out="line"></p>
+              <dl class="specs">
+                <div><dt>Carries</dt><dd data-out="payload"></dd></div>
+                <div><dt>Load space</dt><dd data-out="space"></dd></div>
+                <div><dt>Fare from</dt><dd data-out="from"></dd></div>
+              </dl>
+            </div>
+
+            <div class="loader" aria-live="polite">
+              <p class="loader__line"><span>Aboard</span><b data-out="cargo-count"></b></p>
+              <div class="loader__meter" data-cargo-meter aria-hidden="true"></div>
+            </div>
+
+            <div class="deliver">
+              <p class="field__note" data-out="deliver-note"></p>
+              <button class="btn btn--primary" type="button" data-deliver disabled>Deliver <i data-icon="arrow-right" data-weight="bold"></i></button>
+            </div>
+
+            <div class="paints">
+              <p class="paints__label">Paint <b data-out="paint"></b></p>
+              <div class="paints__row" role="radiogroup" aria-label="Paint" data-paints></div>
+            </div>
+          </div>
+
+          <!-- Run controls, beside the vehicle while it is out on a delivery. -->
+          <div class="runbar" data-run hidden>
+            <button class="icon-btn icon-btn--swap" type="button" aria-label="Pause" title="Pause" aria-pressed="false" data-pause><i data-icon="pause" data-weight="fill"></i><i data-icon="play" data-weight="fill"></i></button>
+            <button class="runbar__back" type="button" data-return hidden><i data-icon="arrow-counter-clockwise"></i> Back to the yard</button>
+            <span class="speed" role="group" aria-label="Run speed">
+              <button class="icon-btn" type="button" aria-label="Normal speed" title="Normal speed" aria-pressed="true" data-speed="1"><i data-icon="play"></i></button>
+              <button class="icon-btn" type="button" aria-label="Full speed" title="Full speed" aria-pressed="false" data-speed="2.5"><i data-icon="fast-forward"></i></button>
+            </span>
+            <button class="icon-btn icon-btn--swap" type="button" aria-label="Mute" title="Mute" aria-pressed="false" data-sound><i data-icon="speaker-high"></i><i data-icon="speaker-slash"></i></button>
+          </div>
+
+          <!-- Once a couple of boxes are in by hand, the rest can go aboard in one go. -->
+          <div class="runbar" data-quick hidden>
+            <button class="runbar__back" type="button" data-fill hidden><i data-icon="stack-plus"></i> Load the rest</button>
+          </div>
+
+          <p class="stage__hint" data-hint aria-live="polite"><i data-icon="hand-grabbing"></i> <span data-out="hint">Drag to turn it around</span></p>
+        </div>
+      </section>
+
+      <section class="route" id="how">
+        <div class="wrap">
+          <h2>Booked in a minute.<br />Tracked to the door.</h2>
+          <ol class="route__stops">
+            <li>
+              <div class="route__fig" data-figure="say"></div>
+              <h3>Say what and where</h3>
+              <p>Pickup, drop and what you are sending. We suggest the smallest vehicle that fits it.</p>
+            </li>
+            <li>
+              <div class="route__fig" data-figure="driver"></div>
+              <h3>A driver takes the job</h3>
+              <p>You get the driver's name, the vehicle number and a fixed fare before anything is loaded.</p>
+            </li>
+            <li>
+              <div class="route__fig" data-figure="follow"></div>
+              <h3>Follow it home</h3>
+              <p>Send the live link to whoever is receiving. Pay once it is unloaded.</p>
+            </li>
+          </ol>
+          <ul class="assurances">
+            <li><i data-icon="navigation-arrow"></i> Live tracking link you can forward</li>
+            <li><i data-icon="shield-check"></i> Goods covered while in transit</li>
+            <li><i data-icon="receipt"></i> GST invoice for every trip</li>
+            <li><i data-icon="currency-inr"></i> UPI, card or cash on delivery</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="fares" id="fares">
+        <div class="wrap fares__grid">
+          <div class="fares__form">
+            <h2>Know the fare before you book.</h2>
+
+            <div class="trip">
+              <div class="place" data-place="from">
+                <label for="from">Pickup</label>
+                <span class="place__dot" aria-hidden="true"></span>
+                <div class="place__box">
+                  <input id="from" type="text" role="combobox" autocomplete="off" spellcheck="false" placeholder="Area, street or landmark" aria-expanded="false" aria-controls="from-list" aria-autocomplete="list" />
+                  <button class="place__locate" type="button" data-locate aria-label="Use my current location" title="Use my current location"><i data-icon="gps-fix"></i></button>
+                </div>
+                <ul class="place__list" id="from-list" role="listbox" aria-label="Pickup suggestions" hidden></ul>
+              </div>
+              <div class="place" data-place="to">
+                <label for="to">Drop</label>
+                <span class="place__dot" aria-hidden="true"></span>
+                <div class="place__box">
+                  <input id="to" type="text" role="combobox" autocomplete="off" spellcheck="false" placeholder="Where it is going" aria-expanded="false" aria-controls="to-list" aria-autocomplete="list" />
+                </div>
+                <ul class="place__list" id="to-list" role="listbox" aria-label="Drop suggestions" hidden></ul>
+              </div>
+              <p class="trip__status" role="status" data-out="trip-status"></p>
+              <div class="trip__km">
+                <label for="km">Distance</label>
+                <span class="trip__kmbox"><input id="km" type="number" min="0.5" max="2500" step="0.1" inputmode="decimal" data-km /> km</span>
+                <p class="field__note" data-out="km-note"></p>
+              </div>
+            </div>
+
+            <div class="tripmap">
+              <div class="tripmap__canvas" data-map aria-label="Map of the route"></div>
+              <p class="tripmap__chip" data-out="map-chip"></p>
+            </div>
+          </div>
+
+          <div class="fares__result">
+            <div class="rig">
+              <canvas class="rig__view" data-rig tabindex="0" aria-label="3D view of the vehicle for this trip."></canvas>
+              <p class="rig__hint"><i data-icon="hand-grabbing"></i> Drag to turn it</p>
+              <div class="rig__text" aria-live="polite">
+                <p class="rig__name" data-out="name"></p>
+                <p>Carries <span data-out="payload"></span></p>
+                <p>Load space <span data-out="space"></span></p>
+              </div>
+            </div>
+
+            <div class="field field--load">
+              <label class="field__label" for="load">How much are you sending? <output for="load" data-out="load"></output></label>
+              <input class="range" id="load" type="range" min="0" max="100" step="1" data-load />
+              <div class="segmented" role="radiogroup" aria-label="Vehicle" data-vehicle-group>
+                <button type="button" role="radio" aria-checked="false" data-vehicle="bike">Bike</button>
+                <button type="button" role="radio" aria-checked="false" data-vehicle="trike">3-wheeler</button>
+                <button type="button" role="radio" aria-checked="true" data-vehicle="mini">Mini truck</button>
+                <button type="button" role="radio" aria-checked="false" data-vehicle="truck">14 ft truck</button>
+              </div>
+            </div>
+
+            <div class="field field--row">
+              <div>
+                <p class="field__label" id="helper-label">Add a loading helper</p>
+                <p class="field__note" data-out="helper"></p>
+              </div>
+              <button class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="helper-label" data-helper><span></span></button>
+            </div>
+
+            <div class="quote">
+              <p class="fares__label">Estimated fare</p>
+              <p class="fares__total" aria-live="polite" data-out="total"></p>
+            </div>
+
+            <dl class="breakdown">
+              <div><dt data-out="base-label"></dt><dd data-out="base"></dd></div>
+              <div><dt data-out="dist-label"></dt><dd data-out="dist"></dd></div>
+              <div data-row="help"><dt>Loading helper</dt><dd data-out="help"></dd></div>
+            </dl>
+            <div class="fares__actions">
+              <a class="btn btn--primary" data-book href="mailto:hello@bhejo.in">Book this trip <i data-icon="arrow-right" data-weight="bold"></i></a>
+              <a class="textlink" data-osm href="https://www.openstreetmap.org/" target="_blank" rel="noopener" hidden>Open the route in OpenStreetMap <i data-icon="arrow-square-out"></i></a>
+            </div>
+            <p class="fares__small">For one pickup and one drop. Tolls, parking and waiting beyond 20 minutes are extra.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="services" id="services">
+        <div class="wrap services__grid">
+          <header class="services__head">
+            <h2>What we move, and how.</h2>
+            <p>Most of what we carry is ordinary: stock for a shop, a fridge for a flat, forty cartons for a customer across town. The booking changes with the job.</p>
+          </header>
+          <ul class="service-list">
+            <li>
+              <i data-icon="lightning"></i>
+              <div>
+                <h3>On-demand runs</h3>
+                <p>Book now, load now. For the delivery that cannot wait until tomorrow morning.</p>
+              </div>
+              <span>Any vehicle</span>
+            </li>
+            <li>
+              <i data-icon="calendar-check"></i>
+              <div>
+                <h3>Scheduled routes</h3>
+                <p>The same vehicle and driver at the same time every day. Made for restocks and milk runs.</p>
+              </div>
+              <span>3-wheeler, mini truck</span>
+            </li>
+            <li>
+              <i data-icon="couch"></i>
+              <div>
+                <h3>House shifting</h3>
+                <p>A truck, two loaders and the wrapping. You point at things, we carry them down the stairs.</p>
+              </div>
+              <span>Mini truck, 14 ft</span>
+            </li>
+            <li>
+              <i data-icon="storefront"></i>
+              <div>
+                <h3>Business dispatch</h3>
+                <p>Daily dispatch for online sellers and distributors, with proof of delivery and one GST invoice a month.</p>
+              </div>
+              <span>Any vehicle</span>
+            </li>
+            <li>
+              <i data-icon="path"></i>
+              <div>
+                <h3>Inter-city part load</h3>
+                <p>Share a truck to Mysuru, Chennai or Hyderabad and pay for the floor space you actually use.</p>
+              </div>
+              <span>14 ft truck</span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="closing">
+        <div class="wrap closing__grid">
+          <h2>Something to move today?</h2>
+          <div class="closing__actions">
+            <a class="btn btn--primary" href="#fares">Get a fare <i data-icon="arrow-right" data-weight="bold"></i></a>
+            <a class="textlink" href="mailto:hello@bhejo.in"><i data-icon="envelope-simple"></i> hello@bhejo.in</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="phone" data-phone hidden aria-label="Tracking on the receiver's phone">
+      <div class="phone__screen">
+        <div class="phone__bar">
+          <span class="phone__clock" data-out="phone-clock"></span>
+          <span class="phone__app">bhejo<i class="phone__dot"></i></span>
+          <button class="icon-btn icon-btn--swap" type="button" aria-label="Mute" title="Mute" aria-pressed="false" data-sound><i data-icon="speaker-high"></i><i data-icon="speaker-slash"></i></button>
+        </div>
+        <div class="phone__map" data-phone-map></div>
+        <div class="phone__sheet">
+          <p class="phone__phase" data-out="phone-phase"></p>
+          <p class="phone__eta"><b data-out="phone-eta"></b><span data-out="phone-arrive"></span></p>
+          <div class="loader__meter phone__meter" data-phone-meter aria-hidden="true"></div>
+          <div class="phone__vehicle" data-phone-vehicle>
+            <span class="phone__badge">
+              <i data-icon="motorcycle" data-weight="fill"></i><i data-icon="moped" data-weight="fill"></i><i data-icon="van" data-weight="fill"></i><i data-icon="truck" data-weight="fill"></i>
+            </span>
+            <span class="phone__who"><b data-out="phone-vehicle"></b><span data-out="phone-plate"></span></span>
+          </div>
+          <dl class="phone__stats">
+            <div><dt>Speed</dt><dd data-out="phone-speed"></dd></div>
+            <div><dt>To go</dt><dd data-out="phone-left"></dd></div>
+            <div><dt>Boxes</dt><dd data-out="phone-boxes"></dd></div>
+          </dl>
+          <p class="phone__foot"><span data-out="phone-route"></span><span>Tap to hear it</span></p>
+        </div>
+        <div class="phone__notice" data-phone-notice role="status" hidden>
+          <p class="phone__notice-title"><i data-icon="package" data-weight="fill"></i> <span data-out="phone-notice-title">Delivered</span></p>
+          <p class="phone__notice-text" data-out="phone-notice"></p>
+        </div>
+      </div>
+    </aside>
+
+    <footer class="footer">
+      <div class="wrap footer__grid">
+        <p class="footer__mark" aria-hidden="true">bhejo<span>.</span></p>
+        <nav class="footer__links" aria-label="Footer">
+          <a href="#fleet" data-goto="fleet">Fleet</a>
+          <a href="#how">How it works</a>
+          <a href="#fares">Fares</a>
+          <a href="#services">Services</a>
+        </nav>
+        <p class="footer__legal">© 2026 Bhejo Logistics, Bengaluru</p>
+        <p class="footer__credits">
+          Vehicle sounds trimmed and mixed from Wikimedia Commons:
+          <a href="https://commons.wikimedia.org/wiki/File:Pulsar2.ogg">Pulsar2</a> by Ashish j29, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> ·
+          <a href="https://commons.wikimedia.org/wiki/File:TukTuk.ogv">TukTuk</a> by Ian and Wendy Sewell, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> ·
+          <a href="https://commons.wikimedia.org/wiki/File:WWS_FSRTarpan239Dvanstarting.ogg">Tarpan van</a> by Work With Sounds / Museum of Municipal Engineering and
+          <a href="https://commons.wikimedia.org/wiki/File:WWS_CityBusMANSG220engine.ogg">MAN city bus</a> by Work With Sounds / Technical Museum of Slovenia, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ·
+          <a href="https://commons.wikimedia.org/wiki/File:Car_Horn.wav">Car horn</a> by 15HPanska_Ruttner_Jan, CC0
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
