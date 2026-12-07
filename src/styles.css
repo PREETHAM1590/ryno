@@ -1541,6 +1541,245 @@ h3 {
   margin-top: 28px;
 }
 
+/* ---------- Booking ---------- */
+
+.book [hidden] {
+  display: none;
+}
+
+
+.book {
+  width: min(480px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.32), inset 0 0 0 1px var(--line);
+  overscroll-behavior: contain;
+}
+
+.book::backdrop {
+  background: rgb(10 11 12 / 0.56);
+}
+
+html:has(.book[open]) {
+  overflow: hidden;
+}
+
+.book__form,
+.book__done {
+  padding: 20px 24px 24px;
+}
+
+.book__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.book__title {
+  font-size: 1.5rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.book__title:focus {
+  outline: 0;
+}
+
+.book__close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-right: -8px;
+  border-radius: 10px;
+  color: var(--ink-3);
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.book__trip {
+  margin-top: 4px;
+  font-size: 0.9375rem;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.book__field {
+  display: block;
+  min-width: 0;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.book__field > span,
+.book__field legend {
+  display: block;
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.book__field em {
+  margin-left: 6px;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.book input[type='text'],
+.book input[type='tel'],
+.book input[type='date'],
+.book select,
+.book textarea {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  transition: box-shadow 140ms ease;
+}
+
+.book textarea {
+  resize: vertical;
+}
+
+.book input:focus,
+.book select:focus,
+.book textarea:focus {
+  outline: 0;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.book [aria-invalid='true'] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.book input::placeholder,
+.book textarea::placeholder {
+  color: var(--ink-3);
+  opacity: 0.8;
+}
+
+/* As soon as possible, or a day and a time: two radios drawn as one switch. */
+.segmented--two {
+  grid-template-columns: 1fr 1fr;
+  margin-top: 0;
+  background: var(--fill);
+}
+
+.segmented--two label {
+  position: relative;
+  padding: 10px 4px;
+  border-radius: 9px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.segmented--two input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.segmented--two label:has(:checked) {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.14), inset 0 0 0 1px var(--line);
+}
+
+.segmented--two label:has(:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.book__later {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.book__error {
+  margin-top: 16px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.book__error:empty {
+  display: none;
+}
+
+.book__send {
+  width: 100%;
+  margin-top: 20px;
+}
+
+.book__small {
+  margin-top: 12px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+
+.book__done p {
+  margin-top: 12px;
+  color: var(--ink-2);
+}
+
+.book__ref {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+
+.book__ref span {
+  font-size: 0.875rem;
+  color: var(--ink-3);
+}
+
+.book__ref strong {
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.book__done-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  margin-top: 24px;
+}
+
+@media (hover: hover) {
+  .book__close:hover {
+    background: var(--fill);
+    color: var(--ink);
+  }
+}
+
 .quote {
   margin-top: 32px;
 }
@@ -1665,6 +1904,74 @@ h3 {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 28px;
+}
+
+/* The app: two store buttons under the closing line. */
+.apps {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+
+.apps__label {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.apps__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.store {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 18px 0 14px;
+  border-radius: var(--r-control);
+  background: var(--ink);
+  color: var(--on-ink);
+  transition: background-color 150ms ease, transform 120ms ease-out;
+}
+
+.store:active {
+  transform: scale(0.97);
+}
+
+.store .icon {
+  width: 26px;
+  height: 26px;
+}
+
+.store span {
+  display: flex;
+  flex-direction: column;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  font-stretch: 106%;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.store small {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  font-stretch: 100%;
+  opacity: 0.8;
+}
+
+@media (hover: hover) {
+  .store:hover {
+    background: var(--ink-hover);
+  }
 }
 
 .footer {

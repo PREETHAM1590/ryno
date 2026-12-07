@@ -1,0 +1,23 @@
+{
+  "id": "/app/",
+  "name": "Bhejo: goods delivery in Bengaluru",
+  "short_name": "Bhejo",
+  "description": "Book a bike, three-wheeler, mini truck or 14 ft truck, see the fare first and keep your trips in one place.",
+  "start_url": "/app/#/book",
+  "scope": "/app/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#111214",
+  "theme_color": "#ffffff",
+  "lang": "en-IN",
+  "categories": ["business", "travel", "utilities"],
+  "icons": [
+    { "src": "/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Book a trip", "url": "/app/#/book", "icons": [{ "src": "/app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Your trips", "url": "/app/#/trips", "icons": [{ "src": "/app/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

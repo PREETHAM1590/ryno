@@ -2,6 +2,9 @@ import '@fontsource-variable/archivo/wdth.css';
 import './styles.css';
 import { VEHICLES, PAINTS, INCLUDED_KM, fare, loadAt, fillFor, vehicleForLoad, posForVehicle } from './data.js';
 import { BRAND } from './brand.js';
+import {
+  normalizePhone, showPhone, bookingRef, SLOTS, slotText, whenText, whenProblem, dayValue, bookingMessage, fareLink, readFareLink,
+} from './booking.js';
 import { searchPlaces, reversePlace, roadRoute, directionsUrl, createMap } from './trip.js';
 import { mountFigures } from './figures.js';
 import { createEngine } from './sound.js';
@@ -42,7 +45,7 @@ const state = {
   // Load slider position, 0 to 100. The vehicle follows it.
   pos: posForVehicle('mini'),
   km: 12,
-  // Where the distance came from: 'sample' until measured, then 'route' or 'typed'.
+  // Where the distance came from: 'sample' until measured, then 'route' or 'typed', or 'shared' from a fare link.
   kmFrom: 'sample',
   from: null,
   to: null,
@@ -54,6 +57,7 @@ let thumbs = {};
 
 const km1 = (n) => n.toLocaleString('en-IN', { maximumFractionDigits: 1 });
 const weight = (kg) => (kg < 1000 ? `${kg} kg` : `${(kg / 1000).toLocaleString('en-IN', { maximumFractionDigits: 2 })} tonnes`);
+const helperOn = () => state.helper && VEHICLES[state.vehicle].helper > 0;
 
 /* ---------- Rendering ---------- */
 
@@ -81,7 +85,7 @@ function renderCard(kg, helper) {
 function renderFare() {
   const v = VEHICLES[state.vehicle];
   const helperAllowed = v.helper > 0;
-  const helper = state.helper && helperAllowed;
+  const helper = helperOn();
   const f = fare(state.vehicle, state.km, helper);
   const extraKm = Math.max(0, state.km - INCLUDED_KM);
   const kg = loadAt(state.pos);
@@ -92,6 +96,7 @@ function renderFare() {
       sample: 'A sample distance. Add pickup and drop to measure the real one.',
       route: 'Measured by road between your pickup and drop.',
       typed: 'Typed in by you.',
+      shared: 'The distance from the shared fare.',
     }[state.kmFrom];
   });
   out('map-chip').forEach((el) => {
@@ -125,21 +130,6 @@ function renderFare() {
   const routed = Boolean(state.from && state.to);
   osm.hidden = !routed;
   if (routed) osm.href = directionsUrl(state.from, state.to);
-
-  const subject = `Booking: ${v.name}, ${km1(state.km)} km`;
-  const body = [
-    `Vehicle: ${v.name}`,
-    `Load: about ${weight(kg)}`,
-    `Pickup: ${state.from?.label ?? ''}`,
-    `Drop: ${state.to?.label ?? ''}`,
-    `Distance: ${km1(state.km)} km`,
-    `Loading helper: ${helper ? 'Yes' : 'No'}`,
-    `Estimated fare: ${rupees(f.total)}`,
-    routed ? `Route: ${directionsUrl(state.from, state.to)}` : '',
-    '',
-    'When:',
-  ].filter((line, i, all) => line || i >= all.length - 2).join('\n');
-  $('[data-book]').href = `mailto:hello@${BRAND.domain}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 // The line under the showroom: how many boxes are aboard, and what a drag or tap does right now.
@@ -465,7 +455,8 @@ $('[data-deliver]').addEventListener('click', () => {
   openPhone();
 });
 $('[data-pause]').addEventListener('click', () => scene?.togglePause());
-$('[data-fill]').addEventListener('click', () => scene?.loadAll());for (const b of $$('[data-speed]')) {
+$('[data-fill]').addEventListener('click', () => scene?.loadAll());
+for (const b of $$('[data-speed]')) {
   b.addEventListener('click', () => {
     state.runSpeed = Number(b.dataset.speed);
     scene?.setRunSpeed(state.runSpeed);
@@ -671,7 +662,193 @@ function placeField(key) {
 }
 
 const fromField = placeField('from');
-placeField('to');
+const toField = placeField('to');
+
+/* ---------- Booking and sharing ---------- */
+
+const bookDialog = $('[data-book-dialog]');
+const bookForm = $('[data-book-form]');
+const field = (name) => bookForm.elements.namedItem(name);
+let booking = null; // the last booking sent: its reference and message
+
+// Copies text, with the old way as a fallback for pages served without HTTPS, where the clipboard API is missing.
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = Object.assign(document.createElement('textarea'), { value: text, readOnly: true });
+    area.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+  }
+}
+
+// Says something in a button for a moment, then puts its label back.
+const flashing = new Map();
+function flash(key, text, label) {
+  set(key, text);
+  clearTimeout(flashing.get(key));
+  flashing.set(key, setTimeout(() => set(key, label), 2400));
+}
+
+const tripLine = () => {
+  const total = fare(state.vehicle, state.km, helperOn()).total;
+  return `${VEHICLES[state.vehicle].name} · ${km1(state.km)} km · ${rupees(total)} estimated`;
+};
+
+// Pickup windows for the chosen day. Today's are the ones not yet begun.
+function renderSlots() {
+  const select = $('[data-book-slots]');
+  const keep = select.value;
+  const now = new Date();
+  const today = field('day').value === dayValue(now);
+  select.replaceChildren(...SLOTS.filter((h) => !today || h > now.getHours()).map((h) => new Option(slotText(h), h)));
+  if ([...select.options].some((o) => o.value === keep)) select.value = keep;
+}
+
+function openBooking() {
+  // The trip's places fill the address fields, unless the visitor has written in them since.
+  for (const [name, place] of [['pickup', state.from], ['drop', state.to]]) {
+    const input = field(name);
+    if (!input.value || input.value === input.dataset.filled) input.value = input.dataset.filled = place?.label ?? '';
+  }
+  const now = new Date();
+  const day = field('day');
+  day.min = dayValue(now);
+  day.max = dayValue(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 30));
+  // Today, or tomorrow once today's last window has begun.
+  if (!day.value || day.value < day.min) {
+    day.value = dayValue(new Date(now.getFullYear(), now.getMonth(), now.getDate() + (now.getHours() >= SLOTS.at(-1) ? 1 : 0)));
+  }
+  renderSlots();
+  set('book-trip', tripLine());
+  $('[data-book-send]').textContent = BRAND.whatsapp ? 'Send on WhatsApp' : 'Send by email';
+  set('book-how', BRAND.whatsapp
+    ? 'This opens WhatsApp with the booking written out. Nothing is sent until you press send there.'
+    : `This opens your email app with the booking written out to hello@${BRAND.domain}. Nothing is sent until you press send there.`);
+  $('[data-book-error]').textContent = '';
+  for (const el of bookForm.elements) el.removeAttribute('aria-invalid');
+  bookForm.hidden = false;
+  $('[data-book-done]').hidden = true;
+  bookDialog.showModal();
+}
+
+function sendBooking(e) {
+  e.preventDefault();
+  const fail = (text, input) => {
+    $('[data-book-error]').textContent = text;
+    input.setAttribute('aria-invalid', 'true');
+    input.focus();
+  };
+  for (const el of bookForm.elements) el.removeAttribute('aria-invalid');
+  const pickup = field('pickup').value.trim();
+  const drop = field('drop').value.trim();
+  if (!pickup) return fail('Add the pickup address.', field('pickup'));
+  if (!drop) return fail('Add the drop address.', field('drop'));
+  const when = field('when').value === 'later' ? { day: field('day').value, slot: Number(field('slot').value) } : { now: true };
+  const problem = whenProblem(when);
+  if (problem) return fail(problem, field('day'));
+  const phone = normalizePhone(field('phone').value);
+  if (!phone) return fail('Enter a 10-digit mobile number, like 98765 43210.', field('phone'));
+
+  const v = VEHICLES[state.vehicle];
+  const kg = loadAt(state.pos);
+  const ref = bookingRef();
+  const message = bookingMessage({
+    ref,
+    pickup,
+    drop,
+    when: whenText(when),
+    vehicle: v.name,
+    moving: `About ${weight(kg)} of goods`,
+    helper: helperOn(),
+    km: km1(state.km),
+    fare: rupees(fare(state.vehicle, state.km, helperOn()).total),
+    name: field('name').value.trim(),
+    phone: showPhone(phone),
+    notes: field('notes').value.trim(),
+    route: state.from && state.to ? directionsUrl(state.from, state.to) : '',
+  });
+  booking = { ref, message };
+  // Inside the click, so the browser lets it open.
+  if (BRAND.whatsapp) window.open(`https://wa.me/${BRAND.whatsapp}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+  else location.href = `mailto:hello@${BRAND.domain}?subject=${encodeURIComponent(`Booking request ${ref}`)}&body=${encodeURIComponent(message)}`;
+
+  set('book-ref', ref);
+  set('book-sent', BRAND.whatsapp
+    ? 'It is written out in WhatsApp. Send it there to book the trip, and quote the reference if you write again.'
+    : `It is written out in your email app, to hello@${BRAND.domain}. Send it from there to book the trip. If no email app opened, copy the booking and send it from any email account.`);
+  bookForm.hidden = true;
+  $('[data-book-done]').hidden = false;
+  $('[data-book-done-title]').focus();
+}
+
+$('[data-book]').addEventListener('click', openBooking);
+bookForm.addEventListener('submit', sendBooking);
+bookForm.addEventListener('change', (e) => {
+  if (e.target.name === 'when') $('[data-book-later]').hidden = e.target.value !== 'later';
+  if (e.target.name === 'day') renderSlots();
+});
+bookForm.addEventListener('input', (e) => e.target.removeAttribute('aria-invalid'));
+for (const b of $$('[data-book-close]')) b.addEventListener('click', () => bookDialog.close());
+// A press on the dimmed page around the dialog closes it too.
+bookDialog.addEventListener('click', (e) => {
+  if (e.target === bookDialog) bookDialog.close();
+});
+$('[data-book-copy]').addEventListener('click', async () => {
+  if (booking) flash('book-copy', (await copyText(booking.message)) ? 'Copied' : 'Could not copy', 'Copy the booking');
+});
+
+// A link that opens this fare card set up the same way. Phones get the share sheet; elsewhere it is copied, or put
+// in the address bar when even that fails.
+$('[data-share]').addEventListener('click', async () => {
+  const url = fareLink(`${location.origin}${location.pathname}`, {
+    vehicle: state.vehicle, km: state.km, helper: helperOn(), from: state.from, to: state.to,
+  });
+  const text = `${tripLine()}, on ${BRAND.name}`;
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try {
+      await navigator.share({ title: `${BRAND.name} fare`, text, url });
+      return;
+    } catch (err) {
+      if (err.name === 'AbortError') return; // the share sheet was closed
+    }
+  }
+  if (await copyText(url)) return flash('share', 'Link copied', 'Share this fare');
+  history.replaceState(null, '', url);
+  flash('share', 'Copy the link from the address bar', 'Share this fare');
+});
+
+// The download buttons go to the app's own store pages once brand.js has them. Until then Google Play opens
+// the web app at /app/, which installs to the home screen.
+for (const a of $$('[data-store]')) {
+  const url = BRAND.apps?.[a.dataset.store];
+  if (!url) continue;
+  a.href = url;
+  a.target = '_blank';
+  a.rel = 'noopener';
+}
+
+// Opening a shared fare: the vehicle, with the load slider in its range, the helper, the distance and the places.
+function openSharedFare() {
+  const s = readFareLink(location.search);
+  if (s.vehicle) {
+    state.vehicle = s.vehicle;
+    state.pos = posForVehicle(s.vehicle);
+  }
+  if (s.helper) state.helper = true;
+  if (s.km) {
+    state.km = s.km;
+    state.kmFrom = 'shared';
+  }
+  // Each place sets its field and routes again once both are in.
+  if (s.from) fromField.set(s.from);
+  if (s.to) toField.set(s.to);
+}
 
 $('[data-locate]').addEventListener('click', (e) => {
   const button = e.currentTarget;
@@ -799,6 +976,7 @@ if (params.has('sheet')) {
   initSheet(canvas, params);
 } else {
   state.lights = state.night;
+  openSharedFare();
   renderVehicle();
   renderCargo();
   renderTheme();

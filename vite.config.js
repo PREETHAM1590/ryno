@@ -22,5 +22,10 @@ export default defineConfig({
   plugins: [phosphorInline()],
   server: { host: true, port: 5173, strictPort: true, allowedHosts: true },
   preview: { host: true, port: 5173, strictPort: true, allowedHosts: true },
-  build: { chunkSizeWarningLimit: 900, target: 'es2022' },
+  build: {
+    chunkSizeWarningLimit: 900,
+    target: 'es2022',
+    // The website, and the installable app at /app/.
+    rollupOptions: { input: { main: 'index.html', app: 'app/index.html' } },
+  },
 });

@@ -655,7 +655,7 @@ export function initStage(canvas, { stage, rig = null, reducedMotion = false, on
     onDelivery?.({ phase, progress: d ? d.pos / DRIVE.distance : 0, speed: d ? d.speed / DRIVE.cruise : 0, event });
   }
 
-  /** Sends the selected truck out, once every box is aboard. Closes the door first. */
+  /** Sends the selected vehicle out, once every box is aboard and the visitor has shut the load space. */
   function startDelivery() {
     const v = fleet[state.selected];
     if (delivery || anim.mode < 0.5) return false;
