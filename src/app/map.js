@@ -1,6 +1,7 @@
 // The app's maps: the pickup, any stops and the drop, the road line between them, and the driver moving on it.
 // Leaflet is loaded the first time a map is needed. OpenStreetMap tiles, as on the website.
 import { TILES, ATTRIBUTION } from '../trip.js';
+import { roamerAt } from './fleet.js';
 import truckSvg from '@phosphor-icons/core/assets/fill/truck-fill.svg?raw';
 
 const CITY = [12.9716, 77.5946];
@@ -21,6 +22,25 @@ export async function createAppMap(el, accent, { draggable = false } = {}) {
   let pulse = null;
   let pulseKey = '';
   let driverPicture = null;
+  let roamers = [];
+  let roamFrame = 0;
+  let roamLast = 0;
+  const roamStart = performance.now();
+  // About 20 moves a second: smooth at map scale, and light on a phone.
+  function roamStep(now) {
+    roamFrame = 0;
+    if (!roamers.length) return;
+    roamFrame = requestAnimationFrame(roamStep);
+    if (now - roamLast < 50 || document.hidden || !el.offsetParent) return;
+    roamLast = now;
+    const seconds = (now - roamStart) / 1000;
+    for (const r of roamers) {
+      const { at, heading } = roamerAt(r.line, r.km, r.offset, r.speed, seconds);
+      r.marker.setLatLng(at);
+      r.img ??= r.marker.getElement()?.querySelector('img');
+      if (r.img) r.img.style.transform = `rotate(${heading.toFixed(1)}deg)`;
+    }
+  }
   let bounds = null;
 
   const pin = (pt, i) => {
@@ -82,6 +102,23 @@ export async function createAppMap(el, accent, { draggable = false } = {}) {
       pulseKey = key;
       pulse?.remove();
       pulse = at ? L.marker(at, { icon: L.divIcon({ className: 'pulse', iconSize: [120, 120] }), keyboard: false, interactive: false }).addTo(map) : null;
+    },
+    /**
+     * Vehicles driving round loops of road: [{ line, km, offset, speed, picture, size }], or null for none.
+     * Each is its 3D picture from above, turned along the road. Moves only while the map is on screen.
+     */
+    roam(list) {
+      for (const r of roamers) r.marker.remove();
+      roamers = (list ?? []).map((r) => {
+        const marker = L.marker(r.line[0], {
+          icon: L.divIcon({ className: 'roamer', html: `<img src="${r.picture}" alt="" width="${r.size}" height="${r.size}" />`, iconSize: [r.size, r.size] }),
+          keyboard: false,
+          interactive: false,
+          zIndexOffset: 300,
+        }).addTo(map);
+        return { ...r, marker, img: marker.getElement()?.querySelector('img') };
+      });
+      if (roamers.length && !roamFrame) roamFrame = requestAnimationFrame(roamStep);
     },
     /** Centres the map on [lat, lon] without moving any pins. */
     view(at, zoom = 15) {

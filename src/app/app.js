@@ -11,7 +11,7 @@ import { isGstin, LABELS } from './store.js';
 import { createCode, checkCode, resendIn, codeMessage, initials, MAX_TRIES } from './auth.js';
 import {
   $, $$, store, BRAND, rupees, escapeHtml, shortPlace, toast, share, copyText, twoTap, reducedMotion, go, back,
-  route, onRoute, setGate, SCREENS, sendToBhejo, channel, bhejoEmail, dayText, mapFor,
+  route, onRoute, setGate, SCREENS, sendToBhejo, channel, bhejoEmail, dayText, mapFor, roamNear,
 } from './ui.js';
 import { reversePlace } from '../trip.js';
 import { book, renderDays, updateRoute, startWithDrop, addSearchTarget } from './book.js';
@@ -220,7 +220,11 @@ const CITY = { lat: 12.9716, lon: 77.5946 };
 async function homeMap() {
   const map = await mapFor('home');
   const at = book.points[0]?.place ?? CITY;
-  map.view([at.lat, at.lon], book.points[0] ? 16 : 12);
+  map.view([at.lat, at.lon], 15);
+  const n = await roamNear(map, at);
+  const note = $('[data-nearby]');
+  note.hidden = !n;
+  note.textContent = `${n} vehicles nearby · demo`;
 }
 $('[data-home-locate]').addEventListener('click', () => {
   if (!navigator.geolocation) return toast('This phone does not share its location with the browser');

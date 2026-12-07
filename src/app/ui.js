@@ -3,6 +3,9 @@
 import { BRAND } from '../brand.js';
 import { createStore } from './store.js';
 import { createAppMap } from './map.js';
+import { pictures } from './renders.js';
+import { ROAMERS, nearbyLoops } from './fleet.js';
+import { roadRouteThrough } from '../trip.js';
 
 export const store = createStore();
 export { BRAND };
@@ -99,6 +102,27 @@ export async function mapFor(name, options) {
   const map = await maps[name];
   requestAnimationFrame(() => map.resize());
   return map;
+}
+
+/**
+ * Demo vehicles driving the roads around `place` on `map`, or none with null. Resolves to how many show:
+ * none until the 3D pictures are ready. A later call wins over one still fetching its roads.
+ */
+// Each picture is framed on its own vehicle, so the sizes set the scale between them: a bike small, a truck big.
+const ROAM_SIZE = { bike: 44, trike: 54, mini: 64, truck: 80 };
+const roamTurn = new WeakMap();
+export async function roamNear(map, place) {
+  const turn = (roamTurn.get(map) ?? 0) + 1;
+  roamTurn.set(map, turn);
+  const pics = pictures();
+  if (!place || !pics) {
+    map.roam(null);
+    return 0;
+  }
+  const loops = await nearbyLoops(place, (points) => roadRouteThrough(points));
+  if (roamTurn.get(map) !== turn) return 0;
+  map.roam(ROAMERS.map((r) => ({ ...loops[r.loop], offset: r.offset, speed: r.speed, picture: pics[r.vehicle].top, size: ROAM_SIZE[r.vehicle] })));
+  return ROAMERS.length;
 }
 
 // ---------- Router ----------

@@ -7,7 +7,7 @@ import { etaMinutes, minutesText, thinLine } from './store.js';
 import { demoDriver, demoStart } from './dispatch.js';
 import { vehiclePicture } from './renders.js';
 import {
-  $, $$, store, rupees, km1, escapeHtml, shortPlace, toast, factsHtml, mapFor, go, back, SCREENS, OVERLAYS,
+  $, $$, store, rupees, km1, escapeHtml, shortPlace, toast, factsHtml, mapFor, go, back, SCREENS, OVERLAYS, roamNear,
 } from './ui.js';
 
 export const GOODS = ['Household items', 'Furniture', 'Electronics', 'Food and groceries', 'Documents and parcels', 'Building material', 'Other'];
@@ -135,8 +135,11 @@ export async function updateRoute() {
   map.show({ points: book.points.map((pt, i) => pt && { ...pt.place, kind: pointKind(i, n), title: pt.place.label }).filter(Boolean) });
   if (!allSet() || set.length < 2) {
     book.routing = false;
+    // With only a pickup, the vehicles near it drive around it, as while waiting to book.
+    roamNear(map, book.points[0]?.place ?? null);
     return renderBook();
   }
+  roamNear(map, null);
   routeAbort = new AbortController();
   book.routing = true;
   renderBook();

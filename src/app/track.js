@@ -8,7 +8,7 @@ import { book, updateRoute, stopsHtml, billHtml } from './book.js';
 import { pictures, vehiclePicture } from './renders.js';
 import {
   $, $$, store, rupees, km1, escapeHtml, shortPlace, toast, share, factsHtml, mapFor, go, back, twoTap,
-  timeText, dateText, dayText, sendToBhejo, channel, SCREENS, OVERLAYS, currentScreen, BRAND,
+  timeText, dateText, dayText, sendToBhejo, channel, SCREENS, OVERLAYS, currentScreen, BRAND, roamNear,
 } from './ui.js';
 
 const DELIVERED = PHASES.length - 1;
@@ -68,6 +68,7 @@ function headingAt(t, ph) {
   return east || north ? (Math.atan2(east, north) * 180) / Math.PI : null;
 }
 let lastHeading = 0;
+let roamingFor = null;
 // Marker size by vehicle, so a bike reads smaller than a truck on the map.
 const MARKER = { bike: 44, trike: 50, mini: 58, truck: 70 };
 
@@ -142,6 +143,7 @@ async function renderTrip(arg) {
     ['Booked', dateText(t.createdAt)],
   ]);
   shownPhase = null;
+  roamingFor = undefined;
   await updateTrip(t);
   const map = await mapFor('trip', { draggable: true });
   map.fit();
@@ -229,6 +231,12 @@ async function updateTrip(t = store.trip(current)) {
       fit: shownPhase === null,
     });
     shownPhase = phaseKey;
+  }
+  // While a driver is being found, the vehicles near the pickup drive around it on the map.
+  const roamKey = live && ph.id === 'finding' ? t.ref : null;
+  if (roamKey !== roamingFor) {
+    roamingFor = roamKey;
+    roamNear(map, roamKey ? pickupOf(t) : null);
   }
   const at = live ? driverAt(t, ph) : null;
   const heading = live ? headingAt(t, ph) : null;

@@ -3027,8 +3027,41 @@ a.note:active {
 /* Home: the map behind, the booking card floating over its lower edge. */
 .hero {
   position: relative;
-  height: 210px;
+  height: 300px;
   overflow: hidden;
+}
+
+/* Demo vehicles driving the roads near the pickup: the 3D picture from above, its own soft shadow. */
+.roamer img {
+  display: block;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
+  transition: transform 0.25s linear;
+}
+
+.hero__nearby {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--lift);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.hero__nearby::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2f9e5b;
+  box-shadow: 0 0 0 3px rgb(47 158 91 / 0.2);
 }
 
 /* Tiles overlap by half a pixel, so the dark filter never shows hairline seams between them. */
@@ -3061,7 +3094,7 @@ a.note:active {
 .hero__pin {
   position: absolute;
   left: 50%;
-  top: calc(50% - 30px);
+  top: calc(50% - 40px);
   z-index: 2;
   display: grid;
   place-items: center;
