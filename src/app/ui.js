@@ -121,7 +121,7 @@ export async function roamNear(map, place) {
   }
   const loops = await nearbyLoops(place, (points) => roadRouteThrough(points));
   if (roamTurn.get(map) !== turn) return 0;
-  map.roam(ROAMERS.map((r) => ({ ...loops[r.loop], offset: r.offset, speed: r.speed, picture: pics[r.vehicle].top, size: ROAM_SIZE[r.vehicle] })));
+  map.roam(ROAMERS.map((r) => ({ ...loops[r.loop], offset: r.offset, speed: r.speed, sprite: pics[r.vehicle].sprite, picture: pics[r.vehicle].top, size: ROAM_SIZE[r.vehicle] })));
   return ROAMERS.length;
 }
 

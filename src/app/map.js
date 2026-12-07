@@ -1,7 +1,10 @@
-// The app's maps: the pickup, any stops and the drop, the road line between them, and the driver moving on it.
+// The app's maps: the pickup, any stops and the drop, the road line between them, and the vehicles on it.
+// Vehicles are 3D sprites: the model drawn from 16 headings, so each shows the frame for the way it drives and
+// turns corners in 3D. A map can also tilt into a 3D drive view that follows the vehicle.
 // Leaflet is loaded the first time a map is needed. OpenStreetMap tiles, as on the website.
 import { TILES, ATTRIBUTION } from '../trip.js';
 import { roamerAt } from './fleet.js';
+import { spriteHtml, setSpriteHeading } from './renders.js';
 import truckSvg from '@phosphor-icons/core/assets/fill/truck-fill.svg?raw';
 
 const CITY = [12.9716, 77.5946];
@@ -9,19 +12,22 @@ const TRUCK = truckSvg.replace('<svg ', '<svg aria-hidden="true" ');
 
 /**
  * A map in `el`. `draggable` lets one finger move it: on for full-screen maps, off where the page scrolls past it.
- * Returns show(), setDriver(), fit() and resize().
  */
 export async function createAppMap(el, accent, { draggable = false } = {}) {
   const [{ default: L }] = await Promise.all([import('leaflet'), import('leaflet/dist/leaflet.css')]);
   const map = L.map(el, { center: CITY, zoom: 11, zoomControl: false, scrollWheelZoom: draggable, dragging: draggable || !L.Browser.mobile });
   map.attributionControl.setPrefix(false);
   L.tileLayer(TILES, { maxZoom: 19, attribution: ATTRIBUTION }).addTo(map);
+  const canDrag = map.dragging.enabled();
 
   const layer = L.layerGroup().addTo(map);
   let driver = null;
+  let driverKey = null;
   let pulse = null;
   let pulseKey = '';
-  let driverPicture = null;
+  let bounds = null;
+  let tilted = false;
+
   // Lines that change every second (the trip as it moves), above the route and below the pins.
   const live = {};
   // Their own pane, above the route (400) and below the pins (600), however often the route is redrawn.
@@ -35,6 +41,23 @@ export async function createAppMap(el, accent, { draggable = false } = {}) {
     if (live[key]) live[key].setLatLngs(latlngs);
     else live[key] = L.polyline(latlngs, { ...style, pane: 'live', lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(map);
   }
+
+  /** A vehicle marker: its 3D sprite when there is one, the top view turned by CSS, else a plain icon. */
+  function vehicleIcon({ sprite = null, picture = null, size = 56 }, cls) {
+    if (sprite) return L.divIcon({ className: `${cls} vehicle3d`, html: spriteHtml(sprite, size), iconSize: [size, size] });
+    if (picture) return L.divIcon({ className: cls, html: `<img src="${picture}" alt="" width="${size}" height="${size}" />`, iconSize: [size, size] });
+    return L.divIcon({ className: 'drivermark', html: TRUCK, iconSize: [36, 36] });
+  }
+  function turn(marker, heading) {
+    const el2 = marker.getElement();
+    if (!el2) return;
+    if (el2.classList.contains('vehicle3d')) setSpriteHeading(el2, heading);
+    else {
+      const img = el2.querySelector('img');
+      if (img) img.style.transform = `rotate(${heading.toFixed(1)}deg)`;
+    }
+  }
+
   let roamers = [];
   let roamFrame = 0;
   let roamLast = 0;
@@ -50,11 +73,9 @@ export async function createAppMap(el, accent, { draggable = false } = {}) {
     for (const r of roamers) {
       const { at, heading } = roamerAt(r.line, r.km, r.offset, r.speed, seconds);
       r.marker.setLatLng(at);
-      r.img ??= r.marker.getElement()?.querySelector('img');
-      if (r.img) r.img.style.transform = `rotate(${heading.toFixed(1)}deg)`;
+      turn(r.marker, heading);
     }
   }
-  let bounds = null;
 
   const pin = (pt, i) => {
     const kind = pt.kind ?? 'stop';
@@ -80,10 +101,11 @@ export async function createAppMap(el, accent, { draggable = false } = {}) {
       for (const pt of points) pin(pt, pt.kind === 'stop' ? ++stop : 0).addTo(layer);
       const all = [...(line ?? []), ...(approach ?? []), ...(extra ?? []), ...points.map((p) => [p.lat, p.lon])];
       bounds = all.length > 1 ? L.latLngBounds(all) : null;
-      if (fit) api.fit(all.length === 1 ? all[0] : null);
+      if (fit && !tilted) api.fit(all.length === 1 ? all[0] : null);
     },
     /** Frames these [lat, lon] points, leaving room for the vehicle marker at the edges. */
     fitTo(latlngs) {
+      if (tilted) return;
       if (latlngs?.length > 1) map.fitBounds(L.latLngBounds(latlngs), { padding: [56, 56], maxZoom: 16 });
       else if (latlngs?.length === 1) map.setView(latlngs[0], 15);
     },
@@ -92,26 +114,24 @@ export async function createAppMap(el, accent, { draggable = false } = {}) {
       else if (single) map.setView(single, 14);
     },
     /**
-     * Moves the driver's marker to [lat, lon], or removes it with null. With `picture` (the vehicle seen from
-     * above, front at the top) the marker is the 3D vehicle turned to `heading` degrees; else a plain truck icon.
+     * Moves the driver's vehicle to [lat, lon] facing `heading` degrees, or removes it with null.
+     * `sprite` is its 16-heading 3D sheet; `picture` the top view, used when there is no sheet.
      */
-    setDriver(at, { picture = null, heading = 0, size = 56 } = {}) {
+    setDriver(at, { sprite = null, picture = null, heading = 0, size = 56 } = {}) {
       if (!at) {
         driver?.remove();
         driver = null;
-        driverPicture = null;
+        driverKey = null;
         return;
       }
-      if (!driver || driverPicture !== picture) {
+      const key = `${sprite ?? picture ?? ''}:${size}`;
+      if (!driver || driverKey !== key) {
         driver?.remove();
-        driverPicture = picture;
-        const icon = picture
-          ? L.divIcon({ className: 'drivermark3d', html: `<img src="${picture}" alt="" width="${size}" height="${size}" />`, iconSize: [size, size] })
-          : L.divIcon({ className: 'drivermark', html: TRUCK, iconSize: [36, 36] });
-        driver = L.marker(at, { icon, keyboard: false, interactive: false, zIndexOffset: 500 }).addTo(map);
+        driverKey = key;
+        driver = L.marker(at, { icon: vehicleIcon({ sprite, picture, size }, 'drivermark3d'), keyboard: false, interactive: false, zIndexOffset: 500 }).addTo(map);
       } else driver.setLatLng(at);
-      const img = picture && driver.getElement()?.querySelector('img');
-      if (img) img.style.transform = `rotate(${heading}deg)`;
+      turn(driver, heading);
+      if (tilted) map.setView(at, map.getZoom(), { animate: false });
     },
     /** A widening ring at a place while a driver is being found, or none with null. */
     setPulse(at) {
@@ -122,19 +142,14 @@ export async function createAppMap(el, accent, { draggable = false } = {}) {
       pulse = at ? L.marker(at, { icon: L.divIcon({ className: 'pulse', iconSize: [120, 120] }), keyboard: false, interactive: false }).addTo(map) : null;
     },
     /**
-     * Vehicles driving round loops of road: [{ line, km, offset, speed, picture, size }], or null for none.
-     * Each is its 3D picture from above, turned along the road. Moves only while the map is on screen.
+     * Vehicles driving round loops of road: [{ line, km, offset, speed, sprite, picture, size }], or null for none.
+     * Moves only while the map is on screen.
      */
     roam(list) {
       for (const r of roamers) r.marker.remove();
       roamers = (list ?? []).map((r) => {
-        const marker = L.marker(r.line[0], {
-          icon: L.divIcon({ className: 'roamer', html: `<img src="${r.picture}" alt="" width="${r.size}" height="${r.size}" />`, iconSize: [r.size, r.size] }),
-          keyboard: false,
-          interactive: false,
-          zIndexOffset: 300,
-        }).addTo(map);
-        return { ...r, marker, img: marker.getElement()?.querySelector('img') };
+        const marker = L.marker(r.line[0], { icon: vehicleIcon(r, 'roamer'), keyboard: false, interactive: false, zIndexOffset: 300 }).addTo(map);
+        return { ...r, marker };
       });
       if (roamers.length && !roamFrame) roamFrame = requestAnimationFrame(roamStep);
     },
@@ -148,12 +163,27 @@ export async function createAppMap(el, accent, { draggable = false } = {}) {
       liveLine('toPickup', toPickup, { color: '#2b2d31', weight: 4.5 });
       liveLine('driven', driven, { color: '#8a8d93', weight: 5.5, opacity: 0.95 });
     },
+    /**
+     * The 3D drive view: the map tips back in perspective, close in on `at`, and stays on the vehicle as it
+     * moves. Off again with false, back to the flat map. The map does not drag while tilted.
+     */
+    setTilt(on, at = null) {
+      tilted = !!on;
+      el.closest('.mapwrap')?.classList.toggle('is-tilted', tilted);
+      if (tilted) {
+        map.dragging.disable();
+        if (at) map.setView(at, 17, { animate: false });
+      } else if (canDrag) map.dragging.enable();
+      requestAnimationFrame(() => map.invalidateSize());
+    },
+    isTilted: () => tilted,
     /** Centres the map on [lat, lon] without moving any pins. */
     view(at, zoom = 15) {
       map.setView(at, zoom, { animate: false });
     },
     follow(at) {
       // Only when the vehicle is about to leave the view, so the framed route stays in sight.
+      if (tilted) return;
       if (at && !map.getBounds().pad(-0.06).contains(at)) map.panTo(at, { animate: true });
     },
     resize: () => map.invalidateSize(),

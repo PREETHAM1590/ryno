@@ -17,6 +17,7 @@ import { reversePlace } from '../trip.js';
 import { book, renderDays, updateRoute, startWithDrop, addSearchTarget } from './book.js';
 import { tick, renderLive, renderDots, bookingText, notifyOn } from './track.js';
 import { loadPictures, vehiclePicture } from './renders.js';
+import { createShowroom } from './viewer.js';
 
 function renderMe() {
   const p = store.profile();
@@ -190,7 +191,8 @@ function renderHome() {
 
   $('[data-tiles]').innerHTML = ORDER.map((id) => {
     const v = VEHICLES[id];
-    return `<button class="fleetcard" type="button" data-go-vehicle="${id}">
+    return `<button class="fleetcard" type="button" data-go-vehicle="${id}" aria-label="${escapeHtml(v.name)}, view in 3D">
+      <span class="fleetcard__3d" aria-hidden="true">3D</span>
       ${vehiclePicture(id, 'side', 'fleetcard__pic')}
       <span class="fleetcard__name">${escapeHtml(v.name)}</span>
       <span class="fleetcard__meta">Up to ${escapeHtml(v.payload)}</span>
@@ -258,8 +260,8 @@ $('[data-saved-chips]').addEventListener('click', (e) => {
 $('[data-tiles]').addEventListener('click', (e) => {
   const b = e.target.closest('[data-go-vehicle]');
   if (!b) return;
-  book.vehicle = b.dataset.goVehicle;
-  go('#/book');
+  // A vehicle card opens it in the 3D showroom; booking it is one tap from there.
+  go(`#/vehicle/${b.dataset.goVehicle}`);
 });
 $('[data-recent-list]').addEventListener('click', (e) => {
   const b = e.target.closest('[data-again]');
@@ -527,6 +529,77 @@ moversForm.addEventListener('submit', (e) => {
 
 // Help and support.
 const issueForm = $('[data-issue]');
+// ---------- 3D showroom ----------
+
+let showroom = null; // the live viewer, made on the first visit
+let showroomFailed = false;
+let shownVehicle = 'mini';
+
+async function renderShowroom(arg) {
+  if (arg === null) return;
+  const id = VEHICLES[arg] ? arg : 'mini';
+  shownVehicle = id;
+  const v = VEHICLES[id];
+  $('[data-sr-name]').textContent = v.name;
+  $('[data-sr-meta]').textContent = `Up to ${v.payload} · ${v.space}`;
+  $('[data-sr-price]').innerHTML = `<small>from</small> ${rupees(v.base)}`;
+  $('[data-sr-line]').textContent = v.line;
+  $('[data-sr-bay-text]').textContent = `Open the ${v.gate.name}`;
+  $('[data-sr-rates]').innerHTML = [
+    [`Base, first ${INCLUDED_KM} km`, rupees(v.base)],
+    ['Every km after', rupees(v.perKm)],
+    ['Loading helper', v.helper ? rupees(v.helper) : 'Not offered'],
+    ['Average in city traffic', `${v.avgKmh} km/h`],
+  ].map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join('');
+  for (const b of $$('[data-sr-bay], [data-sr-lights], [data-sr-drive]')) b.setAttribute('aria-pressed', 'false');
+  $('[data-sr-stage]').classList.remove('is-night');
+  $('[data-sr-load]').value = 100;
+  renderLoad();
+
+  if (showroomFailed) return;
+  try {
+    showroom ??= await createShowroom($('[data-showroom]'), { reducedMotion });
+    await showroom.show(id);
+    showroom.setLights(false);
+    showroom.resume();
+  } catch {
+    // No 3D on this phone: the still picture stands in.
+    showroomFailed = true;
+    $('[data-showroom]').hidden = true;
+    $('[data-sr-hint]').hidden = true;
+    const plain = $('[data-sr-plain]');
+    plain.hidden = false;
+    plain.innerHTML = vehiclePicture(id, 'side', 'showroom__pic');
+  }
+}
+function renderLoad() {
+  const f = Number($('[data-sr-load]').value) / 100;
+  const v = VEHICLES[shownVehicle];
+  const kg = Math.round(f * v.maxKg);
+  $('[data-sr-load-out]').textContent = kg >= 1000 ? `${(kg / 1000).toFixed(1)} tonnes of ${v.payload}` : `${kg} kg of ${v.payload}`;
+  showroom?.setLoad(f);
+}
+function toggle(btn) {
+  const on = btn.getAttribute('aria-pressed') !== 'true';
+  btn.setAttribute('aria-pressed', String(on));
+  return on;
+}
+$('[data-sr-load]').addEventListener('input', renderLoad);
+$('[data-sr-bay]').addEventListener('click', (e) => showroom?.setBay(toggle(e.currentTarget)));
+$('[data-sr-lights]').addEventListener('click', (e) => {
+  const on = toggle(e.currentTarget);
+  $('[data-sr-stage]').classList.toggle('is-night', on);
+  showroom?.setLights(on);
+});
+$('[data-sr-drive]').addEventListener('click', (e) => showroom?.setDrive(toggle(e.currentTarget)));
+$('[data-sr-book]').addEventListener('click', () => {
+  book.vehicle = shownVehicle;
+  go('#/book');
+});
+onRoute((screen) => {
+  if (screen !== 'vehicle') showroom?.stop();
+});
+
 // Fares: every vehicle with its picture and rate card, and a calculator for any distance.
 let calcVehicle = 'mini';
 function renderFares() {
@@ -534,7 +607,7 @@ function renderFares() {
   $('[data-fares]').innerHTML = ORDER.map((id) => {
     const v = VEHICLES[id];
     return `<li class="farecard">
-      ${vehiclePicture(id, 'side', 'farecard__pic')}
+      <a class="farecard__view" href="#/vehicle/${id}">${vehiclePicture(id, 'side', 'farecard__pic')}<span class="farecard__3d">View in 3D</span></a>
       <div class="farecard__body">
         <p class="farecard__name">${escapeHtml(v.name)}</p>
         <p class="farecard__meta">Up to ${escapeHtml(v.payload)} · ${escapeHtml(v.space)}</p>
@@ -673,6 +746,7 @@ Object.assign(SCREENS, {
   movers: { chrome: 'back', title: 'Packers and movers', up: '#/home', render: renderMovers },
   help: { chrome: 'back', title: 'Help and support', up: '#/account', render: renderHelp },
   fares: { chrome: 'back', title: 'Fares and vehicles', up: '#/home', render: (arg) => arg !== null && renderFares() },
+  vehicle: { chrome: 'back', title: 'Vehicle in 3D', up: '#/home', render: renderShowroom },
   refer: {
     chrome: 'back',
     title: 'Tell a friend',

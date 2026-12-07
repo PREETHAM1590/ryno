@@ -289,8 +289,12 @@
 
             <!-- ===== One trip: tracking, scheduled, delivered or cancelled ===== -->
             <section class="screen track" data-screen="trip" hidden aria-labelledby="trip-title">
-              <div class="map map--track" data-map="trip" aria-label="Map of the trip">
-                <button class="iconbtn map__fit" type="button" data-trip-fit aria-label="Show the whole trip"><i data-icon="navigation-arrow"></i></button>
+              <div class="mapwrap">
+                <div class="map map--track" data-map="trip" aria-label="Map of the trip"></div>
+                <div class="map__tools">
+                  <button class="maptoggle" type="button" data-trip-tilt aria-pressed="false" hidden>3D</button>
+                  <button class="iconbtn map__fit" type="button" data-trip-fit aria-label="Show the whole trip"><i data-icon="navigation-arrow"></i></button>
+                </div>
               </div>
               <div class="sheet track__sheet">
                 <p class="demo-note" data-demo-note><strong>Demo trip.</strong> The driver and the drive are simulated and run faster than a real trip.</p>
@@ -567,6 +571,36 @@
                 <button class="btn btn--wide" type="submit">Request a quote</button>
                 <p class="hint" data-movers-note></p>
               </form>
+            </section>
+
+            <!-- ===== 3D showroom: one vehicle, live ===== -->
+            <section class="screen showroom" data-screen="vehicle" hidden aria-labelledby="vehicle-title">
+              <div class="showroom__stage" data-sr-stage>
+                <canvas class="showroom__canvas" data-showroom aria-label="3D model of the vehicle. Drag to turn it."></canvas>
+                <p class="showroom__hint" data-sr-hint><i data-icon="hand-swipe-right"></i> Drag to turn</p>
+                <p class="showroom__plain" data-sr-plain hidden></p>
+              </div>
+              <div class="showroom__body">
+                <div class="showroom__head">
+                  <div>
+                    <h2 class="showroom__name" id="vehicle-title" data-sr-name></h2>
+                    <p class="showroom__meta" data-sr-meta></p>
+                  </div>
+                  <p class="showroom__price" data-sr-price></p>
+                </div>
+                <div class="showroom__controls">
+                  <button class="tool" type="button" data-sr-bay aria-pressed="false"><i data-icon="package"></i><span data-sr-bay-text>Open</span></button>
+                  <button class="tool" type="button" data-sr-lights aria-pressed="false"><i data-icon="moon-stars"></i><span>Night</span></button>
+                  <button class="tool" type="button" data-sr-drive aria-pressed="false"><i data-icon="steering-wheel"></i><span>Drive</span></button>
+                </div>
+                <label class="calc__km">
+                  <span>Load <output data-sr-load-out></output></span>
+                  <input type="range" min="0" max="100" value="100" data-sr-load />
+                </label>
+                <p class="showroom__line" data-sr-line></p>
+                <dl class="farecard__rates" data-sr-rates></dl>
+                <button class="btn btn--block" type="button" data-sr-book>Book this vehicle</button>
+              </div>
             </section>
 
             <!-- ===== Fares ===== -->

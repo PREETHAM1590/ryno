@@ -127,6 +127,8 @@ const setRemove = twoTap($('[data-trip-remove]'), 'Remove from your trips', 'Tap
 });
 
 async function renderTrip(arg) {
+  // A different trip opens on the flat map, framed on where it is.
+  if (arg && arg !== current) mapFor('trip', { draggable: true }).then((m) => m.isTilted() && setTilt(false));
   if (arg) current = arg;
   const t = store.trip(current);
   if (!t) return go('#/trips', true);
@@ -253,13 +255,55 @@ async function updateTrip(t = store.trip(current)) {
     roamingFor = roamKey;
     roamNear(map, roamKey ? pickupOf(t) : null);
   }
-  const at = live ? driverAt(t, ph) : null;
-  const heading = live ? headingAt(t, ph) : null;
-  if (heading !== null) lastHeading = heading;
-  map.setDriver(at, { picture: pictures()?.[t.vehicle]?.top ?? null, heading: lastHeading, size: MARKER[t.vehicle] ?? 56 });
+  const at = placeDriver(map, t, s);
   if (at && live && idx >= 1) map.follow(at);
   map.setPulse(live && ph.id === 'finding' ? [pickupOf(t).lat, pickupOf(t).lon] : null);
+
+  // The 3D drive view is offered while there is a vehicle on the road to follow.
+  const tiltBtn = $('[data-trip-tilt]');
+  tiltBtn.hidden = !at;
+  if (!at && map.isTilted()) setTilt(false);
 }
+
+/** Puts the driver's vehicle where it is now, facing the way it drives. Returns where, or null. */
+function placeDriver(map, t, s = liveState(t)) {
+  const live = s.kind === 'active';
+  const at = live ? driverAt(t, s.ph) : null;
+  const heading = live ? headingAt(t, s.ph) : null;
+  if (heading !== null) lastHeading = heading;
+  const pics = pictures()?.[t.vehicle];
+  map.setDriver(at, { sprite: pics?.sprite ?? null, picture: pics?.top ?? null, heading: lastHeading, size: MARKER[t.vehicle] ?? 56 });
+  return at;
+}
+
+// Between the once-a-second updates, the vehicle glides: placed about 20 times a second while the trip is open.
+let glideLast = 0;
+function glide(now) {
+  requestAnimationFrame(glide);
+  if (now - glideLast < 50 || document.hidden || currentScreen() !== 'trip') return;
+  glideLast = now;
+  const t = current && store.trip(current);
+  const s = t && liveState(t);
+  if (s?.kind !== 'active' || s.ph.id === 'finding') return;
+  mapFor('trip', { draggable: true }).then((map) => current === t.ref && placeDriver(map, t));
+}
+requestAnimationFrame(glide);
+
+async function setTilt(on) {
+  const map = await mapFor('trip', { draggable: true });
+  const t = current && store.trip(current);
+  const s = t && liveState(t);
+  const at = s?.kind === 'active' ? driverAt(t, s.ph) : null;
+  map.setTilt(on && !!at, at);
+  const btn = $('[data-trip-tilt]');
+  btn.setAttribute('aria-pressed', String(map.isTilted()));
+  btn.textContent = map.isTilted() ? '2D' : '3D';
+  if (!map.isTilted()) {
+    shownPhase = null; // back to framing the stage
+    updateTrip();
+  }
+}
+$('[data-trip-tilt]').addEventListener('click', async () => setTilt(!(await mapFor('trip', { draggable: true })).isTilted()));
 
 function timelineHtml(t, s) {
   const rows = [[t.createdAt, 'Booked', `Reference ${t.ref}`]];
@@ -276,7 +320,8 @@ function timelineHtml(t, s) {
   return rows.map(([at, what, note]) => `<li><time>${timeText(at)}</time><span><strong>${escapeHtml(what)}</strong>${note ? `<small>${escapeHtml(note)}</small>` : ''}</span></li>`).join('');
 }
 
-$('[data-trip-fit]').addEventListener('click', () => {
+$('[data-trip-fit]').addEventListener('click', async () => {
+  if ((await mapFor('trip', { draggable: true })).isTilted()) return setTilt(false);
   shownPhase = null; // frames the stage the trip is in again
   updateTrip();
 });

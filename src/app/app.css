@@ -3567,6 +3567,284 @@ a.note:active {
   width: 100%;
 }
 
+/* ---------- 3D on the map ----------
+   Vehicles are sprites of the 3D models from 16 headings (see renders.js). A tilted map tips back in
+   perspective; the vehicles on it are turned back up by the same angle, so they stand on the road. */
+
+.sprite3d {
+  display: block;
+  transform-origin: 50% 72%;
+  transition: transform 0.6s var(--ease);
+}
+
+.sprite3d__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+  animation: idle 0.42s ease-in-out infinite alternate;
+}
+
+/* The engine running: the body rides a pixel up and down on its springs. */
+@keyframes idle {
+  to {
+    transform: translateY(-1px);
+  }
+}
+
+.mapwrap {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.mapwrap .map {
+  transition: transform 0.7s var(--ease);
+}
+
+.mapwrap::after,
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 42%;
+  z-index: 1;
+  background: linear-gradient(to bottom, var(--surface) 10%, transparent);
+  opacity: 0;
+  transition: opacity 0.7s var(--ease);
+  pointer-events: none;
+}
+
+.mapwrap.is-tilted .map {
+  transform: perspective(620px) rotateX(52deg) scale(1.9);
+  transform-origin: 50% 68%;
+}
+
+.mapwrap.is-tilted::after {
+  opacity: 1;
+}
+
+.mapwrap.is-tilted .sprite3d {
+  transform: rotateX(-52deg) scale(1.7);
+}
+
+.map__tools {
+  position: absolute;
+  right: 12px;
+  bottom: 28px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.map__tools .map__fit {
+  position: static;
+}
+
+.maptoggle {
+  min-width: 48px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.25);
+  font-weight: 600;
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+}
+
+.maptoggle[aria-pressed='true'] {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Home: the map always a little tipped back, so the fleet drives a city in 3D under the booking card. */
+.hero .map--hero {
+  transform: perspective(700px) rotateX(38deg) scale(1.45);
+  transform-origin: 50% 50%;
+}
+
+.hero::before {
+  opacity: 1;
+  height: 30%;
+  z-index: 1;
+}
+
+.hero .sprite3d {
+  transform: rotateX(-38deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sprite3d__img {
+    animation: none;
+  }
+}
+
+/* ---------- 3D showroom ---------- */
+
+.showroom__stage {
+  position: relative;
+  height: 46vh;
+  min-height: 280px;
+  max-height: 400px;
+  background: radial-gradient(ellipse 65% 55% at 50% 62%, var(--stage-hi), var(--stage));
+  transition: background 0.6s var(--ease);
+}
+
+/* Night: the stage goes dark so the vehicle's own lamps carry it. */
+.showroom__stage.is-night {
+  background: radial-gradient(ellipse 65% 55% at 50% 62%, #2a2f3a, #0d0f13);
+}
+
+.showroom__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.showroom__canvas:active {
+  cursor: grabbing;
+}
+
+.showroom__hint {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: rgb(0 0 0 / 0.45);
+  color: #fff;
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+
+.showroom__hint .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.showroom__plain {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+
+.showroom__pic {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+}
+
+.showroom__body {
+  display: grid;
+  gap: 16px;
+  padding: 20px 20px 28px;
+}
+
+.showroom__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.showroom__name {
+  font-size: 1.5rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.showroom__meta,
+.showroom__line {
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.showroom__price {
+  display: grid;
+  justify-items: end;
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.showroom__price small {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.showroom__controls {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.tool {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: center;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.tool .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.tool[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  color: var(--accent-ink);
+}
+
+.fleetcard {
+  position: relative;
+}
+
+.fleetcard__3d,
+.farecard__3d {
+  position: absolute;
+  z-index: 1;
+  padding: 3px 8px;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.fleetcard__3d {
+  top: 8px;
+  right: 8px;
+}
+
+.farecard__view {
+  position: relative;
+  display: block;
+}
+
+.farecard__3d {
+  right: 10px;
+  bottom: 10px;
+  letter-spacing: 0;
+}
+
 /* ---------- Printing a receipt: only the receipt ---------- */
 
 @media print {
