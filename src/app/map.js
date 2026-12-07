@@ -22,6 +22,19 @@ export async function createAppMap(el, accent, { draggable = false } = {}) {
   let pulse = null;
   let pulseKey = '';
   let driverPicture = null;
+  // Lines that change every second (the trip as it moves), above the route and below the pins.
+  const live = {};
+  // Their own pane, above the route (400) and below the pins (600), however often the route is redrawn.
+  map.createPane('live').style.zIndex = 450;
+  function liveLine(key, latlngs, style) {
+    if (!latlngs || latlngs.length < 2) {
+      live[key]?.remove();
+      delete live[key];
+      return;
+    }
+    if (live[key]) live[key].setLatLngs(latlngs);
+    else live[key] = L.polyline(latlngs, { ...style, pane: 'live', lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(map);
+  }
   let roamers = [];
   let roamFrame = 0;
   let roamLast = 0;
@@ -56,7 +69,7 @@ export async function createAppMap(el, accent, { draggable = false } = {}) {
 
   const api = {
     /** points: [{ lat, lon, kind: 'pickup' | 'stop' | 'drop', title }]; line: the trip; approach: the driver's way to the pickup. */
-    show({ points = [], line = null, approach = null, fit = true }) {
+    show({ points = [], line = null, approach = null, fit = true, extra = null }) {
       layer.clearLayers();
       if (approach?.length > 1) L.polyline(approach, { color: '#7a7e85', weight: 4, dashArray: '2 8', lineCap: 'round', interactive: false }).addTo(layer);
       if (line?.length > 1) {
@@ -65,9 +78,14 @@ export async function createAppMap(el, accent, { draggable = false } = {}) {
       }
       let stop = 0;
       for (const pt of points) pin(pt, pt.kind === 'stop' ? ++stop : 0).addTo(layer);
-      const all = [...(line ?? []), ...(approach ?? []), ...points.map((p) => [p.lat, p.lon])];
+      const all = [...(line ?? []), ...(approach ?? []), ...(extra ?? []), ...points.map((p) => [p.lat, p.lon])];
       bounds = all.length > 1 ? L.latLngBounds(all) : null;
       if (fit) api.fit(all.length === 1 ? all[0] : null);
+    },
+    /** Frames these [lat, lon] points, leaving room for the vehicle marker at the edges. */
+    fitTo(latlngs) {
+      if (latlngs?.length > 1) map.fitBounds(L.latLngBounds(latlngs), { padding: [56, 56], maxZoom: 16 });
+      else if (latlngs?.length === 1) map.setView(latlngs[0], 15);
     },
     fit(single = null) {
       if (bounds) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 });
@@ -120,12 +138,23 @@ export async function createAppMap(el, accent, { draggable = false } = {}) {
       });
       if (roamers.length && !roamFrame) roamFrame = requestAnimationFrame(roamStep);
     },
+    /**
+     * The route as the trip moves, redrawn every second without touching the pins:
+     * `toPickup`, the road still ahead of the driver to the pickup (a dark line that shortens as they come);
+     * `driven`, the part of the trip already behind the vehicle (greyed over the route). null clears either.
+     */
+    progress({ toPickup = null, driven = null } = {}) {
+      liveLine('toPickupCase', toPickup, { color: '#fff', weight: 8, opacity: 0.85 });
+      liveLine('toPickup', toPickup, { color: '#2b2d31', weight: 4.5 });
+      liveLine('driven', driven, { color: '#8a8d93', weight: 5.5, opacity: 0.95 });
+    },
     /** Centres the map on [lat, lon] without moving any pins. */
     view(at, zoom = 15) {
       map.setView(at, zoom, { animate: false });
     },
     follow(at) {
-      if (at && !map.getBounds().pad(-0.2).contains(at)) map.panTo(at, { animate: true });
+      // Only when the vehicle is about to leave the view, so the framed route stays in sight.
+      if (at && !map.getBounds().pad(-0.06).contains(at)) map.panTo(at, { animate: true });
     },
     resize: () => map.invalidateSize(),
   };

@@ -109,7 +109,7 @@ export async function mapFor(name, options) {
  * none until the 3D pictures are ready. A later call wins over one still fetching its roads.
  */
 // Each picture is framed on its own vehicle, so the sizes set the scale between them: a bike small, a truck big.
-const ROAM_SIZE = { bike: 44, trike: 54, mini: 64, truck: 80 };
+const ROAM_SIZE = { bike: 50, trike: 58, mini: 68, truck: 84 };
 const roamTurn = new WeakMap();
 export async function roamNear(map, place) {
   const turn = (roamTurn.get(map) ?? 0) + 1;

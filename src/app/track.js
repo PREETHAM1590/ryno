@@ -3,7 +3,7 @@
 // the notifications list.
 import { VEHICLES } from '../data.js';
 import { showPhone } from '../booking.js';
-import { PHASES, phaseAt, phaseStarts, along, lineKm, minutesLeft } from './dispatch.js';
+import { PHASES, phaseAt, phaseStarts, along, lineKm, minutesLeft, splitAt } from './dispatch.js';
 import { book, updateRoute, stopsHtml, billHtml } from './book.js';
 import { pictures, vehiclePicture } from './renders.js';
 import {
@@ -70,7 +70,7 @@ function headingAt(t, ph) {
 let lastHeading = 0;
 let roamingFor = null;
 // Marker size by vehicle, so a bike reads smaller than a truck on the map.
-const MARKER = { bike: 44, trike: 50, mini: 58, truck: 70 };
+const MARKER = { bike: 56, trike: 64, mini: 74, truck: 92 };
 
 // ---------- Notifications ----------
 
@@ -145,8 +145,11 @@ async function renderTrip(arg) {
   shownPhase = null;
   roamingFor = undefined;
   await updateTrip(t);
-  const map = await mapFor('trip', { draggable: true });
-  map.fit();
+  // Framed again once the map has its size on screen (it had none while the screen was hidden).
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    shownPhase = null;
+    updateTrip();
+  }));
 }
 
 /** The parts of the trip screen that change as it moves along. Runs every second while the screen is open. */
@@ -194,8 +197,9 @@ async function updateTrip(t = store.trip(current)) {
     picEl.innerHTML = vehiclePicture(t.vehicle, 'side', 'driver__pic');
   }
   $('[data-driver-name]').textContent = t.driver.name;
-  $('[data-driver-meta]').textContent = `★ ${t.driver.rating} · ${t.driver.trips.toLocaleString('en-IN')} trips · demo driver`;
-  $('[data-driver-plate]').textContent = `${VEHICLES[t.vehicle].name} · ${t.driver.plate}`;
+  // The plate alone: the picture beside it shows the vehicle, and the meta line names it.
+  $('[data-driver-plate]').textContent = t.driver.plate;
+  $('[data-driver-meta]').textContent = `${VEHICLES[t.vehicle].name} · ★ ${t.driver.rating} · demo driver`;
   $('[data-driver-call]').hidden = !live;
 
   $('[data-live-actions]').hidden = !(live || s.kind === 'scheduled');
@@ -221,17 +225,28 @@ async function updateTrip(t = store.trip(current)) {
   // The map: the route, the driver's way to the pickup while they come, and the driver.
   const map = await mapFor('trip', { draggable: true });
   if (current !== t.ref) return;
-  const phaseKey = `${t.ref}:${s.kind}:${idx <= 1 ? 'approach' : 'trip'}`;
+  const coming = live && idx <= 1;
+  const phaseKey = `${t.ref}:${s.kind}:${coming ? 'approach' : 'trip'}`;
   if (shownPhase !== phaseKey) {
     const n = t.points.length;
+    const pickup = pickupOf(t);
     map.show({
       points: t.points.map((pt, i) => ({ ...pt.place, kind: i === 0 ? 'pickup' : i === n - 1 ? 'drop' : 'stop', title: pt.place.label })),
       line: t.line,
-      approach: live && idx <= 1 ? t.approach : null,
-      fit: shownPhase === null,
+      fit: false,
     });
+    // Each stage frames what matters in it: the driver's way to the pickup, then the trip itself.
+    if (coming) map.fitTo([...(t.approach ?? []), [pickup.lat, pickup.lon]]);
+    else map.fitTo(t.line?.length ? t.line : t.points.map((pt) => [pt.place.lat, pt.place.lon]));
     shownPhase = phaseKey;
   }
+  // The route as it is now: the road left to the pickup while the driver comes (it follows the road once
+  // the route service has answered), and the part of the trip already driven, greyed.
+  map.progress({
+    toPickup: live && ph.id === 'enroute' ? splitAt(t.approach, ph.progress)[1] : null,
+    driven: live && ph.id === 'transit' && t.line?.length ? splitAt(t.line, ph.progress)[0]
+      : live && idx > 4 ? t.line : s.kind === 'completed' ? t.line : null,
+  });
   // While a driver is being found, the vehicles near the pickup drive around it on the map.
   const roamKey = live && ph.id === 'finding' ? t.ref : null;
   if (roamKey !== roamingFor) {
@@ -261,7 +276,10 @@ function timelineHtml(t, s) {
   return rows.map(([at, what, note]) => `<li><time>${timeText(at)}</time><span><strong>${escapeHtml(what)}</strong>${note ? `<small>${escapeHtml(note)}</small>` : ''}</span></li>`).join('');
 }
 
-$('[data-trip-fit]').addEventListener('click', async () => (await mapFor('trip', { draggable: true })).fit());
+$('[data-trip-fit]').addEventListener('click', () => {
+  shownPhase = null; // frames the stage the trip is in again
+  updateTrip();
+});
 $('[data-driver-call]').addEventListener('click', () => toast('This is a demo driver. Calls connect once the app is linked to Bhejo dispatch.'));
 $('[data-trip-share]').addEventListener('click', () => {
   const t = store.trip(current);

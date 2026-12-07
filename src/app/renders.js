@@ -3,7 +3,7 @@
 // Rendered during the splash on the first launch and kept on the phone, so later launches show them at once.
 import { BRAND } from '../brand.js';
 
-const KEY = 'bhejo-app-renders-v1';
+const KEY = 'bhejo-app-renders-v2';
 const IDS = ['bike', 'trike', 'mini', 'truck'];
 const BUILD = {
   bike: () => import('../scene/vehicles/bike.js').then((m) => m.buildBike()),
@@ -21,6 +21,9 @@ export const pictures = () => ready;
 /** { bike: { side, top }, … } — resolves to null when WebGL is not available. */
 export function loadPictures() {
   job ??= (async () => {
+    try {
+      localStorage.removeItem('bhejo-app-renders-v1'); // the earlier, loosely framed pictures
+    } catch {}
     try {
       const kept = JSON.parse(localStorage.getItem(KEY) ?? 'null');
       if (kept && IDS.every((id) => kept[id]?.side && kept[id]?.top)) return (ready = kept);
@@ -77,19 +80,56 @@ async function draw() {
     const fov = 18;
     const span = Math.max(s.x, s.z) * 1.14;
     const h = span / 2 / Math.tan((fov * Math.PI) / 360) + s.y;
-    renderer.setSize(160, 160, false);
+    renderer.setSize(320, 320, false);
     const top = new THREE.PerspectiveCamera(fov, 1, 0.5, h + 10);
     top.position.set(c.x, h, c.z);
     top.up.set(1, 0, 0);
     top.lookAt(c.x, 0, c.z);
     renderer.render(scene, top);
-    out[id] = { side: sideUrl, top: canvas.toDataURL(type, 0.9) };
+    out[id] = { side: sideUrl, top: cropSquare(canvas, 192, type) };
 
     scene.remove(v.group);
     await idle();
   }
   renderer.dispose();
   return out;
+}
+
+/**
+ * The picture cut to a square around what is drawn (the vehicle and its shadow), centred, so a marker of a given
+ * size shows the vehicle that size and not mostly empty space. The square keeps it turning about its middle.
+ */
+function cropSquare(src, px, type) {
+  const w = src.width;
+  const h = src.height;
+  const copy = document.createElement('canvas');
+  copy.width = w;
+  copy.height = h;
+  const ctx = copy.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(src, 0, 0);
+  const data = ctx.getImageData(0, 0, w, h).data;
+  let x0 = w;
+  let y0 = h;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (data[(y * w + x) * 4 + 3] > 24) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  if (x1 < 0) return copy.toDataURL(type, 0.9);
+  // Centred on the middle of the picture, as the vehicle is, so it still turns about its own centre.
+  const half = Math.max(w / 2 - x0, x1 - w / 2, h / 2 - y0, y1 - h / 2) + 2;
+  const out = document.createElement('canvas');
+  out.width = px;
+  out.height = px;
+  out.getContext('2d').drawImage(copy, w / 2 - half, h / 2 - half, half * 2, half * 2, 0, 0, px, px);
+  return out.toDataURL(type, 0.9);
 }
 
 /** An <img> of a vehicle, or its plain icon until the pictures are ready. */

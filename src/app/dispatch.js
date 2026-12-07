@@ -120,5 +120,23 @@ export function along(line, t) {
   return line.at(-1);
 }
 
+/**
+ * The line cut where the vehicle is, `t` of the way along: [driven, ahead]. Both include the cut point, so
+ * drawn together they meet with no gap.
+ */
+export function splitAt(line, t) {
+  if (!line?.length) return [[], []];
+  const at = along(line, t);
+  if (t <= 0) return [[line[0]], line.slice()];
+  if (t >= 1) return [line.slice(), [line.at(-1)]];
+  const goal = lineKm(line) * t;
+  let run = 0;
+  for (let i = 1; i < line.length; i++) {
+    run += segKm(line[i - 1], line[i]);
+    if (run >= goal) return [[...line.slice(0, i), at], [at, ...line.slice(i)]];
+  }
+  return [line.slice(), [line.at(-1)]];
+}
+
 /** Minutes left on a stretch that takes `minutes` in all, `progress` of the way through, never under 1. */
 export const minutesLeft = (minutes, progress) => Math.max(1, Math.round(minutes * (1 - progress)));

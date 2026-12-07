@@ -1,6 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PHASES, phaseAt, phaseStarts, seeded, demoDriver, demoStart, along, lineKm, minutesLeft } from './dispatch.js';
+import { PHASES, phaseAt, phaseStarts, seeded, demoDriver, demoStart, along, lineKm, minutesLeft, splitAt } from './dispatch.js';
+
+test('a route splits at the vehicle into the part driven and the part ahead, meeting at the vehicle', () => {
+  const line = [[0, 0], [0.01, 0], [0.02, 0], [0.03, 0]];
+  const [driven, ahead] = splitAt(line, 0.5);
+  assert.deepEqual(driven.at(-1), ahead[0]);
+  assert.ok(Math.abs(driven.at(-1)[0] - 0.015) < 1e-9);
+  assert.deepEqual(driven.slice(0, 2), [[0, 0], [0.01, 0]]);
+  assert.deepEqual(ahead.slice(1), [[0.02, 0], [0.03, 0]]);
+  assert.ok(Math.abs(lineKm(driven) + lineKm(ahead) - lineKm(line)) < 1e-9);
+  assert.deepEqual(splitAt(line, 0), [[[0, 0]], line]);
+  assert.deepEqual(splitAt(line, 1), [line, [[0.03, 0]]]);
+});
 
 test('a trip moves through the phases by the clock', () => {
   assert.equal(phaseAt(1000, 500).id, 'waiting');
