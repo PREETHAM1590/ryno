@@ -310,6 +310,22 @@ $('[data-home-locate]').addEventListener('click', () => {
 });
 $('[data-home-pickup]').addEventListener('click', () => bookThenSearch(0));
 $('[data-home-drop]').addEventListener('click', () => bookThenSearch(book.points.length - 1));
+$('[data-home-drop-dock]').addEventListener('click', () => bookThenSearch(book.points.length - 1));
+
+// Scrolled past the pickup card, Home's top bar slides away and the drop search docks in its place.
+{
+  const dock = $('[data-home-dock]');
+  const home = $('[data-screen="home"]');
+  const dockFind = $('[data-home-drop-dock]');
+  const io = new IntersectionObserver(([e]) => {
+    // Docked once the card's drop search has gone up under the top bar (not merely below the screen).
+    const docked = !e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0) + 60;
+    home.classList.toggle('is-docked', docked);
+    dock.setAttribute('aria-hidden', String(!docked));
+    dockFind.tabIndex = docked ? 0 : -1;
+  }, { root: $('[data-scroller]'), rootMargin: '-56px 0px 0px 0px' });
+  io.observe($('[data-home-drop]'));
+}
 $('[data-saved-chips]').addEventListener('click', (e) => {
   const b = e.target.closest('[data-go-address]');
   if (!b) return;

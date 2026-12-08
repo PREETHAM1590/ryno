@@ -45,7 +45,7 @@ export function loadPictures() {
     } catch {}
     try {
       const kept = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-      if (kept && IDS.every((id) => kept[id]?.side && kept[id]?.top && kept[id]?.sprite)) {
+      if (kept && IDS.every((id) => kept[id]?.side && kept[id]?.top && kept[id]?.sprite && kept[id]?.spriteEmpty)) {
         // An earlier build kept a turntable strip here too; the home cards turn live now, so drop it.
         if (IDS.some((id) => kept[id].turn)) {
           for (const id of IDS) delete kept[id].turn;
@@ -128,18 +128,26 @@ async function draw() {
     cam.position.set(0, Math.sin(pitch) * 30 + s.y * 0.3, Math.cos(pitch) * 30);
     cam.lookAt(0, s.y * 0.3, 0);
     renderer.setSize(SPRITE_PX, SPRITE_PX, false);
-    const sheet = document.createElement('canvas');
-    sheet.width = SPRITE_PX * SPRITE_FRAMES;
-    sheet.height = SPRITE_PX;
-    const sctx = sheet.getContext('2d');
-    for (let k = 0; k < SPRITE_FRAMES; k++) {
-      // Heading k × 22.5° clockwise from north (the top of the screen); the model's front is +x.
-      pivot.rotation.y = Math.PI / 2 - (k * 2 * Math.PI) / SPRITE_FRAMES;
-      renderer.render(scene, cam);
-      sctx.drawImage(canvas, k * SPRITE_PX, 0);
-    }
+    // Two sheets: loaded (the goods aboard, on the way to the drop) and empty (on the way to the pickup).
+    const sheetOf = () => {
+      const sheet = document.createElement('canvas');
+      sheet.width = SPRITE_PX * SPRITE_FRAMES;
+      sheet.height = SPRITE_PX;
+      const sctx = sheet.getContext('2d');
+      for (let k = 0; k < SPRITE_FRAMES; k++) {
+        // Heading k × 22.5° clockwise from north (the top of the screen); the model's front is +x.
+        pivot.rotation.y = Math.PI / 2 - (k * 2 * Math.PI) / SPRITE_FRAMES;
+        renderer.render(scene, cam);
+        sctx.drawImage(canvas, k * SPRITE_PX, 0);
+      }
+      return sheet.toDataURL(type, 0.88);
+    };
+    const loadedSheet = sheetOf();
+    for (const c of v.cargo ?? []) c.visible = false;
+    const emptySheet = sheetOf();
+    for (const c of v.cargo ?? []) c.visible = true;
 
-    out[id] = { side: sideUrl, top: topUrl, sprite: sheet.toDataURL(type, 0.88) };
+    out[id] = { side: sideUrl, top: topUrl, sprite: loadedSheet, spriteEmpty: emptySheet };
 
     pivot.remove(v.group);
     scene.remove(pivot);

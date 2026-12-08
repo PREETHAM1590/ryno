@@ -190,6 +190,10 @@
 
             <!-- ===== Home ===== -->
             <section class="screen home" data-screen="home" hidden aria-labelledby="home-title">
+              <!-- Scrolled past the pickup card, this takes the top bar's place: only the search for the drop. -->
+              <div class="homedock" data-home-dock aria-hidden="true">
+                <button class="homedock__find" type="button" data-home-drop-dock tabindex="-1"><i data-icon="magnifying-glass"></i><span>Where is the drop?</span></button>
+              </div>
               <div class="hero">
                 <div class="map map--hero" data-map="home" aria-label="Map: drag it to put the pin on the pickup"></div>
                 <span class="hero__pin" aria-hidden="true"><i data-icon="map-pin" data-weight="fill"></i></span>

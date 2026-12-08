@@ -4165,17 +4165,113 @@ a.note:active {
   pointer-events: none;
 }
 
+/* Tilted: the map is drawn larger than its window (wider, and reaching far above it), then laid back about the
+   vehicle's point, so the plane fills the window to the horizon at a gentle enlargement and stays sharp. The
+   window keeps the map's own height. Framing: frameTilted in map.js. */
+.mapwrap.is-tilted {
+  height: min(46vh, 420px);
+}
+
 .mapwrap.is-tilted .map {
-  transform: perspective(620px) rotateX(52deg) scale(1.9);
-  transform-origin: 50% 68%;
+  position: absolute;
+  left: -15%;
+  width: 130%;
+  top: -75%;
+  height: 200%;
+  min-height: 0;
+  max-height: none;
+  transform: perspective(700px) rotateX(52deg) scale(1.3);
+  transform-origin: 50% 70%;
 }
 
 .mapwrap.is-tilted::after {
   opacity: 1;
 }
 
+/* The vehicle stands up again: laid back with the map it would be squashed to cos 52° of its height, so it is
+   stretched back by the same amount (a counter-rotation would be flattened by the map's layers instead). */
 .mapwrap.is-tilted .sprite3d {
-  transform: rotateX(-52deg) scale(1.7);
+  transform: scale(1.2) scaleY(1.62);
+}
+
+/* Loading and unloading: three cartons hop from beside the vehicle into it, or out of it, one after another. */
+.cargohop {
+  position: absolute;
+  inset: 0;
+  display: none;
+  pointer-events: none;
+}
+
+.is-loading .cargohop,
+.is-unloading .cargohop {
+  display: block;
+}
+
+.cargohop i {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 11px;
+  height: 9px;
+  margin: -5px 0 0 -6px;
+  border-radius: 2px;
+  background: linear-gradient(#d9a868, #b9844a);
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.18), 0 2px 3px rgb(0 0 0 / 0.3);
+  opacity: 0;
+}
+
+.cargohop i::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 0;
+  width: 3px;
+  height: 100%;
+  background: rgb(255 255 255 / 0.45);
+}
+
+.is-loading .cargohop i {
+  animation: hop-in 1.5s cubic-bezier(0.4, 0, 0.3, 1) infinite;
+}
+
+.is-unloading .cargohop i {
+  animation: hop-in 1.5s cubic-bezier(0.4, 0, 0.3, 1) infinite reverse;
+}
+
+.cargohop i:nth-child(2) {
+  animation-delay: 0.5s !important;
+}
+
+.cargohop i:nth-child(3) {
+  animation-delay: 1s !important;
+}
+
+/* From the kerb beside the vehicle, up in an arc, and down into the load space. */
+@keyframes hop-in {
+  0% {
+    opacity: 0;
+    transform: translate(-30px, 18px) scale(0.9);
+  }
+  15% {
+    opacity: 1;
+  }
+  55% {
+    transform: translate(-12px, -12px) scale(1);
+  }
+  85% {
+    opacity: 1;
+    transform: translate(0, -2px) scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 2px) scale(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cargohop {
+    display: none !important;
+  }
 }
 
 .map__tools {
@@ -4895,6 +4991,61 @@ body[data-scrolled] .bar {
 
 .inbox li {
   display: grid;
+}
+
+/* Home, scrolled: the top bar slides up out of sight and the drop search docks in its place, a rounded field
+   at the top of the screen; scrolling back up to the card brings the bar back (app.js). */
+.homedock {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  height: calc(var(--bar-h) + var(--safe-t));
+  margin-bottom: calc(-1 * (var(--bar-h) + var(--safe-t)));
+  padding: calc(var(--safe-t) + 6px) 12px 6px;
+  background: var(--surface);
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.32s cubic-bezier(0.3, 1.1, 0.5, 1), opacity 0.2s;
+}
+
+.home.is-docked .homedock {
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+  box-shadow: 0 6px 16px -12px rgb(0 0 0 / 0.4);
+}
+
+.homedock__find {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--container);
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.homedock__find .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+
+.homedock__find:active {
+  background: var(--container-high);
+}
+
+body[data-view='home'] .bar {
+  transition: transform 0.32s cubic-bezier(0.3, 1.1, 0.5, 1), background-color 0.25s ease;
+}
+
+body[data-view='home']:has(.home.is-docked) .bar {
+  transform: translateY(-100%);
 }
 
 /* ---------- Printing a receipt: only the receipt ---------- */

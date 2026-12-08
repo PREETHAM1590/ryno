@@ -384,7 +384,12 @@ function placeDriver(map, t, s = liveState(t)) {
   const heading = live ? headingAt(t, s.ph) : null;
   if (heading !== null) lastHeading = heading;
   const pics = pictures()?.[t.vehicle];
-  map.setDriver(at, { sprite: pics?.sprite ?? null, picture: pics?.top ?? null, heading: lastHeading, size: MARKER[t.vehicle] ?? 56 });
+  // Empty on the way to the pickup, loaded once loading is half done, empty again once handed over.
+  const id = live ? s.ph.id : null;
+  const loaded = id === 'transit' || (id === 'loading' && s.ph.progress > 0.5) || (id === 'reached' && s.ph.progress < 0.5);
+  const sprite = (loaded ? pics?.sprite : pics?.spriteEmpty ?? pics?.sprite) ?? null;
+  const busy = id === 'loading' ? 'loading' : id === 'reached' ? 'unloading' : null;
+  map.setDriver(at, { sprite, picture: pics?.top ?? null, heading: lastHeading, size: MARKER[t.vehicle] ?? 56, busy });
   return at;
 }
 

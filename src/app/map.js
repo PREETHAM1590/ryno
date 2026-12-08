@@ -43,8 +43,10 @@ export async function createAppMap(el, accent, { draggable = false } = {}) {
   }
 
   /** A vehicle marker: its 3D sprite when there is one, the top view turned by CSS, else a plain icon. */
-  function vehicleIcon({ sprite = null, picture = null, size = 56 }, cls) {
-    if (sprite) return L.divIcon({ className: `${cls} vehicle3d`, html: spriteHtml(sprite, size), iconSize: [size, size] });
+  // Boxes that hop in (loading) or out (unloading) beside the driver's vehicle; shown by a class (app.css).
+  const HOP = '<span class="cargohop" aria-hidden="true"><i></i><i></i><i></i></span>';
+  function vehicleIcon({ sprite = null, picture = null, size = 56, hop = false }, cls) {
+    if (sprite) return L.divIcon({ className: `${cls} vehicle3d`, html: spriteHtml(sprite, size) + (hop ? HOP : ''), iconSize: [size, size] });
     if (picture) return L.divIcon({ className: cls, html: `<img src="${picture}" alt="" width="${size}" height="${size}" />`, iconSize: [size, size] });
     return L.divIcon({ className: 'drivermark', html: TRUCK, iconSize: [36, 36] });
   }
@@ -56,6 +58,16 @@ export async function createAppMap(el, accent, { draggable = false } = {}) {
       const img = el2.querySelector('img');
       if (img) img.style.transform = `rotate(${heading.toFixed(1)}deg)`;
     }
+  }
+
+  /**
+   * Tilted, the vehicle sits low in the window with the road ahead above it: the map element is 2 windows tall
+   * from 0.75 above the window's top (app.css), so the vehicle at 0.65 of the window is 0.2 of the element below
+   * its middle. Tilting turns the plane about that same point.
+   */
+  function frameTilted(at, zoom) {
+    map.setView(at, zoom, { animate: false });
+    map.panBy([0, -Math.round(el.clientHeight * 0.2)], { animate: false });
   }
 
   let roamers = [];
@@ -117,7 +129,8 @@ export async function createAppMap(el, accent, { draggable = false } = {}) {
      * Moves the driver's vehicle to [lat, lon] facing `heading` degrees, or removes it with null.
      * `sprite` is its 16-heading 3D sheet; `picture` the top view, used when there is no sheet.
      */
-    setDriver(at, { sprite = null, picture = null, heading = 0, size = 56 } = {}) {
+    /** busy: 'loading' or 'unloading' shows boxes hopping into or out of the vehicle. */
+    setDriver(at, { sprite = null, picture = null, heading = 0, size = 56, busy = null } = {}) {
       if (!at) {
         driver?.remove();
         driver = null;
@@ -128,10 +141,13 @@ export async function createAppMap(el, accent, { draggable = false } = {}) {
       if (!driver || driverKey !== key) {
         driver?.remove();
         driverKey = key;
-        driver = L.marker(at, { icon: vehicleIcon({ sprite, picture, size }, 'drivermark3d'), keyboard: false, interactive: false, zIndexOffset: 500 }).addTo(map);
+        driver = L.marker(at, { icon: vehicleIcon({ sprite, picture, size, hop: true }, 'drivermark3d'), keyboard: false, interactive: false, zIndexOffset: 500 }).addTo(map);
       } else driver.setLatLng(at);
       turn(driver, heading);
-      if (tilted) map.setView(at, map.getZoom(), { animate: false });
+      const dEl = driver.getElement();
+      dEl?.classList.toggle('is-loading', busy === 'loading');
+      dEl?.classList.toggle('is-unloading', busy === 'unloading');
+      if (tilted) frameTilted(at, map.getZoom());
     },
     /** A widening ring at a place while a driver is being found, or none with null. */
     setPulse(at) {
@@ -170,11 +186,15 @@ export async function createAppMap(el, accent, { draggable = false } = {}) {
     setTilt(on, at = null) {
       tilted = !!on;
       el.closest('.mapwrap')?.classList.toggle('is-tilted', tilted);
-      if (tilted) {
-        map.dragging.disable();
-        if (at) map.setView(at, 17, { animate: false });
-      } else if (canDrag) map.dragging.enable();
-      requestAnimationFrame(() => map.invalidateSize());
+      if (tilted) map.dragging.disable();
+      else if (canDrag) map.dragging.enable();
+      // Tilted, the map is drawn larger than its window (app.css), so it has more tiles to fetch and the
+      // vehicle is framed again on its new size.
+      requestAnimationFrame(() => {
+        map.invalidateSize({ pan: false });
+        if (tilted && at) frameTilted(at, 17);
+        else if (!tilted && at) map.setView(at, map.getZoom(), { animate: false });
+      });
     },
     isTilted: () => tilted,
     /** Centres the map on [lat, lon] without moving any pins. */
