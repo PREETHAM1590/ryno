@@ -70,6 +70,12 @@
     .nav__road::after {
       animation: drive-x linear both;
       animation-timeline: scroll(root);
+      transition: rotate 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    /* Scrolling back up, the van turns round and drives back, rather than reversing (main.js sets this). */
+    [data-scroll-dir='up'] .nav__road::after {
+      rotate: y 180deg;
     }
 
     /* ---- Headlines: word by word, each a beat after the one before ---- */

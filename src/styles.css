@@ -42,6 +42,19 @@ html {
   scroll-padding-top: var(--nav-h);
 }
 
+/* Nothing may push the page sideways on a phone: the pieces that slide in from the side start past the edge,
+   and the 3D views bleed into the margin. Clip, not hidden, so the sticky parts keep sticking. */
+html {
+  overflow-x: hidden;
+}
+
+@supports (overflow: clip) {
+  html,
+  body {
+    overflow-x: clip;
+  }
+}
+
 body {
   margin: 0;
   background: var(--concrete);
@@ -1016,7 +1029,7 @@ h3 {
 
 .fares__grid {
   display: grid;
-  grid-template-columns: 5fr 6fr;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   gap: clamp(40px, 7vw, 112px);
   align-items: start;
 }
@@ -1499,10 +1512,12 @@ h3 {
 
 .rig__view {
   display: block;
-  width: calc(100% + 48px);
+  /* Bleeds into the page margin on both sides, never further than the margin is wide. */
+  --bleed: min(24px, var(--gutter));
+  width: calc(100% + 2 * var(--bleed));
   max-width: none;
   aspect-ratio: 16 / 10;
-  margin: -64px -24px -20px;
+  margin: -64px calc(-1 * var(--bleed)) -20px;
   touch-action: pan-y;
   cursor: grab;
 }
@@ -2057,11 +2072,67 @@ html:has(.book[open]) {
   font-size: 0.9375rem;
 }
 
+/* The app's splash, as on the phone: a Bhejo truck driving a short road, which fills in behind it. */
 .pocket__route {
-  width: 120px;
+  position: relative;
+  width: 140px;
   height: 2px;
-  margin-top: 8px;
-  background: repeating-linear-gradient(to right, var(--accent) 0 10px, transparent 10px 18px);
+  margin-top: 32px;
+  border-radius: 1px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.pocket__route::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent);
+  transform-origin: left;
+}
+
+.pocket__route::before {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 0;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  background: var(--accent);
+  -webkit-mask: var(--truck) center / contain no-repeat;
+  mask: var(--truck) center / contain no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pocket__route::before {
+    animation: pocket-drive 1.8s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  }
+
+  .pocket__route::after {
+    animation: pocket-road 1.8s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  }
+}
+
+@keyframes pocket-drive {
+  from {
+    left: 0;
+    opacity: 0;
+  }
+  12%,
+  88% {
+    opacity: 1;
+  }
+  to {
+    left: calc(100% - 26px);
+    opacity: 0;
+  }
+}
+
+@keyframes pocket-road {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 .pocket__cta {
@@ -2125,35 +2196,6 @@ html:has(.book[open]) {
 @media (max-width: 860px) {
   .pocket__grid {
     grid-template-columns: 1fr;
-  }
-}
-
-/* Open the app: the sheet fed down over the page before the app shreds it (main.js, app.css). */
-.shredder {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: grid;
-  place-items: center;
-  background: var(--accent);
-  color: #fff;
-  animation: shredder-feed 0.42s cubic-bezier(0.32, 0.72, 0, 1) both;
-}
-
-.shredder__mark {
-  font-size: clamp(3rem, 10vw, 7rem);
-  font-weight: 700;
-  font-stretch: 118%;
-  letter-spacing: -0.04em;
-}
-
-.shredder__mark span {
-  color: #111214;
-}
-
-@keyframes shredder-feed {
-  from {
-    transform: translateY(-100%);
   }
 }
 
@@ -2315,7 +2357,7 @@ html:has(.book[open]) {
 
   .services__grid,
   .fares__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .services__head {

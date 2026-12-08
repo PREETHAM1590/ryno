@@ -384,7 +384,12 @@ function placeDriver(map, t, s = liveState(t)) {
   const heading = live ? headingAt(t, s.ph) : null;
   if (heading !== null) lastHeading = heading;
   const pics = pictures()?.[t.vehicle];
-  map.setDriver(at, { sprite: pics?.sprite ?? null, picture: pics?.top ?? null, heading: lastHeading, size: MARKER[t.vehicle] ?? 56 });
+  // Empty on the way to the pickup, loaded once loading is half done, empty again once handed over.
+  const id = live ? s.ph.id : null;
+  const loaded = id === 'transit' || (id === 'loading' && s.ph.progress > 0.5) || (id === 'reached' && s.ph.progress < 0.5);
+  const sprite = (loaded ? pics?.sprite : pics?.spriteEmpty ?? pics?.sprite) ?? null;
+  const busy = id === 'loading' ? 'loading' : id === 'reached' ? 'unloading' : null;
+  map.setDriver(at, { sprite, picture: pics?.top ?? null, heading: lastHeading, size: MARKER[t.vehicle] ?? 56, busy });
   return at;
 }
 
@@ -613,17 +618,24 @@ export function statusText(t) {
   return { text: 'Cancelled', live: false };
 }
 
+/** A trip in the list: the vehicle and when, its state, the route as dots on a line, and the fare. */
 export function tripCard(t) {
   const v = VEHICLES[t.vehicle];
   const st = statusText(t);
   const stops = t.points.length - 2;
-  return `<a class="tripcard ${t.status === 'cancelled' ? 'is-cancelled' : ''}" href="#/trip/${encodeURIComponent(t.ref)}">
-    ${vehiclePicture(t.vehicle, 'side', 'tripcard__pic')}
-    <span class="tripcard__top"><span class="state ${st.live ? 'state--live' : ''}">${escapeHtml(st.text)}</span><strong>${rupees(t.fare.total + tipOf(t))}</strong></span>
-    <span class="tripcard__route"><span class="route__dot route__dot--pickup" aria-hidden="true"></span>${escapeHtml(shortPlace(pickupOf(t)))}</span>
-    ${stops ? `<span class="tripcard__stops">${stops} stop${stops > 1 ? 's' : ''}</span>` : ''}
-    <span class="tripcard__route"><span class="route__dot route__dot--drop" aria-hidden="true"></span>${escapeHtml(shortPlace(dropOf(t)))}</span>
-    <span class="tripcard__meta">${escapeHtml(v.name)} · ${escapeHtml(t.whenText)} · ${escapeHtml(t.ref)}</span>
+  const tone = st.live ? 'live' : t.status === 'cancelled' ? 'off' : 'done';
+  const when = t.createdAt ?? t.startAt;
+  return `<a class="tcard tcard--${tone}" href="#/trip/${encodeURIComponent(t.ref)}">
+    <span class="tcard__head">
+      <span class="tcard__art">${vehiclePicture(t.vehicle, 'side', 'tcard__pic')}</span>
+      <span class="tcard__who"><strong>${escapeHtml(v.name)}</strong><small>${when ? `${escapeHtml(dateText(when))} · ` : ''}${escapeHtml(t.ref)}</small></span>
+    </span>
+    <span class="tcard__path">
+      <span class="tcard__stop"><span class="route__dot route__dot--pickup" aria-hidden="true"></span><span>${escapeHtml(shortPlace(pickupOf(t)))}</span></span>
+      ${stops ? `<span class="tcard__more">${stops} stop${stops > 1 ? 's' : ''} on the way</span>` : ''}
+      <span class="tcard__stop"><span class="route__dot route__dot--drop" aria-hidden="true"></span><span>${escapeHtml(shortPlace(dropOf(t)))}</span></span>
+    </span>
+    <span class="tcard__foot"><span class="tcard__state">${escapeHtml(st.text)}</span>${t.km ? `<span class="tcard__km">${km1(t.km)} km</span>` : ''}<strong>${rupees(totalOf(t))}</strong></span>
   </a>`;
 }
 
@@ -635,7 +647,17 @@ function renderTrips() {
   $('[data-trips-empty]').hidden = trips.length > 0;
   $('[data-empty-title]').textContent = all.length ? { ongoing: 'Nothing on the move', completed: 'No finished trips yet', cancelled: 'No cancelled trips' }[filter] ?? 'No trips' : 'No trips yet';
   $('[data-empty-text]').textContent = all.length ? 'Trips show here as they move along.' : 'Trips you book are kept here, with the route, the driver and the receipt.';
-  $('[data-trips]').innerHTML = trips.map((t) => `<li>${tripCard(t)}</li>`).join('');
+  // The summary across every trip: how many, how many delivered, and what the delivered ones cost.
+  const done = all.filter((t) => t.status === 'completed');
+  $('[data-trip-sum]').hidden = !all.length;
+  $('[data-sum-trips]').textContent = String(all.length);
+  $('[data-sum-done]').textContent = String(done.length);
+  $('[data-sum-spent]').textContent = rupees(done.reduce((sum, t) => sum + totalOf(t), 0));
+  // Moving trips first, under their own heading, then the rest.
+  const live = trips.filter((t) => t.status === 'active' || t.status === 'scheduled');
+  const rest = trips.filter((t) => !live.includes(t));
+  const group = (label, list) => (list.length ? `<li class="trips__label">${label}</li>${list.map((t) => `<li>${tripCard(t)}</li>`).join('')}` : '');
+  $('[data-trips]').innerHTML = live.length && rest.length ? group('Ongoing', live) + group('Earlier', rest) : trips.map((t) => `<li>${tripCard(t)}</li>`).join('');
 }
 $('[data-trip-filter]').addEventListener('change', renderTrips);
 SCREENS.trips = { chrome: 'tabs', tab: 'trips', title: 'Trips', render: renderTrips };

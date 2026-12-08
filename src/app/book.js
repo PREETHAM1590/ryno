@@ -269,15 +269,120 @@ OVERLAYS.search = {
     $('[data-search-saved]').innerHTML = saved.length
       ? `<p class="search__note">Saved</p><ul>${saved.map((a) => placeRow({ ...a.place, name: a.label === 'Other' ? a.title || shortPlace(a.place) : a.label, detail: a.place.label }, '', a.id)).join('')}</ul>`
       : '';
+    layOutPair(found);
+    $('[data-search]').classList.remove('is-typing');
+    $('[data-search-note]').textContent = '';
+    // Looking for the drop with no pickup yet: the pickup is where the phone is, found quietly in the background.
+    const pi = pairIndex(found);
+    if (pi !== null && pi !== 0 && !book.points[0]) fillPickupHere();
+    drawSearchMap();
+    $('[data-mappick]').hidden = true;
     $('[data-search]').hidden = false;
     showRecent();
     setTimeout(() => input.focus(), 50);
   },
   close() {
     searchAbort?.abort();
+    $('[data-mappick]').hidden = true;
     $('[data-search]').hidden = true;
   },
 };
+
+/**
+ * Searching for the pickup or the drop shows both, stacked with the route dots: the one being searched holds the
+ * input, the other shows its place (or asks for it) and switches the search to it when tapped.
+ */
+function pairIndex(found) {
+  if (!found || found.t !== TARGETS.p) return null;
+  const i = Number(found.rest);
+  const last = book.points.length - 1;
+  return i === 0 || i === last ? i : null;
+}
+function layOutPair(found) {
+  const input = $('[data-search-input]');
+  const locate = $('[data-locate]');
+  const i = pairIndex(found);
+  const pair = i !== null;
+  $('[data-search-pair]').hidden = !pair;
+  $('[data-search-single]').hidden = pair;
+  if (!pair) {
+    if (input.parentElement !== $('[data-search-single]')) $('[data-search-single]').append(input);
+    $('[data-search-single]').append(locate);
+    return;
+  }
+  const last = book.points.length - 1;
+  const active = i === 0 ? 'pickup' : 'drop';
+  const other = i === 0 ? last : 0;
+  const otherKind = active === 'pickup' ? 'drop' : 'pickup';
+  const otherPt = book.points[other];
+  const here = book.points[i];
+  input.placeholder = here ? shortPlace(here.place) : active === 'pickup' ? 'Where from?' : 'Where to?';
+  const slot = $(`[data-pair-slot="${active}"]`);
+  // Moving the field would take the focus (and the keyboard) away mid-word: only when it is not there already.
+  if (input.parentElement !== slot) slot.replaceChildren(input);
+  const empty = otherKind === 'pickup' ? (locatingPickup ? 'Finding where you are…' : 'Add the pickup') : 'Add the drop';
+  $(`[data-pair-slot="${otherKind}"]`).innerHTML = `<button class="pair__other${otherPt ? '' : ' is-empty'}" type="button" data-pair-go="${other}">${
+    otherPt ? escapeHtml(shortPlace(otherPt.place)) : empty}</button>`;
+  // Where the phone is goes with the pickup, whichever of the two is being searched.
+  $('[data-pair-slot="pickup"]').append(locate);
+}
+
+/** The map above the fields: the pickup and drop set so far, joined by the road once both are. */
+async function drawSearchMap() {
+  const map = await mapFor('search');
+  map.resize();
+  const found = targetOf(searchArg);
+  const n = book.points.length;
+  const pts = pairIndex(found) !== null
+    ? book.points.map((pt, i) => pt && { ...pt.place, kind: pointKind(i, n), title: pt.place.label }).filter(Boolean)
+    : [];
+  if (pts.length) map.show({ points: pts, line: allSet() ? book.line : null });
+  else map.view([CITY_AT.lat, CITY_AT.lon], 12);
+}
+
+/** Where the phone is, as a place. Rejects with the browser's error when it will not say. */
+function placeHere() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error('no geolocation'));
+    navigator.geolocation.getCurrentPosition(
+      async ({ coords }) => {
+        const lat = Number(coords.latitude.toFixed(6));
+        const lon = Number(coords.longitude.toFixed(6));
+        let place = null;
+        try {
+          place = await reversePlace(lat, lon);
+        } catch {}
+        resolve(place ? { ...place, lat, lon } : { lat, lon, name: 'Current location', label: `Current location (${lat.toFixed(4)}, ${lon.toFixed(4)})` });
+      },
+      reject,
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
+    );
+  });
+}
+
+let locatingPickup = false;
+const setPickup = (place) => {
+  book.points[0] = { place, house: '', landmark: '', contact: book.points[0]?.contact ?? me() };
+  updateRoute();
+};
+function refreshSearch() {
+  if ($('[data-search]').hidden) return;
+  layOutPair(targetOf(searchArg));
+  drawSearchMap();
+}
+async function fillPickupHere() {
+  locatingPickup = true;
+  try {
+    const place = await placeHere();
+    if (!book.points[0]) setPickup(place);
+  } catch {}
+  locatingPickup = false;
+  refreshSearch();
+}
+$('[data-search-pair]').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pair-go]');
+  if (b) go(`#/search/p${b.dataset.pairGo}`, true);
+});
 
 $('[data-search-input]').addEventListener('input', (e) => {
   const q = e.target.value.trim();
@@ -313,28 +418,110 @@ function pickPlace(place, address = null) {
   found.t.pick(place, found.rest, address);
 }
 
-$('[data-locate]').addEventListener('click', () => {
+// The crosshair in the field: where the phone is. Beside the pickup it sets the pickup, even while the drop is
+// being searched; on its own (a saved address, a move) it takes the place being searched for.
+$('[data-locate]').addEventListener('click', async () => {
   const note = $('[data-search-note]');
+  const btn = $('[data-locate]');
   if (!navigator.geolocation) return (note.textContent = 'This phone does not share its location with the browser.');
   note.textContent = 'Finding where you are…';
-  navigator.geolocation.getCurrentPosition(
-    async ({ coords }) => {
-      const lat = Number(coords.latitude.toFixed(6));
-      const lon = Number(coords.longitude.toFixed(6));
-      let place = null;
-      try {
-        place = await reversePlace(lat, lon);
-      } catch {}
-      pickPlace(place ? { ...place, lat, lon } : { lat, lon, name: 'Current location', label: `Current location (${lat.toFixed(4)}, ${lon.toFixed(4)})` });
-    },
-    (err) => {
-      note.textContent = err.code === err.PERMISSION_DENIED
-        ? 'Location is turned off for Bhejo. Allow it in the browser settings, or search instead.'
-        : 'Could not find your location. Search for the place instead.';
-    },
-    { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
-  );
+  btn.classList.add('is-busy');
+  let place;
+  try {
+    place = await placeHere();
+  } catch (err) {
+    btn.classList.remove('is-busy');
+    note.textContent = err?.code === 1
+      ? 'Location is turned off for Bhejo. Allow it in the browser settings, or search instead.'
+      : 'Could not find your location. Search for the place instead.';
+    return;
+  }
+  btn.classList.remove('is-busy');
+  note.textContent = '';
+  const pi = pairIndex(targetOf(searchArg));
+  if (pi !== null && pi !== 0) {
+    setPickup(place);
+    return refreshSearch();
+  }
+  pickPlace(place);
 });
+$('[data-search-input]').addEventListener('input', (e) => $('[data-search]').classList.toggle('is-typing', !!e.target.value.trim()));
+// ---------- Choose on the map ----------
+// A full map with a pin in the middle: drag the map under it, the address it points at is looked up when it
+// settles, and Confirm picks it like a search result.
+let pickMap = null;
+let pickPending = null;
+let pickTimer = 0;
+let pickTurn = 0;
+const CITY_AT = { lat: 12.9716, lon: 77.5946 };
+
+function kindOfSearch() {
+  const found = targetOf(searchArg);
+  if (found?.t === TARGETS.p) {
+    const kind = pointKind(Number(found.rest), book.points.length);
+    return kind === 'pickup' ? 'Pickup' : kind === 'drop' ? 'Drop' : 'Stop';
+  }
+  return 'Place';
+}
+
+async function lookUpPin() {
+  const turn = ++pickTurn;
+  const c = pickMap.center();
+  const lat = Number(c.lat.toFixed(6));
+  const lon = Number(c.lon.toFixed(6));
+  const text = $('[data-mappick-place]');
+  const ok = $('[data-mappick-confirm]');
+  text.textContent = 'Finding the address…';
+  ok.disabled = true;
+  let place = null;
+  try {
+    place = await reversePlace(lat, lon);
+  } catch {}
+  if (turn !== pickTurn) return;
+  // With no street or building there the lookup names the spot "Current location": a pin is named by its area.
+  if (place?.name === 'Current location') {
+    const name = place.detail ? `Near ${place.detail.split(',')[0]}` : 'Pin on the map';
+    place = { ...place, name, label: place.detail ? `${name}, ${place.detail}` : name };
+  }
+  pickPending = place ? { ...place, lat, lon } : { lat, lon, name: 'Pin on the map', label: `Pin on the map (${lat.toFixed(4)}, ${lon.toFixed(4)})` };
+  text.textContent = pickPending.label;
+  ok.disabled = false;
+}
+
+$('[data-pick-map]').addEventListener('click', async () => {
+  const found = targetOf(searchArg);
+  if (!found) return;
+  const kind = kindOfSearch();
+  $('[data-mappick-kind]').textContent = kind;
+  $('[data-mappick-confirm]').textContent = kind === 'Place' ? 'Confirm this place' : `Confirm the ${kind.toLowerCase()}`;
+  $('[data-mappick-tip]').textContent = kind === 'Place' ? 'The place is here' : `Your ${kind.toLowerCase()} will be here`;
+  $('[data-mappick-pin]').classList.toggle('needlepin--pickup', kind === 'Pickup');
+  const box = $('[data-mappick]');
+  box.hidden = false;
+  pickMap = await mapFor('pick', { draggable: true });
+  pickMap.resize();
+  // Start where this point already is, else at the pickup, else the city.
+  const i = found.t === TARGETS.p ? Number(found.rest) : -1;
+  const at = book.points[i]?.place ?? book.points[0]?.place ?? CITY_AT;
+  pickMap.view([at.lat, at.lon], 16);
+  if (!box.dataset.wired) {
+    box.dataset.wired = '1';
+    pickMap.on('movestart', () => box.classList.add('is-moving'));
+    pickMap.on('moveend', () => {
+      box.classList.remove('is-moving');
+      clearTimeout(pickTimer);
+      pickTimer = setTimeout(lookUpPin, 400);
+    });
+  }
+  lookUpPin();
+});
+$('[data-mappick-back]').addEventListener('click', () => ($('[data-mappick]').hidden = true));
+$('[data-mappick-confirm]').addEventListener('click', () => {
+  if (!pickPending) return;
+  $('[data-mappick]').hidden = true;
+  pickPlace(pickPending);
+});
+
 $('[data-search-close]').addEventListener('click', () => back(`#/${targetOf(searchArg)?.t.screen ?? 'book'}`));
 
 // Booking points: p0 is the pickup, the last is the drop.
@@ -352,13 +539,21 @@ addSearchTarget('p', {
     const old = book.points[i];
     if (address) {
       book.points[i] = { place, house: address.house ?? '', landmark: address.landmark ?? '', contact: { name: address.contactName ?? '', phone: address.contactPhone ?? '' } };
-      back('#/book');
     } else {
-      book.points[i] = { place, house: '', landmark: '', contact: old?.contact ?? (i === 0 ? me() : { name: '', phone: '' }) };
-      // Straight on to the details of the place, in place of the search, so Back returns to the booking.
-      go(`#/details/${i}`, true);
+      book.points[i] = { place, house: old?.house ?? '', landmark: old?.landmark ?? '', contact: old?.contact ?? (i === 0 ? me() : { name: '', phone: '' }) };
     }
     updateRoute();
+    const last = book.points.length - 1;
+    if (i === 0 || i === last) {
+      // Pickup and drop are set in one go: on to the other while it is empty, then back to the booking, where
+      // the floor and contact for each can be added.
+      const other = i === 0 ? last : 0;
+      if (!book.points[other]) return go(`#/search/p${other}`, true);
+      return back('#/book');
+    }
+    // A stop: straight on to its details, in place of the search, so Back returns to the booking.
+    if (address) back('#/book');
+    else go(`#/details/${i}`, true);
   },
 });
 

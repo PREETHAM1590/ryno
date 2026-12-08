@@ -2,6 +2,7 @@ import '@fontsource-variable/archivo/wdth.css';
 import './styles.css';
 import './scroll.css';
 import './flair.css';
+import './carton.css';
 import { VEHICLES, PAINTS, INCLUDED_KM, fare, loadAt, fillFor, vehicleForLoad, posForVehicle } from './data.js';
 import { BRAND } from './brand.js';
 import {
@@ -1085,30 +1086,45 @@ for (const a of $$('[data-pocket-go]')) {
 // Coming back with the browser's Back button: the phone is an ordinary phone again.
 window.addEventListener('pageshow', () => pocket?.classList.remove('is-leaving'));
 
-// Open the app, and tapping the phone, shred the website: an orange sheet is fed down over the page here, and the app, on arrival,
-// cuts it into strips that fall away (the shred in app/index.html and app.css). The flag tells the app to.
-let shredding = false;
-for (const a of $$('[data-shred]')) {
+// Open the app, and tapping the phone, pack the website into a carton: its flaps fold shut over the page and it is taped
+// here, and the app, on arrival, opens it (carton.css, app/index.html). The flag tells the app to.
+let packing = false;
+for (const a of $$('[data-carton]')) {
   a.addEventListener('click', (e) => {
-    if (reducedMotion || shredding || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    if (reducedMotion || packing || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
-    shredding = true;
+    packing = true;
     try {
-      sessionStorage.setItem('bhejo-shred', '1');
+      sessionStorage.setItem('bhejo-carton', '1');
     } catch {}
-    const sheet = document.createElement('div');
-    sheet.className = 'shredder';
-    sheet.setAttribute('aria-hidden', 'true');
-    sheet.innerHTML = '<span class="shredder__mark">bhejo<span>.</span></span>';
-    document.body.append(sheet);
-    sheet.addEventListener('animationend', () => location.assign(a.href), { once: true });
+    const box = document.createElement('div');
+    box.className = 'carton carton--close';
+    box.setAttribute('aria-hidden', 'true');
+    const face = '<div class="carton__face"><span class="carton__stamp"><span class="carton__mark">bhejo<span>.</span></span><span class="carton__line">Goods delivery in Bengaluru</span></span></div><span class="carton__tape"></span>';
+    box.innerHTML = `<div class="carton__flap carton__flap--l">${face}</div><div class="carton__flap carton__flap--r">${face}</div>`;
+    document.body.append(box);
+    // Off once the tape is down (the last animation to finish).
+    box.querySelector('.carton__flap--r .carton__tape').addEventListener('animationend', () => location.assign(a.href), { once: true });
   });
 }
-// The sheet already covers the page, so no cross-fade on the way out: the shred is the transition.
+// The carton already covers the page, so no cross-fade on the way out: the carton is the transition.
 window.addEventListener('pageswap', (e) => {
-  if (shredding) e.viewTransition?.skipTransition();
+  if (packing) e.viewTransition?.skipTransition();
 });
 window.addEventListener('pageshow', () => {
-  shredding = false;
-  document.querySelector('.shredder')?.remove();
+  packing = false;
+  document.querySelector('.carton')?.remove();
 });
+
+// Which way the page is scrolling, for the van on the road under the nav (scroll.css): it turns round to face
+// the way it drives. A few pixels either way are ignored, so a small wobble does not spin it.
+{
+  let lastY = scrollY;
+  addEventListener('scroll', () => {
+    const y = scrollY;
+    if (Math.abs(y - lastY) < 6) return;
+    const dir = y > lastY ? 'down' : 'up';
+    if (document.documentElement.dataset.scrollDir !== dir) document.documentElement.dataset.scrollDir = dir;
+    lastY = y;
+  }, { passive: true });
+}

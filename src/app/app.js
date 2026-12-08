@@ -3,6 +3,8 @@
 // Installable as a web app (see /app/manifest.webmanifest and /app/sw.js); screens are picked by the address hash,
 // so the phone's back button and gesture move between them like a native app.
 import '@fontsource-variable/archivo/wdth.css';
+import pinSvgRaw from '@phosphor-icons/core/assets/regular/map-pin.svg?raw';
+const PIN_SVG = pinSvgRaw.replace('<svg ', '<svg class="icon" aria-hidden="true" focusable="false" ');
 import { VEHICLES, ORDER, INCLUDED_KM, fare } from '../data.js';
 import { normalizePhone, showPhone } from '../booking.js';
 import { mountFigures } from '../figures.js';
@@ -16,8 +18,10 @@ import { reversePlace } from '../trip.js';
 import { book, renderDays, updateRoute, startWithDrop, addSearchTarget } from './book.js';
 import { tick, renderLive, renderDots, bookingText, notifyOn } from './track.js';
 import { loadPictures, vehiclePicture } from './renders.js';
+import { mountTurntables } from './turntable.js';
 import { createShowroom } from './viewer.js';
 import { smoothScroll } from '../smooth.js';
+import './glide.js';
 
 function renderMe() {
   const p = store.profile();
@@ -192,13 +196,13 @@ function renderHome() {
   $('[data-tiles]').innerHTML = ORDER.map((id) => {
     const v = VEHICLES[id];
     return `<button class="fleetcard" type="button" data-go-vehicle="${id}" aria-label="${escapeHtml(v.name)}, view in 3D">
-      <span class="fleetcard__3d" aria-hidden="true">3D</span>
-      ${vehiclePicture(id, 'side', 'fleetcard__pic')}
+      <span class="fleetcard__pic turnbox">${vehiclePicture(id, 'side', 'turnbox__still')}<canvas class="turnbox__live" data-turn="${id}" aria-hidden="true"></canvas></span>
       <span class="fleetcard__name">${escapeHtml(v.name)}</span>
       <span class="fleetcard__meta">Up to ${escapeHtml(v.payload)}</span>
       <span class="fleetcard__fare">from ${rupees(v.base)}</span>
     </button>`;
   }).join('');
+  mountTurntables($('[data-tiles]'), { reducedMotion, after: loadPictures() });
   $('[data-service-art]').innerHTML = vehiclePicture('truck', 'side', 'service__pic');
 
   renderLive();
@@ -220,7 +224,8 @@ function renderHome() {
 // The map behind the home screen, centred on the pickup once there is one, on the city until then.
 const CITY = { lat: 12.9716, lon: 77.5946 };
 async function homeMap() {
-  const map = await mapFor('home');
+  const map = await mapFor('home', { draggable: true });
+  wireHomeMap(map);
   const at = book.points[0]?.place ?? CITY;
   map.view([at.lat, at.lon], 15);
   const n = await roamNear(map, at);
@@ -228,6 +233,62 @@ async function homeMap() {
   note.hidden = !n;
   note.textContent = `${n} vehicles nearby · demo`;
 }
+// The home map moves like a phone map: drag and pinch it, or the + and - buttons. While it moves the pin lifts
+// and the pickup card slides down out of the way; let go and they come back, and a drag puts the pickup where
+// the pin points.
+let homeWired = false;
+let lookupTimer = 0;
+let lookupTurn = 0;
+function wireHomeMap(map) {
+  if (homeWired) return;
+  homeWired = true;
+  const home = $('[data-screen="home"]');
+  const el = $('[data-map="home"]');
+  let settle = 0;
+  const moving = () => {
+    clearTimeout(settle);
+    home.classList.add('is-panning');
+  };
+  const still = (after = 260) => {
+    clearTimeout(settle);
+    settle = setTimeout(() => home.classList.remove('is-panning'), after);
+  };
+  el.addEventListener('pointerdown', moving);
+  addEventListener('pointerup', () => home.classList.contains('is-panning') && still());
+  addEventListener('pointercancel', () => still());
+  el.addEventListener('wheel', () => {
+    moving();
+    still(500);
+  }, { passive: true });
+  for (const b of document.querySelectorAll('[data-home-zoom]')) {
+    b.addEventListener('click', () => (b.dataset.homeZoom === 'in' ? map.zoomIn() : map.zoomOut()));
+  }
+  map.on('dragend', () => {
+    clearTimeout(lookupTimer);
+    lookupTimer = setTimeout(() => pickupAtPin(map), 450);
+  });
+}
+
+async function pickupAtPin(map) {
+  const c = map.center();
+  const lat = Number(c.lat.toFixed(6));
+  const lon = Number(c.lon.toFixed(6));
+  const turn = ++lookupTurn;
+  const text = $('[data-home-pickup-text]');
+  text.textContent = 'Finding the address…';
+  text.classList.remove('is-empty');
+  let place = null;
+  try {
+    place = await reversePlace(lat, lon);
+  } catch {}
+  if (turn !== lookupTurn) return;
+  place = place ? { ...place, lat, lon } : { lat, lon, name: 'Pin on the map', label: `Pin on the map (${lat.toFixed(4)}, ${lon.toFixed(4)})` };
+  const old = book.points[0];
+  book.points[0] = { place, house: '', landmark: '', contact: old?.contact ?? { name: store.profile().name, phone: store.session()?.phone ?? '' } };
+  text.textContent = place.label;
+  updateRoute();
+}
+
 $('[data-home-locate]').addEventListener('click', () => {
   if (!navigator.geolocation) return toast('This phone does not share its location with the browser');
   toast('Finding where you are…');
@@ -251,6 +312,28 @@ $('[data-home-locate]').addEventListener('click', () => {
 });
 $('[data-home-pickup]').addEventListener('click', () => bookThenSearch(0));
 $('[data-home-drop]').addEventListener('click', () => bookThenSearch(book.points.length - 1));
+$('[data-home-drop-dock]').addEventListener('click', () => bookThenSearch(book.points.length - 1));
+
+// Scrolled past the pickup card, Home's top bar slides away and the drop search docks in its place.
+{
+  const dock = $('[data-home-dock]');
+  const home = $('[data-screen="home"]');
+  const dockFind = $('[data-home-drop-dock]');
+  const scroller = $('[data-scroller]');
+  const drop = $('[data-home-drop]');
+  // Docked once the card's drop search has gone up under the top bar. Worked out from where it is on every
+  // scroll and whenever Home shows, so a Home that appeared while hidden (at sign-in) never starts docked.
+  const check = () => {
+    const docked = !home.hidden && drop.getBoundingClientRect().bottom < scroller.getBoundingClientRect().top + 72;
+    if (docked === home.classList.contains('is-docked')) return;
+    home.classList.toggle('is-docked', docked);
+    dock.setAttribute('aria-hidden', String(!docked));
+    dockFind.tabIndex = docked ? 0 : -1;
+  };
+  scroller.addEventListener('scroll', check, { passive: true });
+  new MutationObserver(check).observe(home, { attributes: true, attributeFilter: ['hidden'] });
+  check();
+}
 $('[data-saved-chips]').addEventListener('click', (e) => {
   const b = e.target.closest('[data-go-address]');
   if (!b) return;
@@ -288,11 +371,15 @@ function renderAccount() {
   $('[data-me-name]').textContent = p.name || 'Add your name';
   $('[data-me-phone]').textContent = [phone ? showPhone(phone) : '', p.email].filter(Boolean).join(' · ');
   const n = store.addresses().length;
-  $('[data-addr-count]').textContent = n ? String(n) : '';
-  $('[data-gst-state]').textContent = store.business().gstin ? 'GSTIN added' : '';
+  $('[data-addr-count]').textContent = n ? `${n} saved` : 'None yet';
+  const trips = store.trips();
+  $('[data-me-trips]').textContent = String(trips.length);
+  $('[data-me-done]').textContent = String(trips.filter((t) => t.status === 'completed').length);
+  $('[data-me-places]').textContent = String(n);
+  $('[data-gst-state]').textContent = store.business().gstin ? 'GSTIN added' : 'For receipts';
   const unread = store.unread();
-  $('[data-inbox-count]').textContent = unread ? `${unread} new` : '';
-  $(`[data-theme-pick] [value="${readTheme() ?? 'system'}"]`).checked = true;
+  $('[data-inbox-count]').textContent = unread ? `${unread} new` : 'All read';
+  $(`[data-theme-pick] [value="${readTheme() ?? 'light'}"]`).checked = true;
   const toggle = $('[data-notify-toggle]');
   const supported = typeof Notification !== 'undefined';
   toggle.disabled = !supported || Notification.permission === 'denied';
@@ -307,15 +394,15 @@ function renderAccount() {
 const dark = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
   const saved = readTheme();
-  const isDark = saved ? saved === 'dark' : dark.matches;
+  // Light by default; System follows the phone.
+  const isDark = saved === 'dark' || (saved === 'system' && dark.matches);
   document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
   $('meta[name="theme-color"]').content = isDark ? '#151619' : '#ffffff';
 }
 dark.addEventListener('change', applyTheme);
 $('[data-theme-pick]').addEventListener('change', (e) => {
   try {
-    if (e.target.value === 'system') localStorage.removeItem('bhejo-theme');
-    else localStorage.setItem('bhejo-theme', e.target.value);
+    localStorage.setItem('bhejo-theme', e.target.value);
   } catch {}
   applyTheme();
 });
@@ -410,7 +497,7 @@ function renderAddresses(arg) {
         <i class="addr__label" aria-hidden="true">${escapeHtml(addressName(a)[0])}</i>
         <span class="place__text"><strong>${escapeHtml(addressName(a))}</strong><small>${escapeHtml([a.house, a.place.label].filter(Boolean).join(', '))}</small></span>
       </a></li>`).join('')
-    : '<li class="empty"><p class="empty__title">No saved addresses</p><p>Save home, work or a shop, and book to it in one tap.</p></li>';
+    : '<li class="empty"><span class="empty__art" aria-hidden="true">' + PIN_SVG + '</span><p class="empty__title">No saved addresses</p><p>Save home, work or a shop, and book to it in one tap.</p></li>';
 }
 
 const addressForm = $('[data-address-form]');
@@ -720,9 +807,35 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 
 // ---------- Screens ----------
 
+/** Sign in: the four vehicles take turns in the panel at the top, each named with what it carries. */
+let loginTimer = 0;
+let loginAt = 0;
+function showLoginVehicle(k) {
+  loginAt = k;
+  const cars = $$('.authhero__car');
+  cars.forEach((c, i) => {
+    c.classList.toggle('is-on', i === k);
+    c.classList.toggle('was-on', i === (k + cars.length - 1) % cars.length);
+  });
+  $$('[data-auth-dots] span').forEach((d, i) => d.classList.toggle('is-on', i === k));
+  const v = VEHICLES[ORDER[k]];
+  $('[data-auth-cap]').innerHTML = `<strong>${escapeHtml(v.name)}</strong><span>Up to ${escapeHtml(v.payload)}</span>`;
+}
+function renderLogin() {
+  $('[data-auth-fleet]').innerHTML = ORDER.map((id) => `<span class="authhero__car">${vehiclePicture(id, 'side', 'authhero__img')}</span>`).join('');
+  $('[data-auth-dots]').innerHTML = ORDER.map(() => '<span></span>').join('');
+  showLoginVehicle(loginAt);
+  clearInterval(loginTimer);
+  if (reducedMotion) return;
+  loginTimer = setInterval(() => {
+    if ($('[data-screen="login"]').hidden) return clearInterval(loginTimer);
+    showLoginVehicle((loginAt + 1) % ORDER.length);
+  }, 2600);
+}
+
 Object.assign(SCREENS, {
   welcome: { chrome: 'none', gate: 'out', render: () => requestAnimationFrame(renderWelcome) },
-  login: { chrome: 'none', gate: 'out' },
+  login: { chrome: 'none', gate: 'out', render: renderLogin },
   verify: { chrome: 'none', gate: 'out', render: renderVerify },
   name: { chrome: 'none' },
   home: { chrome: 'tabs', tab: 'home', render: renderHome },

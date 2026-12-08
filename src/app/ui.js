@@ -189,7 +189,9 @@ export function route() {
     else motion = direction === 'back' ? 'back' : 'forward';
   }
   const update = (slide) => show(screen, cfg, overlay, arg, name, motion, slide);
-  if (motion !== 'none' && typeof document.startViewTransition === 'function') pageTurn(motion, update);
+  // Between tabs the screen fades in by itself, without a page-turn snapshot, so the tab bar stays live and
+  // its pill can be seen sliding to the new tab (glide.js).
+  if (motion !== 'none' && motion !== 'fade' && typeof document.startViewTransition === 'function') pageTurn(motion, update);
   else update(motion);
 }
 
@@ -197,11 +199,11 @@ function show(screen, cfg, overlay, arg, name, motion, slide = motion) {
   if (shown !== screen) {
     for (const el of $$('[data-screen]')) el.hidden = el.dataset.screen !== screen;
     const el = $(`[data-screen="${screen}"]`);
-    el.classList.remove('is-forward', 'is-back');
+    el.classList.remove('is-forward', 'is-back', 'is-fade');
     // Without view transitions: the new screen alone slides in.
-    if (slide === 'forward' || slide === 'back') {
+    if (slide === 'forward' || slide === 'back' || slide === 'fade') {
       void el.offsetWidth;
-      el.classList.add(slide === 'forward' ? 'is-forward' : 'is-back');
+      el.classList.add(`is-${slide}`);
     }
     $('[data-scroller]').scrollTop = 0;
     shown = screen;
@@ -263,6 +265,13 @@ function pageTurn(motion, update) {
     delete root.dataset.turn;
   });
 }
+
+// The top bar takes a tint once the screen scrolls under it (app.css).
+const scroller = $('[data-scroller]');
+scroller.addEventListener('scroll', () => {
+  const under = scroller.scrollTop > 4;
+  if (under !== ('scrolled' in document.body.dataset)) document.body.toggleAttribute('data-scrolled', under);
+}, { passive: true });
 
 $('[data-back]').addEventListener('click', () => back(SCREENS[shown]?.up ?? '#/home'));
 addEventListener('hashchange', route);

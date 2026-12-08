@@ -18,7 +18,9 @@
       (() => {
         let saved = null;
         try { saved = localStorage.getItem('bhejo-theme'); } catch {}
-        document.documentElement.dataset.theme = saved ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        // Light unless Night (or System, on a phone in dark mode) was chosen.
+        const night = saved === 'dark' || (saved === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = night ? 'dark' : 'light';
       })();
       // Arriving from the website with a page transition: app.css styles it while data-arrive is set.
       addEventListener('pagereveal', (e) => {
@@ -32,6 +34,7 @@
          transition from the website then lands on the styled app, not a blank one. -->
     <link rel="stylesheet" href="/src/app/app.css" />
     <link rel="stylesheet" href="/src/flair.css" />
+    <link rel="stylesheet" href="/src/carton.css" />
     <style>
       /* Page transitions to and from the website. In the head, so the page has opted in before it shows. */
       @media (prefers-reduced-motion: no-preference) {
@@ -43,32 +46,22 @@
   </head>
   <body>
     <script>
-      // Shred: arriving from the website's Open the app, its orange sheet is here first, cut into strips
-      // that drop one by one and uncover the app (styles in app.css). Built before the app shows.
+      // Carton: arriving from the website's Open the app, the carton it was packed into is here first, shut and
+      // taped, and its flaps swing open on the app (carton.css). Built before the app shows.
       (() => {
         let go = false;
         try {
-          go = sessionStorage.getItem('bhejo-shred') === '1';
-          sessionStorage.removeItem('bhejo-shred');
+          go = sessionStorage.getItem('bhejo-carton') === '1';
+          sessionStorage.removeItem('bhejo-carton');
         } catch {}
         if (!go || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        const n = innerWidth < 600 ? 8 : 14;
+        const face = '<div class="carton__face"><span class="carton__stamp"><span class="carton__mark">bhejo<span>.</span></span><span class="carton__line">Goods delivery in Bengaluru</span></span></div><span class="carton__tape"></span>';
         const box = document.createElement('div');
-        box.className = 'shred';
+        box.className = 'carton carton--open';
         box.setAttribute('aria-hidden', 'true');
-        box.style.setProperty('--n', n);
-        for (let i = 0; i < n; i++) {
-          const s = document.createElement('div');
-          s.className = 'shred__strip';
-          s.style.setProperty('--i', i);
-          s.style.setProperty('--d', `${(Math.random() * 0.3).toFixed(2)}s`);
-          s.style.setProperty('--r', `${(Math.random() * 16 - 8).toFixed(1)}deg`);
-          s.style.setProperty('--x', `${Math.round(Math.random() * 60 - 30)}px`);
-          s.innerHTML = '<div class="shred__sheet"><span class="shred__mark">bhejo<span>.</span></span></div>';
-          box.append(s);
-        }
+        box.innerHTML = `<div class="carton__flap carton__flap--l">${face}</div><div class="carton__flap carton__flap--r">${face}</div>`;
         document.body.prepend(box);
-        setTimeout(() => box.remove(), 2000);
+        setTimeout(() => box.remove(), 1400);
       })();
     </script>
     <div class="desk">
@@ -80,6 +73,7 @@
       </aside>
 
       <div class="device" data-device>
+        <div class="device__screen" data-device-screen>
         <!-- Splash, on every launch -->
         <div class="splash" data-splash aria-hidden="true">
           <div class="splash__mark">
@@ -136,7 +130,20 @@
 
             <!-- ===== Sign in ===== -->
             <section class="screen screen--full auth" data-screen="login" hidden aria-labelledby="login-title">
-              <span class="auth__mark" aria-hidden="true"></span>
+              <!-- The fleet, one vehicle at a time, each with what it carries. -->
+              <div class="authhero" aria-hidden="true">
+                <span class="wordmark authhero__mark">bhejo<span>.</span></span>
+                <p class="authhero__line">Book the ride.<br /><span>Watch it arrive.</span></p>
+                <div class="authhero__stage">
+                  <span class="authhero__floor"></span>
+                  <div class="authhero__fleet" data-auth-fleet></div>
+                </div>
+                <div class="authhero__foot">
+                  <p class="authhero__cap" data-auth-cap></p>
+                  <span class="authhero__dots" data-auth-dots></span>
+                </div>
+              </div>
+              <div class="authsteps" aria-hidden="true"><span class="is-on"></span><span></span><span></span></div>
               <h2 class="auth__title" id="login-title">Sign in with your mobile number</h2>
               <p class="auth__lead">We send a 4-digit code to check it is your phone.</p>
               <form class="auth__form" data-login novalidate>
@@ -154,6 +161,8 @@
 
             <section class="screen screen--full auth" data-screen="verify" hidden aria-labelledby="verify-title">
               <button class="iconbtn auth__back" type="button" data-verify-back aria-label="Change number"><i data-icon="arrow-left"></i></button>
+              <div class="authsteps" aria-hidden="true"><span class="is-on"></span><span class="is-on"></span><span></span></div>
+              <span class="authart" aria-hidden="true"><i data-icon="chat-circle-dots" data-weight="fill"></i><span class="authart__badge"><i data-icon="device-mobile" data-weight="fill"></i></span></span>
               <h2 class="auth__title" id="verify-title">Enter the code</h2>
               <p class="auth__lead">Sent to <strong data-verify-phone></strong>. <button class="textlink" type="button" data-verify-back>Change</button></p>
               <form class="auth__form" data-verify novalidate>
@@ -164,6 +173,7 @@
                 </label>
                 <p class="error" data-verify-error role="alert"></p>
                 <div class="demo">
+                  <span class="demo__icon" aria-hidden="true"><i data-icon="shield-check" data-weight="fill"></i></span>
                   <p><strong>Demo build.</strong> No SMS is sent yet, so your code is shown here: <span class="demo__code" data-demo-code></span></p>
                   <button class="btn btn--small btn--quiet" type="button" data-demo-fill>Fill it in</button>
                 </div>
@@ -173,6 +183,8 @@
             </section>
 
             <section class="screen screen--full auth" data-screen="name" hidden aria-labelledby="name-title">
+              <div class="authsteps" aria-hidden="true"><span class="is-on"></span><span class="is-on"></span><span class="is-on"></span></div>
+              <span class="authart" aria-hidden="true"><i data-icon="hand-waving" data-weight="fill"></i></span>
               <h2 class="auth__title" id="name-title">What should the driver call you?</h2>
               <p class="auth__lead">Your name goes with each booking, so the driver knows who to ask for.</p>
               <form class="auth__form" data-name-form novalidate>
@@ -187,10 +199,18 @@
 
             <!-- ===== Home ===== -->
             <section class="screen home" data-screen="home" hidden aria-labelledby="home-title">
+              <!-- Scrolled past the pickup card, this takes the top bar's place: only the search for the drop. -->
+              <div class="homedock" data-home-dock aria-hidden="true">
+                <button class="homedock__find" type="button" data-home-drop-dock tabindex="-1"><i data-icon="magnifying-glass"></i><span>Where is the drop?</span></button>
+              </div>
               <div class="hero">
-                <div class="map map--hero" data-map="home" aria-hidden="true"></div>
-                <span class="hero__pin" aria-hidden="true"><i data-icon="map-pin" data-weight="fill"></i></span>
+                <div class="map map--hero" data-map="home" aria-label="Map: drag it to put the pin on the pickup"></div>
+                <span class="hero__pin needlepin needlepin--pickup" aria-hidden="true"><span class="needle"><span class="needle__head"></span><span class="needle__stem"></span></span></span>
                 <button class="iconbtn hero__locate" type="button" data-home-locate aria-label="Use my location"><i data-icon="crosshair-simple"></i></button>
+                <span class="hero__zoom">
+                  <button class="iconbtn" type="button" data-home-zoom="in" aria-label="Zoom in"><i data-icon="plus"></i></button>
+                  <button class="iconbtn" type="button" data-home-zoom="out" aria-label="Zoom out"><i data-icon="minus"></i></button>
+                </span>
                 <p class="hero__nearby" data-nearby hidden></p>
               </div>
 
@@ -479,6 +499,11 @@
             <!-- ===== Trips ===== -->
             <section class="screen" data-screen="trips" hidden aria-labelledby="trips-title">
               <h2 class="sr-only" id="trips-title">Your trips</h2>
+              <div class="tripsum" data-trip-sum hidden>
+                <span><strong data-sum-trips>0</strong><small>Trips</small></span>
+                <span><strong data-sum-done>0</strong><small>Delivered</small></span>
+                <span><strong data-sum-spent>₹0</strong><small>Spent</small></span>
+              </div>
               <div class="pad">
                 <div class="segmented segmented--small" data-trip-filter>
                   <label><input type="radio" name="tripfilter" value="all" checked /><span>All</span></label>
@@ -500,6 +525,7 @@
               <h2 class="sr-only" id="inbox-title">Notifications</h2>
               <ul class="inbox" data-inbox></ul>
               <div class="empty" data-inbox-empty hidden>
+                <span class="empty__art" aria-hidden="true"><i data-icon="bell-simple"></i></span>
                 <p class="empty__title">Nothing new</p>
                 <p>Updates about your trips show here: a driver assigned, arrived, delivered.</p>
               </div>
@@ -509,23 +535,35 @@
             <!-- ===== Account ===== -->
             <section class="screen" data-screen="account" hidden aria-labelledby="account-title">
               <h2 class="sr-only" id="account-title">Account</h2>
-              <a class="me" href="#/profile">
-                <span class="avatar"><span data-initials></span></span>
-                <span class="me__text"><strong data-me-name></strong><small data-me-phone></small></span>
-                <i data-icon="caret-right"></i>
-              </a>
-
-              <div class="list">
-                <a class="row" href="#/addresses"><i data-icon="map-pin"></i><span>Saved addresses</span><small class="row__meta" data-addr-count></small><i data-icon="caret-right"></i></a>
-                <a class="row" href="#/business"><i data-icon="buildings"></i><span>Business details for receipts</span><small class="row__meta" data-gst-state></small><i data-icon="caret-right"></i></a>
-                <a class="row" href="#/inbox"><i data-icon="bell"></i><span>Notifications</span><small class="row__meta" data-inbox-count></small><i data-icon="caret-right"></i></a>
+              <!-- You: the initials, name and number, and what you have done with Bhejo so far. -->
+              <div class="mecard">
+                <a class="mecard__who" href="#/profile">
+                  <span class="avatar avatar--large"><span data-initials></span></span>
+                  <span class="mecard__text"><strong data-me-name></strong><small data-me-phone></small></span>
+                  <span class="mecard__edit" aria-label="Edit profile"><i data-icon="pencil-simple"></i></span>
+                </a>
+                <div class="mecard__stats">
+                  <a href="#/trips"><strong data-me-trips>0</strong><small>Trips</small></a>
+                  <a href="#/trips"><strong data-me-done>0</strong><small>Delivered</small></a>
+                  <a href="#/addresses"><strong data-me-places>0</strong><small>Saved places</small></a>
+                </div>
               </div>
 
+              <div class="acttiles">
+                <a class="acttile" href="#/addresses"><span class="acttile__icon"><i data-icon="map-pin" data-weight="fill"></i></span><span>Saved addresses</span><small data-addr-count></small></a>
+                <a class="acttile" href="#/inbox"><span class="acttile__icon"><i data-icon="bell" data-weight="fill"></i></span><span>Notifications</span><small data-inbox-count></small></a>
+                <a class="acttile" href="#/business"><span class="acttile__icon"><i data-icon="buildings" data-weight="fill"></i></span><span>Business details</span><small data-gst-state></small></a>
+                <a class="acttile" href="#/help"><span class="acttile__icon"><i data-icon="lifebuoy" data-weight="fill"></i></span><span>Help and support</span><small>Report a problem</small></a>
+              </div>
+
+              <p class="list__heading">More from Bhejo</p>
               <div class="list">
                 <a class="row" href="#/movers"><i data-icon="package"></i><span>Packers and movers</span><i data-icon="caret-right"></i></a>
-                <a class="row" href="#/help"><i data-icon="question"></i><span>Help and support</span><i data-icon="caret-right"></i></a>
                 <a class="row" href="#/refer"><i data-icon="gift"></i><span>Tell a friend</span><i data-icon="caret-right"></i></a>
+                <a class="row" href="#/fares"><i data-icon="receipt"></i><span>Fares and vehicles</span><i data-icon="caret-right"></i></a>
               </div>
+
+              <p class="list__heading">Settings</p>
 
               <div class="list list--pad">
                 <p class="list__label">Appearance</p>
@@ -542,7 +580,6 @@
 
               <div class="list">
                 <button class="row" type="button" data-install-row hidden><i data-icon="download-simple"></i><span>Install on this phone</span></button>
-                <a class="row" href="#/fares"><i data-icon="receipt"></i><span>Fares and vehicles</span><i data-icon="caret-right"></i></a>
                 <button class="row row--danger" type="button" data-clear><i data-icon="trash"></i><span data-clear-text>Clear trips</span></button>
                 <button class="row row--danger" type="button" data-signout><i data-icon="sign-out"></i><span data-signout-text>Sign out</span></button>
               </div>
@@ -566,8 +603,8 @@
             <!-- ===== Business details ===== -->
             <section class="screen" data-screen="business" hidden aria-labelledby="business-title">
               <h2 class="sr-only" id="business-title">Business details</h2>
+              <div class="pagehead"><span class="pagehead__art" aria-hidden="true"><i data-icon="buildings" data-weight="fill"></i></span><p>Booking for a shop or company? These details print on every receipt, so you can file them with your accounts.</p></div>
               <form class="list list--pad" data-business novalidate>
-                <p class="hint">Booking for a shop or company? These details print on every receipt, so you can file them with your accounts.</p>
                 <label class="field"><span>Business name</span><input name="company" autocomplete="organization" placeholder="Rao Traders" /></label>
                 <label class="field"><span>GSTIN</span><input name="gstin" autocapitalize="characters" maxlength="15" placeholder="29ABCDE1234F1Z5" /></label>
                 <label class="field"><span>Billing address</span><input name="address" autocomplete="street-address" placeholder="Shop number, street, area" /></label>
@@ -580,9 +617,9 @@
             <!-- ===== Saved addresses ===== -->
             <section class="screen" data-screen="addresses" hidden aria-labelledby="addresses-title">
               <h2 class="sr-only" id="addresses-title">Saved addresses</h2>
+              <div class="pagehead"><span class="pagehead__art" aria-hidden="true"><i data-icon="map-pin" data-weight="fill"></i></span><p>Saved addresses show on the home screen and in search, with the floor and contact filled in.</p></div>
               <ul class="list" data-addresses></ul>
               <div class="pad"><a class="btn btn--quiet btn--wide" href="#/address/new"><i data-icon="plus"></i> Add an address</a></div>
-              <p class="fineprint">Saved addresses show on the home screen and in search, with the floor and contact filled in.</p>
             </section>
 
             <section class="screen" data-screen="address" hidden aria-labelledby="address-title">
@@ -614,8 +651,8 @@
             <!-- ===== Packers and movers ===== -->
             <section class="screen" data-screen="movers" hidden aria-labelledby="movers-title">
               <h2 class="sr-only" id="movers-title">Packers and movers</h2>
+              <div class="pagehead"><span class="pagehead__art" aria-hidden="true"><i data-icon="package" data-weight="fill"></i></span><p>Tell us about the move and Bhejo calls you with a quote for packing, loading, the truck and unpacking.</p></div>
               <form class="list list--pad" data-movers novalidate>
-                <p class="hint">Tell us about the move and Bhejo calls you with a quote for packing, loading, the truck and unpacking.</p>
                 <div class="field"><span>Moving from</span><button class="placebtn" type="button" data-mover-place="mfrom"><i data-icon="map-pin"></i><span data-mover-text="mfrom">Search for the place</span></button></div>
                 <div class="field"><span>Moving to</span><button class="placebtn" type="button" data-mover-place="mto"><i data-icon="map-pin"></i><span data-mover-text="mto">Search for the place</span></button></div>
                 <fieldset class="group">
@@ -687,6 +724,7 @@
             <!-- ===== Help ===== -->
             <section class="screen help" data-screen="help" hidden aria-labelledby="help-title">
               <h2 class="sr-only" id="help-title">Help and support</h2>
+              <div class="pagehead"><span class="pagehead__art" aria-hidden="true"><i data-icon="lifebuoy" data-weight="fill"></i></span><p>Report a problem with a trip, or find the answer to a common question below.</p></div>
               <div class="block">
                 <h3 class="block__title">Report a problem with a trip</h3>
                 <form class="issue" data-issue novalidate>
@@ -742,15 +780,40 @@
 
         <!-- Place search, full screen -->
         <div class="search" data-search hidden role="dialog" aria-modal="true" aria-labelledby="search-label">
+          <!-- The pickup and drop on a map above the fields; it folds away while typing. -->
+          <div class="search__map" aria-hidden="true"><div class="map" data-map="search"></div></div>
           <div class="search__bar">
             <button class="iconbtn" type="button" data-search-close aria-label="Back"><i data-icon="arrow-left"></i></button>
             <label class="sr-only" id="search-label" for="search-input">Search for a place</label>
-            <input id="search-input" class="search__input" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search a place or address" data-search-input />
+            <div class="search__fields">
+              <!-- Pickup and drop together: the one being searched holds the input, the other is a tap away. -->
+              <div class="pair" data-search-pair hidden>
+                <div class="pair__row"><span class="route__dot route__dot--pickup" aria-hidden="true"></span><span class="pair__slot" data-pair-slot="pickup"></span></div>
+                <div class="pair__row"><span class="route__dot route__dot--drop" aria-hidden="true"></span><span class="pair__slot" data-pair-slot="drop"></span></div>
+              </div>
+              <div class="search__single" data-search-single>
+                <input id="search-input" class="search__input" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search a place or address" data-search-input />
+                <button class="pair__locate" type="button" data-locate aria-label="Use my current location"><i data-icon="crosshair"></i></button>
+              </div>
+            </div>
           </div>
-          <button class="row" type="button" data-locate><i data-icon="crosshair"></i><span>Use my current location</span></button>
+          <button class="search__pickmap" type="button" data-pick-map><i data-icon="map-trifold"></i><span>Choose on the map</span><i data-icon="caret-right"></i></button>
           <div data-search-saved></div>
           <p class="search__note" data-search-note aria-live="polite"></p>
           <ul class="results" data-results></ul>
+
+          <!-- Choose on the map: drag the map under the pin, then confirm the address it points at. -->
+          <div class="mappick" data-mappick hidden>
+            <div class="map mappick__map" data-map="pick" aria-label="Map: drag it to put the pin on the place"></div>
+            <span class="mappick__tip" data-mappick-tip aria-hidden="true">Your drop will be here</span>
+            <span class="mappick__pin needlepin" data-mappick-pin aria-hidden="true"><span class="needle"><span class="needle__head"></span><span class="needle__stem"></span></span></span>
+            <button class="iconbtn mappick__back" type="button" data-mappick-back aria-label="Back to search"><i data-icon="arrow-left"></i></button>
+            <div class="mappick__card">
+              <p class="mappick__kind" data-mappick-kind>Pickup</p>
+              <p class="mappick__place" data-mappick-place aria-live="polite">Move the map to put the pin on the place</p>
+              <button class="btn btn--wide" type="button" data-mappick-confirm disabled>Confirm</button>
+            </div>
+          </div>
         </div>
 
         <!-- Address details for a pickup, stop or drop -->
@@ -796,6 +859,7 @@
         </div>
 
         <p class="toast" data-toast role="status" aria-live="polite"></p>
+        </div>
       </div>
     </div>
 
