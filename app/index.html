@@ -508,6 +508,11 @@
             <!-- ===== Trips ===== -->
             <section class="screen" data-screen="trips" hidden aria-labelledby="trips-title">
               <h2 class="sr-only" id="trips-title">Your trips</h2>
+              <div class="tripsum" data-trip-sum hidden>
+                <span><strong data-sum-trips>0</strong><small>Trips</small></span>
+                <span><strong data-sum-done>0</strong><small>Delivered</small></span>
+                <span><strong data-sum-spent>₹0</strong><small>Spent</small></span>
+              </div>
               <div class="pad">
                 <div class="segmented segmented--small" data-trip-filter>
                   <label><input type="radio" name="tripfilter" value="all" checked /><span>All</span></label>
@@ -539,23 +544,35 @@
             <!-- ===== Account ===== -->
             <section class="screen" data-screen="account" hidden aria-labelledby="account-title">
               <h2 class="sr-only" id="account-title">Account</h2>
-              <a class="me" href="#/profile">
-                <span class="avatar"><span data-initials></span></span>
-                <span class="me__text"><strong data-me-name></strong><small data-me-phone></small></span>
-                <i data-icon="caret-right"></i>
-              </a>
-
-              <div class="list">
-                <a class="row" href="#/addresses"><i data-icon="map-pin"></i><span>Saved addresses</span><small class="row__meta" data-addr-count></small><i data-icon="caret-right"></i></a>
-                <a class="row" href="#/business"><i data-icon="buildings"></i><span>Business details for receipts</span><small class="row__meta" data-gst-state></small><i data-icon="caret-right"></i></a>
-                <a class="row" href="#/inbox"><i data-icon="bell"></i><span>Notifications</span><small class="row__meta" data-inbox-count></small><i data-icon="caret-right"></i></a>
+              <!-- You: the initials, name and number, and what you have done with Bhejo so far. -->
+              <div class="mecard">
+                <a class="mecard__who" href="#/profile">
+                  <span class="avatar avatar--large"><span data-initials></span></span>
+                  <span class="mecard__text"><strong data-me-name></strong><small data-me-phone></small></span>
+                  <span class="mecard__edit" aria-label="Edit profile"><i data-icon="pencil-simple"></i></span>
+                </a>
+                <div class="mecard__stats">
+                  <a href="#/trips"><strong data-me-trips>0</strong><small>Trips</small></a>
+                  <a href="#/trips"><strong data-me-done>0</strong><small>Delivered</small></a>
+                  <a href="#/addresses"><strong data-me-places>0</strong><small>Saved places</small></a>
+                </div>
               </div>
 
+              <div class="acttiles">
+                <a class="acttile" href="#/addresses"><span class="acttile__icon"><i data-icon="map-pin" data-weight="fill"></i></span><span>Saved addresses</span><small data-addr-count></small></a>
+                <a class="acttile" href="#/inbox"><span class="acttile__icon"><i data-icon="bell" data-weight="fill"></i></span><span>Notifications</span><small data-inbox-count></small></a>
+                <a class="acttile" href="#/business"><span class="acttile__icon"><i data-icon="buildings" data-weight="fill"></i></span><span>Business details</span><small data-gst-state></small></a>
+                <a class="acttile" href="#/help"><span class="acttile__icon"><i data-icon="lifebuoy" data-weight="fill"></i></span><span>Help and support</span><small>Report a problem</small></a>
+              </div>
+
+              <p class="list__heading">More from Bhejo</p>
               <div class="list">
                 <a class="row" href="#/movers"><i data-icon="package"></i><span>Packers and movers</span><i data-icon="caret-right"></i></a>
-                <a class="row" href="#/help"><i data-icon="question"></i><span>Help and support</span><i data-icon="caret-right"></i></a>
                 <a class="row" href="#/refer"><i data-icon="gift"></i><span>Tell a friend</span><i data-icon="caret-right"></i></a>
+                <a class="row" href="#/fares"><i data-icon="receipt"></i><span>Fares and vehicles</span><i data-icon="caret-right"></i></a>
               </div>
+
+              <p class="list__heading">Settings</p>
 
               <div class="list list--pad">
                 <p class="list__label">Appearance</p>
@@ -572,7 +589,6 @@
 
               <div class="list">
                 <button class="row" type="button" data-install-row hidden><i data-icon="download-simple"></i><span>Install on this phone</span></button>
-                <a class="row" href="#/fares"><i data-icon="receipt"></i><span>Fares and vehicles</span><i data-icon="caret-right"></i></a>
                 <button class="row row--danger" type="button" data-clear><i data-icon="trash"></i><span data-clear-text>Clear trips</span></button>
                 <button class="row row--danger" type="button" data-signout><i data-icon="sign-out"></i><span data-signout-text>Sign out</span></button>
               </div>
@@ -596,8 +612,8 @@
             <!-- ===== Business details ===== -->
             <section class="screen" data-screen="business" hidden aria-labelledby="business-title">
               <h2 class="sr-only" id="business-title">Business details</h2>
+              <div class="pagehead"><span class="pagehead__art" aria-hidden="true"><i data-icon="buildings" data-weight="fill"></i></span><p>Booking for a shop or company? These details print on every receipt, so you can file them with your accounts.</p></div>
               <form class="list list--pad" data-business novalidate>
-                <p class="hint">Booking for a shop or company? These details print on every receipt, so you can file them with your accounts.</p>
                 <label class="field"><span>Business name</span><input name="company" autocomplete="organization" placeholder="Rao Traders" /></label>
                 <label class="field"><span>GSTIN</span><input name="gstin" autocapitalize="characters" maxlength="15" placeholder="29ABCDE1234F1Z5" /></label>
                 <label class="field"><span>Billing address</span><input name="address" autocomplete="street-address" placeholder="Shop number, street, area" /></label>
@@ -610,9 +626,9 @@
             <!-- ===== Saved addresses ===== -->
             <section class="screen" data-screen="addresses" hidden aria-labelledby="addresses-title">
               <h2 class="sr-only" id="addresses-title">Saved addresses</h2>
+              <div class="pagehead"><span class="pagehead__art" aria-hidden="true"><i data-icon="map-pin" data-weight="fill"></i></span><p>Saved addresses show on the home screen and in search, with the floor and contact filled in.</p></div>
               <ul class="list" data-addresses></ul>
               <div class="pad"><a class="btn btn--quiet btn--wide" href="#/address/new"><i data-icon="plus"></i> Add an address</a></div>
-              <p class="fineprint">Saved addresses show on the home screen and in search, with the floor and contact filled in.</p>
             </section>
 
             <section class="screen" data-screen="address" hidden aria-labelledby="address-title">
@@ -644,8 +660,8 @@
             <!-- ===== Packers and movers ===== -->
             <section class="screen" data-screen="movers" hidden aria-labelledby="movers-title">
               <h2 class="sr-only" id="movers-title">Packers and movers</h2>
+              <div class="pagehead"><span class="pagehead__art" aria-hidden="true"><i data-icon="package" data-weight="fill"></i></span><p>Tell us about the move and Bhejo calls you with a quote for packing, loading, the truck and unpacking.</p></div>
               <form class="list list--pad" data-movers novalidate>
-                <p class="hint">Tell us about the move and Bhejo calls you with a quote for packing, loading, the truck and unpacking.</p>
                 <div class="field"><span>Moving from</span><button class="placebtn" type="button" data-mover-place="mfrom"><i data-icon="map-pin"></i><span data-mover-text="mfrom">Search for the place</span></button></div>
                 <div class="field"><span>Moving to</span><button class="placebtn" type="button" data-mover-place="mto"><i data-icon="map-pin"></i><span data-mover-text="mto">Search for the place</span></button></div>
                 <fieldset class="group">
@@ -717,6 +733,7 @@
             <!-- ===== Help ===== -->
             <section class="screen help" data-screen="help" hidden aria-labelledby="help-title">
               <h2 class="sr-only" id="help-title">Help and support</h2>
+              <div class="pagehead"><span class="pagehead__art" aria-hidden="true"><i data-icon="lifebuoy" data-weight="fill"></i></span><p>Report a problem with a trip, or find the answer to a common question below.</p></div>
               <div class="block">
                 <h3 class="block__title">Report a problem with a trip</h3>
                 <form class="issue" data-issue novalidate>

@@ -6073,6 +6073,410 @@ form.list--pad .segmented {
   box-shadow: 0 0 0 1px var(--line);
 }
 
+/* ---------- Trips: a summary, then cards with the route drawn as dots on a line ---------- */
+.tripsum {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 8px 16px 0;
+  padding: 16px 4px;
+  border-radius: 24px;
+  background: var(--tonal);
+}
+
+.tripsum span {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.tripsum span + span {
+  border-left: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.tripsum strong {
+  font-size: 1.375rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.tripsum small {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.trips {
+  gap: 12px;
+  padding: 4px 16px 24px;
+}
+
+.trips__label {
+  padding: 8px 4px 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  list-style: none;
+}
+
+.tcard {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--container);
+  color: var(--ink);
+  transition: background-color 0.15s;
+}
+
+.tcard:active {
+  background: var(--container-high);
+}
+
+.tcard__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tcard__art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.tcard__pic {
+  width: 112%;
+  max-width: none;
+  height: auto;
+}
+
+.tcard__pic.is-pending {
+  width: 100%;
+  height: 100%;
+}
+
+.tcard--off .tcard__art {
+  opacity: 0.55;
+  filter: grayscale(1);
+}
+
+.tcard__who {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.tcard__who strong {
+  font-weight: 500;
+}
+
+.tcard__who small {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tcard__state {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.tcard--live .tcard__state {
+  background: var(--tonal);
+  color: var(--accent-ink);
+}
+
+.tcard--live .tcard__state::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: tcard-blink 1.4s ease-in-out infinite;
+}
+
+@keyframes tcard-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.tcard--done .tcard__state {
+  background: color-mix(in srgb, #2f9e5b 15%, var(--surface));
+  color: #1d7442;
+}
+
+[data-theme='dark'] .tcard--done .tcard__state {
+  color: #7fd9a4;
+}
+
+.tcard--off .tcard__state {
+  background: var(--surface);
+  color: var(--ink-3);
+}
+
+.tcard__path {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.tcard__path::before {
+  content: '';
+  position: absolute;
+  left: 19px;
+  top: 24px;
+  bottom: 24px;
+  border-left: 2px dotted var(--line-strong);
+}
+
+.tcard__stop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  font-weight: 500;
+}
+
+.tcard__stop .route__dot {
+  position: relative;
+  flex: none;
+}
+
+.tcard__stop > span:last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tcard__more {
+  padding-left: 24px;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+
+.tcard__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+
+.tcard__km {
+  margin-left: auto;
+}
+
+.tcard__foot strong {
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tcard--live .tcard__state::before {
+    animation: none;
+  }
+}
+
+/* ---------- Account: you, four tiles, then the lists ---------- */
+.mecard {
+  margin: 8px 16px 0;
+  padding: 20px;
+  border-radius: 28px;
+  background: var(--tonal);
+}
+
+.mecard__who {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--ink);
+}
+
+.mecard .avatar {
+  width: 64px;
+  height: 64px;
+  background: var(--surface);
+  font-size: 1.375rem;
+}
+
+.mecard__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.mecard__text strong {
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.mecard__text strong,
+.mecard__text small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mecard__text small {
+  font-size: 0.875rem;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.mecard__edit {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--accent-ink);
+}
+
+.mecard__edit .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.mecard__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.mecard__stats a {
+  display: grid;
+  justify-items: center;
+  padding: 12px 4px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  color: var(--ink);
+}
+
+.mecard__stats strong {
+  font-size: 1.25rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.mecard__stats small {
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+
+.acttiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 12px 16px 0;
+}
+
+.acttile {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-height: 116px;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--container);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.acttile:active {
+  background: var(--container-high);
+}
+
+.acttile__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: var(--tonal);
+  color: var(--accent);
+}
+
+.acttile__icon .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.acttile small {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.list__heading {
+  margin: 20px 20px 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.list__heading + .list {
+  margin-top: 8px;
+}
+
+/* ---------- Inner pages: a tinted head with the page's picture and what it is for ---------- */
+.pagehead {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 8px 16px 4px;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--tonal);
+}
+
+.pagehead__art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.pagehead__art .icon {
+  width: 26px;
+  height: 26px;
+}
+
+.pagehead p {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
 /* ---------- Printing a receipt: only the receipt ---------- */
 
 @media print {

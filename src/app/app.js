@@ -365,10 +365,14 @@ function renderAccount() {
   $('[data-me-name]').textContent = p.name || 'Add your name';
   $('[data-me-phone]').textContent = [phone ? showPhone(phone) : '', p.email].filter(Boolean).join(' · ');
   const n = store.addresses().length;
-  $('[data-addr-count]').textContent = n ? String(n) : '';
-  $('[data-gst-state]').textContent = store.business().gstin ? 'GSTIN added' : '';
+  $('[data-addr-count]').textContent = n ? `${n} saved` : 'None yet';
+  const trips = store.trips();
+  $('[data-me-trips]').textContent = String(trips.length);
+  $('[data-me-done]').textContent = String(trips.filter((t) => t.status === 'completed').length);
+  $('[data-me-places]').textContent = String(n);
+  $('[data-gst-state]').textContent = store.business().gstin ? 'GSTIN added' : 'For receipts';
   const unread = store.unread();
-  $('[data-inbox-count]').textContent = unread ? `${unread} new` : '';
+  $('[data-inbox-count]').textContent = unread ? `${unread} new` : 'All read';
   $(`[data-theme-pick] [value="${readTheme() ?? 'light'}"]`).checked = true;
   const toggle = $('[data-notify-toggle]');
   const supported = typeof Notification !== 'undefined';
