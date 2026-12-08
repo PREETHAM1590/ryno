@@ -1,5 +1,6 @@
 import '@fontsource-variable/archivo/wdth.css';
 import './styles.css';
+import './scroll.css';
 import { VEHICLES, PAINTS, INCLUDED_KM, fare, loadAt, fillFor, vehicleForLoad, posForVehicle } from './data.js';
 import { BRAND } from './brand.js';
 import {
@@ -10,6 +11,7 @@ import { mountFigures } from './figures.js';
 import { createEngine } from './sound.js';
 import { createPhoneMap, SAMPLE } from './phone.js';
 import { clockAfter, minutesLeft, routeKm } from './scene/logic.js';
+import { smoothWheel } from './smooth.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -988,4 +990,33 @@ if (params.has('sheet')) {
   watchMap();
   mountFigures();
   startScene();
+}
+
+// Mouse-wheel scrolling eases instead of jumping.
+smoothWheel(document.scrollingElement);
+
+// Section headlines rise a word at a time as they scroll in (scroll.css). Each word goes in its own mask;
+// line breaks and spacing stay as written, and the words still read as one heading.
+for (const h of document.querySelectorAll('.route h2, .fares h2, .services h2, .closing h2')) {
+  let i = 0;
+  for (const node of [...h.childNodes]) {
+    if (node.nodeType !== Node.TEXT_NODE) continue;
+    const words = document.createDocumentFragment();
+    for (const part of node.textContent.split(/(\s+)/)) {
+      if (!part) continue;
+      if (/^\s+$/.test(part)) {
+        words.append(part);
+        continue;
+      }
+      const mask = document.createElement('span');
+      mask.className = 'word';
+      const word = document.createElement('span');
+      word.textContent = part;
+      word.style.setProperty('--i', i++);
+      mask.append(word);
+      words.append(mask);
+    }
+    node.replaceWith(words);
+  }
+  h.classList.add('is-split');
 }

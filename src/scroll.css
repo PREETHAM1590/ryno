@@ -1,0 +1,318 @@
+/* Scroll motion for the website. Everything here is tied to the scroll position, so it plays as the visitor
+   scrolls and runs backwards when they scroll back up. Where the browser has no scroll timelines, or the
+   visitor asks for less motion, the page simply shows as it is. The 3D stage at the top has its own motion. */
+
+:root {
+  /* The Bhejo truck, for masks: an accent van that can drive along lines. */
+  --truck: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'><path d='M255.43,117l-14-35A15.93,15.93,0,0,0,226.58,72H192V64a8,8,0,0,0-8-8H32A16,16,0,0,0,16,72V184a16,16,0,0,0,16,16H49a32,32,0,0,0,62,0h50a32,32,0,0,0,62,0h17a16,16,0,0,0,16-16V120A8.13,8.13,0,0,0,255.43,117ZM80,208a16,16,0,1,1,16-16A16,16,0,0,1,80,208ZM32,136V72H176v64Zm160,72a16,16,0,1,1,16-16A16,16,0,0,1,192,208Zm0-96V88h34.58l9.6,24Z'/></svg>");
+}
+
+/* The road under the nav: hidden until scroll timelines run it. */
+.nav__road {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nav__road::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.nav__road::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 22px;
+  height: 22px;
+  background: var(--accent);
+  -webkit-mask: var(--truck) center / contain no-repeat;
+  mask: var(--truck) center / contain no-repeat;
+}
+
+/* Headlines split into words by main.js; each word sits in a mask it rises out of. */
+.is-split .word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+
+.is-split .word > span {
+  display: inline-block;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* ---- The road under the nav: it fills, and a van drives it, from the top of the page to the foot ---- */
+
+    .nav__road {
+      animation: show linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0% 2%;
+    }
+
+    .nav__road::before {
+      animation: fill-x linear both;
+      animation-timeline: scroll(root);
+    }
+
+    .nav__road::after {
+      animation: drive-x linear both;
+      animation-timeline: scroll(root);
+    }
+
+    /* ---- Headlines: word by word, each a beat after the one before ---- */
+
+    .is-split .word > span {
+      transform-origin: 0 100%;
+      animation: word-up linear both;
+      animation-timeline: view();
+      animation-range: entry calc(10% + var(--i) * 3%) cover calc(24% + var(--i) * 3%);
+    }
+
+    /* ---- How it works: a van drives the route through the three steps ---- */
+
+    .route__stops {
+      position: relative;
+      view-timeline: --stops block;
+    }
+
+    .route__stops li::before {
+      z-index: 2;
+      animation: dot-pop linear both;
+      animation-timeline: --stops;
+    }
+
+    .route__stops li > * {
+      animation: rise linear both;
+      animation-timeline: --stops;
+    }
+
+    .route__stops li:nth-child(1)::before {
+      animation-range: cover 16% cover 22%;
+    }
+
+    .route__stops li:nth-child(2)::before {
+      animation-range: cover 29% cover 35%;
+    }
+
+    .route__stops li:nth-child(3)::before {
+      animation-range: cover 42% cover 48%;
+    }
+
+    .route__stops li:nth-child(1) > * {
+      animation-range: cover 12% cover 26%;
+    }
+
+    .route__stops li:nth-child(2) > * {
+      animation-range: cover 25% cover 39%;
+    }
+
+    .route__stops li:nth-child(3) > * {
+      animation-range: cover 38% cover 52%;
+    }
+
+    @media (min-width: 861px) {
+      /* The van, wheels on the line. */
+      .route__stops::before {
+        content: '';
+        position: absolute;
+        z-index: 3;
+        top: -31px;
+        left: 0;
+        --van: 36px;
+        width: 36px;
+        height: 36px;
+        background: var(--accent);
+        -webkit-mask: var(--truck) center / contain no-repeat;
+        mask: var(--truck) center / contain no-repeat;
+        animation: drive-x linear both;
+        animation-timeline: --stops;
+        animation-range: cover 18% cover 56%;
+      }
+
+      /* The road it has driven, in the accent, over the plain line. */
+      .route__stops::after {
+        content: '';
+        position: absolute;
+        z-index: 1;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: var(--accent);
+        transform-origin: 0 50%;
+        animation: fill-x linear both;
+        animation-timeline: --stops;
+        animation-range: cover 18% cover 56%;
+      }
+    }
+
+    .assurances li {
+      animation: rise linear both;
+      animation-timeline: view();
+    }
+
+    .assurances li:nth-child(1) {
+      animation-range: cover 4% cover 20%;
+    }
+
+    .assurances li:nth-child(2) {
+      animation-range: cover 8% cover 24%;
+    }
+
+    .assurances li:nth-child(3) {
+      animation-range: cover 12% cover 28%;
+    }
+
+    .assurances li:nth-child(4) {
+      animation-range: cover 16% cover 32%;
+    }
+
+    /* ---- Fares: the dark panel opens like a roller shutter; the two halves swing in ---- */
+
+    .fares {
+      /* Backwards only: once open, the panel is not clipped, so the place suggestions can hang past it. */
+      animation: shutter linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+
+    .fares__form {
+      animation: from-left linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+
+    .fares__result {
+      transform-origin: 100% 50%;
+      animation: swing-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+
+    /* ---- Services: each row slides in from the right while its icon turns into place ---- */
+
+    .service-list li {
+      animation: from-right linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 28%;
+    }
+
+    .service-list li > .icon {
+      animation: spin-in linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 32%;
+    }
+
+    /* ---- Closing ---- */
+
+    .closing__actions,
+    .apps {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+
+    .apps .store:nth-child(2) {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 30% cover 34%;
+    }
+  }
+}
+
+@keyframes show {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fill-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes drive-x {
+  from {
+    left: 0;
+  }
+  to {
+    left: calc(100% - var(--van, 22px));
+  }
+}
+
+@keyframes word-up {
+  from {
+    transform: translateY(110%) rotate(5deg);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
+  }
+}
+
+@keyframes dot-pop {
+  from {
+    transform: scale(0.2);
+    background: var(--line-strong);
+  }
+  60% {
+    transform: scale(1.6);
+  }
+}
+
+@keyframes shutter {
+  from {
+    clip-path: inset(0 4vw round 40px);
+  }
+  to {
+    clip-path: inset(0 0 round 0);
+  }
+}
+
+@keyframes from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-56px);
+  }
+}
+
+@keyframes from-right {
+  from {
+    opacity: 0;
+    transform: translateX(64px);
+  }
+}
+
+@keyframes swing-in {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) rotateY(-14deg) translateX(48px);
+  }
+}
+
+@keyframes spin-in {
+  from {
+    opacity: 0;
+    transform: rotate(-120deg) scale(0.4);
+  }
+}
