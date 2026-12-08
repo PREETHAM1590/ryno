@@ -12,7 +12,6 @@ Both are plain HTML, CSS and JavaScript built with [Vite](https://vite.dev), wit
 3D and [Leaflet](https://leafletjs.com) for maps. There is no framework and no back end.
 
 > **Status: prototype.** Fares, sign-in codes, drivers and trip progress are demo data worked out in the browser.
-> See [Before going live](#before-going-live).
 
 ## Contents
 
@@ -22,7 +21,6 @@ Both are plain HTML, CSS and JavaScript built with [Vite](https://vite.dev), wit
 - [How it works](#how-it-works)
 - [Testing](#testing)
 - [Browser support](#browser-support)
-- [Before going live](#before-going-live)
 - [Credits](#credits)
 
 ## Getting started
@@ -147,24 +145,6 @@ sprites' headings. Screens are checked by hand in the browser.
 Current Chrome, Edge, Safari and Firefox on desktop and mobile. The 3D needs WebGL; without it the vehicles show as
 still pictures. Drawing 3D in a worker needs `OffscreenCanvas` with WebGL (Chrome 69+, Firefox 105+, Safari 17+);
 older browsers draw it on the page.
-
-## Before going live
-
-The following are placeholders and need replacing or confirming:
-
-- **Brand.** The name "Bhejo", its domain and the `hello@` address (`src/brand.js`).
-- **Fares** in `src/data.js`. They are sample numbers, not a rate card.
-- **Service claims.** Cities covered, tracking, goods cover, GST invoices and payment methods.
-- **Sign-in.** No SMS is sent. The app makes the one-time code itself and shows it on screen, marked as a demo.
-  Send and check the code on a server instead (`src/app/auth.js`).
-- **Bookings and drivers.** A booking is saved on the phone and sent as an email (or a WhatsApp message if a
-  number is set in `src/brand.js`). The driver and the trip's progress are a demo worked out from the clock
-  (`src/app/dispatch.js`). Connect both to a dispatch system.
-- **Payment.** The checkout records cash or UPI at the drop. No payment is taken in the app.
-- **Map services.** Photon, OSRM and the OpenStreetMap tile server are free, shared and rate-limited public services,
-  not meant for production traffic. Host your own or use a paid provider, and change the three URLs at the top of
-  `src/trip.js`. Keep the OpenStreetMap attribution on every map.
-- **App store links** in `src/brand.js`. Until they are set, Google Play opens the web app.
 
 ## Credits
 
