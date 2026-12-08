@@ -3,11 +3,16 @@
 // Rendered during the splash on the first launch and kept on the phone, so later launches show them at once.
 import { BRAND } from '../brand.js';
 
-const KEY = 'bhejo-app-renders-v3';
+const KEY = 'bhejo-app-renders-v4';
 /** Map sprites: frames round the compass, each this many pixels square, looked at from this angle above. */
 export const SPRITE_FRAMES = 16;
 const SPRITE_PX = 160;
 const SPRITE_PITCH = 52;
+
+/** The turntable on the home cards: the vehicle from this many angles round it, each frame this size. */
+export const TURN_FRAMES = 36;
+const TURN_W = 240;
+const TURN_H = 150;
 
 /** The sprite frame for a heading in degrees clockwise from north. */
 export const spriteFrame = (heading) => Math.round((((heading % 360) + 360) % 360) / (360 / SPRITE_FRAMES)) % SPRITE_FRAMES;
@@ -38,13 +43,14 @@ export const pictures = () => ready;
 export function loadPictures() {
   job ??= (async () => {
     try {
-      // Earlier pictures: loosely framed (v1), without the turning map sprites (v2).
+      // Earlier pictures: loosely framed (v1), without the turning map sprites (v2), without the turntable (v3).
       localStorage.removeItem('bhejo-app-renders-v1');
       localStorage.removeItem('bhejo-app-renders-v2');
+      localStorage.removeItem('bhejo-app-renders-v3');
     } catch {}
     try {
       const kept = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-      if (kept && IDS.every((id) => kept[id]?.side && kept[id]?.top && kept[id]?.sprite)) return (ready = kept);
+      if (kept && IDS.every((id) => kept[id]?.side && kept[id]?.top && kept[id]?.sprite && kept[id]?.turn)) return (ready = kept);
     } catch {}
     try {
       ready = await draw();
@@ -128,7 +134,26 @@ async function draw() {
       renderer.render(scene, cam);
       sctx.drawImage(canvas, k * SPRITE_PX, 0);
     }
-    out[id] = { side: sideUrl, top: topUrl, sprite: sheet.toDataURL(type, 0.88) };
+
+    // The turntable: the card's three-quarter view, with the vehicle turning a full circle on the spot.
+    renderer.setSize(TURN_W, TURN_H, false);
+    const turnCam = new THREE.PerspectiveCamera(24, TURN_W / TURN_H, 0.2, 200);
+    const td = Math.max(s.x, s.z) * 1.3 + 2.3;
+    const tmid = s.y * 0.46;
+    turnCam.position.set(Math.cos(0.72) * td, tmid + td * 0.17, Math.sin(0.72) * td);
+    turnCam.lookAt(0, tmid, 0);
+    const turn = document.createElement('canvas');
+    turn.width = TURN_W * TURN_FRAMES;
+    turn.height = TURN_H;
+    const tctx = turn.getContext('2d');
+    for (let k = 0; k < TURN_FRAMES; k++) {
+      pivot.rotation.y = (-k * 2 * Math.PI) / TURN_FRAMES;
+      renderer.render(scene, turnCam);
+      tctx.drawImage(canvas, k * TURN_W, 0);
+    }
+    pivot.rotation.y = 0;
+
+    out[id] = { side: sideUrl, top: topUrl, sprite: sheet.toDataURL(type, 0.88), turn: turn.toDataURL(type, 0.8) };
 
     pivot.remove(v.group);
     scene.remove(pivot);
@@ -173,6 +198,16 @@ function cropSquare(src, px, type) {
   out.height = px;
   out.getContext('2d').drawImage(copy, w / 2 - half, h / 2 - half, half * 2, half * 2, 0, 0, px, px);
   return out.toDataURL(type, 0.9);
+}
+
+/**
+ * The vehicle turning slowly on the spot (the turntable strip played frame by frame, app.css), or its still
+ * picture until the pictures are ready.
+ */
+export function vehicleTurning(id, cls = '') {
+  const url = ready?.[id]?.turn;
+  if (!url) return vehiclePicture(id, 'side', cls);
+  return `<span class="turntable ${cls}" role="img" aria-hidden="true" style="background-image:url(${url});background-size:${TURN_FRAMES * 100}% 100%"></span>`;
 }
 
 /** An <img> of a vehicle, or its plain icon until the pictures are ready. */

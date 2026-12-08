@@ -15,9 +15,10 @@ import {
 import { reversePlace } from '../trip.js';
 import { book, renderDays, updateRoute, startWithDrop, addSearchTarget } from './book.js';
 import { tick, renderLive, renderDots, bookingText, notifyOn } from './track.js';
-import { loadPictures, vehiclePicture } from './renders.js';
+import { loadPictures, vehiclePicture, vehicleTurning } from './renders.js';
 import { createShowroom } from './viewer.js';
 import { smoothScroll } from '../smooth.js';
+import './glide.js';
 
 function renderMe() {
   const p = store.profile();
@@ -192,8 +193,7 @@ function renderHome() {
   $('[data-tiles]').innerHTML = ORDER.map((id) => {
     const v = VEHICLES[id];
     return `<button class="fleetcard" type="button" data-go-vehicle="${id}" aria-label="${escapeHtml(v.name)}, view in 3D">
-      <span class="fleetcard__3d" aria-hidden="true">3D</span>
-      ${vehiclePicture(id, 'side', 'fleetcard__pic')}
+      ${vehicleTurning(id, 'fleetcard__pic')}
       <span class="fleetcard__name">${escapeHtml(v.name)}</span>
       <span class="fleetcard__meta">Up to ${escapeHtml(v.payload)}</span>
       <span class="fleetcard__fare">from ${rupees(v.base)}</span>

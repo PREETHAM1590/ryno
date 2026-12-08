@@ -522,6 +522,10 @@ body:not([data-chrome='tabs']) .tabs {
   animation: from-left 0.3s var(--ease);
 }
 
+.screen.is-fade {
+  animation: fade-up 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
 @keyframes from-right {
   from {
     opacity: 0;
@@ -3765,6 +3769,26 @@ a.note:active {
   background: radial-gradient(ellipse 70% 60% at 50% 55%, var(--stage-hi), var(--stage));
 }
 
+/* The home cards' vehicles turn slowly on the spot: a strip of 36 views, stepped through (renders.js). */
+.turntable {
+  display: block;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .turntable {
+    animation: turntable 5.4s steps(36) infinite;
+  }
+}
+
+/* Frame k sits at k/35 of the way along; 36 steps over 36/35 of the strip land on every frame once. */
+@keyframes turntable {
+  to {
+    background-position: calc(100% * 36 / 35) 0;
+  }
+}
+
 .fleetcard__name,
 .fleetcard__meta,
 .fleetcard__fare {
@@ -4282,7 +4306,6 @@ a.note:active {
   position: relative;
 }
 
-.fleetcard__3d,
 .farecard__3d {
   position: absolute;
   z-index: 1;
@@ -4293,11 +4316,6 @@ a.note:active {
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.04em;
-}
-
-.fleetcard__3d {
-  top: 8px;
-  right: 8px;
 }
 
 .farecard__view {
@@ -4367,20 +4385,44 @@ a.note:active {
 }
 
 .tabs a[aria-current='page'] .icon {
-  background: var(--tonal);
   color: var(--accent-ink);
 }
 
+/* ---------- Sliding pills (glide.js) ----------
+   One tinted pill per tab bar and per segmented selector, moved under the chosen option; it glides across
+   with a little overshoot, the way Material 3's indicators travel. Without the script the chosen option
+   keeps its own tint (the rules above), so nothing is lost. */
+.tabs__pill,
+.segmented__pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  background: var(--tonal);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.tabs {
+  position: absolute;
+}
+
+.segmented {
+  position: relative;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .tabs a[aria-current='page'] .icon {
-    animation: tab-pill 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  .tabs__pill,
+  .segmented__pill {
+    transition:
+      transform 0.42s cubic-bezier(0.3, 1.25, 0.5, 1),
+      width 0.42s cubic-bezier(0.3, 1.25, 0.5, 1);
   }
 }
 
-@keyframes tab-pill {
-  from {
-    transform: scaleX(0.6);
-  }
+/* With the pill there, the chosen option itself goes clear so the pill shows through as it moves. */
+.segmented:has(> .segmented__pill:not([hidden])) input:checked + span {
+  background: none;
 }
 
 .tabs__dot {
