@@ -3,6 +3,8 @@
 // Installable as a web app (see /app/manifest.webmanifest and /app/sw.js); screens are picked by the address hash,
 // so the phone's back button and gesture move between them like a native app.
 import '@fontsource-variable/archivo/wdth.css';
+import pinSvgRaw from '@phosphor-icons/core/assets/regular/map-pin.svg?raw';
+const PIN_SVG = pinSvgRaw.replace('<svg ', '<svg class="icon" aria-hidden="true" focusable="false" ');
 import { VEHICLES, ORDER, INCLUDED_KM, fare } from '../data.js';
 import { normalizePhone, showPhone } from '../booking.js';
 import { mountFigures } from '../figures.js';
@@ -485,7 +487,7 @@ function renderAddresses(arg) {
         <i class="addr__label" aria-hidden="true">${escapeHtml(addressName(a)[0])}</i>
         <span class="place__text"><strong>${escapeHtml(addressName(a))}</strong><small>${escapeHtml([a.house, a.place.label].filter(Boolean).join(', '))}</small></span>
       </a></li>`).join('')
-    : '<li class="empty"><p class="empty__title">No saved addresses</p><p>Save home, work or a shop, and book to it in one tap.</p></li>';
+    : '<li class="empty"><span class="empty__art" aria-hidden="true">' + PIN_SVG + '</span><p class="empty__title">No saved addresses</p><p>Save home, work or a shop, and book to it in one tap.</p></li>';
 }
 
 const addressForm = $('[data-address-form]');

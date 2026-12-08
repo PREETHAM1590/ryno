@@ -511,6 +511,7 @@
               <h2 class="sr-only" id="inbox-title">Notifications</h2>
               <ul class="inbox" data-inbox></ul>
               <div class="empty" data-inbox-empty hidden>
+                <span class="empty__art" aria-hidden="true"><i data-icon="bell-simple"></i></span>
                 <p class="empty__title">Nothing new</p>
                 <p>Updates about your trips show here: a driver assigned, arrived, delivered.</p>
               </div>
@@ -753,6 +754,8 @@
 
         <!-- Place search, full screen -->
         <div class="search" data-search hidden role="dialog" aria-modal="true" aria-labelledby="search-label">
+          <!-- The pickup and drop on a map above the fields; it folds away while typing. -->
+          <div class="search__map" aria-hidden="true"><div class="map" data-map="search"></div></div>
           <div class="search__bar">
             <button class="iconbtn" type="button" data-search-close aria-label="Back"><i data-icon="arrow-left"></i></button>
             <label class="sr-only" id="search-label" for="search-input">Search for a place</label>
@@ -764,11 +767,11 @@
               </div>
               <div class="search__single" data-search-single>
                 <input id="search-input" class="search__input" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search a place or address" data-search-input />
+                <button class="pair__locate" type="button" data-locate aria-label="Use my current location"><i data-icon="crosshair"></i></button>
               </div>
             </div>
           </div>
-          <button class="row" type="button" data-locate><i data-icon="crosshair"></i><span>Use my current location</span></button>
-          <button class="row" type="button" data-pick-map><i data-icon="map-trifold"></i><span>Choose on the map</span></button>
+          <button class="search__pickmap" type="button" data-pick-map><i data-icon="map-trifold"></i><span>Choose on the map</span><i data-icon="caret-right"></i></button>
           <div data-search-saved></div>
           <p class="search__note" data-search-note aria-live="polite"></p>
           <ul class="results" data-results></ul>
@@ -776,6 +779,7 @@
           <!-- Choose on the map: drag the map under the pin, then confirm the address it points at. -->
           <div class="mappick" data-mappick hidden>
             <div class="map mappick__map" data-map="pick" aria-label="Map: drag it to put the pin on the place"></div>
+            <span class="mappick__tip" data-mappick-tip aria-hidden="true">Your drop will be here</span>
             <span class="mappick__pin" aria-hidden="true"><i data-icon="map-pin" data-weight="fill"></i></span>
             <button class="iconbtn mappick__back" type="button" data-mappick-back aria-label="Back to search"><i data-icon="arrow-left"></i></button>
             <div class="mappick__card">
