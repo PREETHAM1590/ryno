@@ -34,6 +34,7 @@
          transition from the website then lands on the styled app, not a blank one. -->
     <link rel="stylesheet" href="/src/app/app.css" />
     <link rel="stylesheet" href="/src/flair.css" />
+    <link rel="stylesheet" href="/src/carton.css" />
     <style>
       /* Page transitions to and from the website. In the head, so the page has opted in before it shows. */
       @media (prefers-reduced-motion: no-preference) {
@@ -45,32 +46,22 @@
   </head>
   <body>
     <script>
-      // Shred: arriving from the website's Open the app, its orange sheet is here first, cut into strips
-      // that drop one by one and uncover the app (styles in app.css). Built before the app shows.
+      // Carton: arriving from the website's Open the app, the carton it was packed into is here first, shut and
+      // taped, and its flaps swing open on the app (carton.css). Built before the app shows.
       (() => {
         let go = false;
         try {
-          go = sessionStorage.getItem('bhejo-shred') === '1';
-          sessionStorage.removeItem('bhejo-shred');
+          go = sessionStorage.getItem('bhejo-carton') === '1';
+          sessionStorage.removeItem('bhejo-carton');
         } catch {}
         if (!go || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        const n = innerWidth < 600 ? 8 : 14;
+        const face = '<div class="carton__face"><span class="carton__stamp"><span class="carton__mark">bhejo<span>.</span></span><span class="carton__line">Goods delivery in Bengaluru</span></span></div><span class="carton__tape"></span>';
         const box = document.createElement('div');
-        box.className = 'shred';
+        box.className = 'carton carton--open';
         box.setAttribute('aria-hidden', 'true');
-        box.style.setProperty('--n', n);
-        for (let i = 0; i < n; i++) {
-          const s = document.createElement('div');
-          s.className = 'shred__strip';
-          s.style.setProperty('--i', i);
-          s.style.setProperty('--d', `${(Math.random() * 0.3).toFixed(2)}s`);
-          s.style.setProperty('--r', `${(Math.random() * 16 - 8).toFixed(1)}deg`);
-          s.style.setProperty('--x', `${Math.round(Math.random() * 60 - 30)}px`);
-          s.innerHTML = '<div class="shred__sheet"><span class="shred__mark">bhejo<span>.</span></span></div>';
-          box.append(s);
-        }
+        box.innerHTML = `<div class="carton__flap carton__flap--l">${face}</div><div class="carton__flap carton__flap--r">${face}</div>`;
         document.body.prepend(box);
-        setTimeout(() => box.remove(), 2000);
+        setTimeout(() => box.remove(), 1400);
       })();
     </script>
     <div class="desk">

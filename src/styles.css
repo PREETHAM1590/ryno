@@ -42,6 +42,19 @@ html {
   scroll-padding-top: var(--nav-h);
 }
 
+/* Nothing may push the page sideways on a phone: the pieces that slide in from the side start past the edge,
+   and the 3D views bleed into the margin. Clip, not hidden, so the sticky parts keep sticking. */
+html {
+  overflow-x: hidden;
+}
+
+@supports (overflow: clip) {
+  html,
+  body {
+    overflow-x: clip;
+  }
+}
+
 body {
   margin: 0;
   background: var(--concrete);
@@ -1016,7 +1029,7 @@ h3 {
 
 .fares__grid {
   display: grid;
-  grid-template-columns: 5fr 6fr;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   gap: clamp(40px, 7vw, 112px);
   align-items: start;
 }
@@ -1499,10 +1512,12 @@ h3 {
 
 .rig__view {
   display: block;
-  width: calc(100% + 48px);
+  /* Bleeds into the page margin on both sides, never further than the margin is wide. */
+  --bleed: min(24px, var(--gutter));
+  width: calc(100% + 2 * var(--bleed));
   max-width: none;
   aspect-ratio: 16 / 10;
-  margin: -64px -24px -20px;
+  margin: -64px calc(-1 * var(--bleed)) -20px;
   touch-action: pan-y;
   cursor: grab;
 }
@@ -2184,35 +2199,6 @@ html:has(.book[open]) {
   }
 }
 
-/* Open the app: the sheet fed down over the page before the app shreds it (main.js, app.css). */
-.shredder {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: grid;
-  place-items: center;
-  background: var(--accent);
-  color: #fff;
-  animation: shredder-feed 0.42s cubic-bezier(0.32, 0.72, 0, 1) both;
-}
-
-.shredder__mark {
-  font-size: clamp(3rem, 10vw, 7rem);
-  font-weight: 700;
-  font-stretch: 118%;
-  letter-spacing: -0.04em;
-}
-
-.shredder__mark span {
-  color: #111214;
-}
-
-@keyframes shredder-feed {
-  from {
-    transform: translateY(-100%);
-  }
-}
-
 .closing {
   /* Page colour, so it reads apart from the services band on surface just above it. */
   padding-block: clamp(64px, 9vw, 120px);
@@ -2371,7 +2357,7 @@ html:has(.book[open]) {
 
   .services__grid,
   .fares__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .services__head {

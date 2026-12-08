@@ -1,0 +1,186 @@
+/* ---------- Open the app: a carton ----------
+   On the website (main.js) the carton's two flaps fold shut over the page and a strip of tape runs down the
+   seam; the app (app/index.html) arrives with the carton still shut and swings the flaps open, splitting the
+   tape, with the app inside. Only transform and opacity move, so it stays smooth while the app starts. */
+
+.carton {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  /* Close enough that the flaps visibly fold up toward you as they open. */
+  perspective: 110vw;
+  pointer-events: none;
+}
+
+/* Inside the box: its walls in shadow, seen as the flaps open. */
+.carton::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 80% 70% at 50% 50%, transparent 55%, rgb(70 40 15 / 0.45));
+}
+
+.carton__flap {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  backface-visibility: hidden;
+  will-change: transform;
+}
+
+.carton__flap--l {
+  transform-origin: left center;
+}
+
+.carton__flap--r {
+  transform-origin: right center;
+}
+
+/* Each flap holds the whole face, so the stamp runs across the seam. */
+.carton__face {
+  position: absolute;
+  inset-block: 0;
+  width: 100vw;
+  display: grid;
+  place-items: center;
+  background:
+    repeating-linear-gradient(180deg, rgb(90 55 20 / 0.035) 0 2px, transparent 2px 7px),
+    linear-gradient(160deg, #d6a56c, #c38f55 55%, #b98446);
+  color: #4a2c12;
+}
+
+.carton__flap--l .carton__face {
+  left: 0;
+}
+
+.carton__flap--r .carton__face {
+  right: 0;
+}
+
+/* The fold along each hinge, a little darker. */
+.carton__flap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(60 30 5 / 0.22), transparent 18%);
+}
+
+.carton__flap--r::after {
+  background: linear-gradient(270deg, rgb(60 30 5 / 0.22), transparent 18%);
+}
+
+.carton__stamp {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  opacity: 0.82;
+}
+
+.carton__mark {
+  font-size: clamp(3rem, 12vw, 7rem);
+  font-weight: 700;
+  font-stretch: 118%;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.carton__mark span {
+  color: #e03a12;
+}
+
+.carton__line {
+  font-size: clamp(0.75rem, 2.6vw, 1rem);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* Half the tape on each flap, at the seam, so opening the flaps splits it. */
+.carton__tape {
+  position: absolute;
+  inset-block: 0;
+  z-index: 1;
+  width: clamp(22px, 6vw, 40px);
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / 0.18), transparent 40%),
+    rgb(232 205 160 / 0.82);
+  transform-origin: top;
+}
+
+.carton__flap--l .carton__tape {
+  right: 0;
+  box-shadow: inset -1px 0 rgb(60 30 5 / 0.25);
+}
+
+.carton__flap--r .carton__tape {
+  left: 0;
+}
+
+/* Website: the flaps fold shut, then the tape runs down the seam. */
+.carton--close .carton__flap--l {
+  animation: carton-shut-l 0.46s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+
+.carton--close .carton__flap--r {
+  animation: carton-shut-r 0.46s cubic-bezier(0.3, 0.7, 0.2, 1) 0.05s both;
+}
+
+.carton--close .carton__tape {
+  animation: carton-tape 0.22s cubic-bezier(0.4, 0, 0.2, 1) 0.46s both;
+}
+
+.carton--close::before {
+  opacity: 0;
+}
+
+/* App: a beat shut, then the flaps swing up and over, the inside of the box fading as they go. */
+.carton--open .carton__flap--l {
+  animation: carton-open-l 0.72s cubic-bezier(0.55, 0, 0.25, 1) 0.18s both;
+}
+
+.carton--open .carton__flap--r {
+  animation: carton-open-r 0.72s cubic-bezier(0.55, 0, 0.25, 1) 0.24s both;
+}
+
+.carton--open::before {
+  animation: carton-inside 0.5s ease-out 0.6s both;
+}
+
+/* Left hinge: a negative turn brings its free edge toward the viewer; the right flap mirrors it. */
+@keyframes carton-shut-l {
+  from {
+    transform: rotateY(-100deg);
+  }
+}
+
+@keyframes carton-shut-r {
+  from {
+    transform: rotateY(100deg);
+  }
+}
+
+@keyframes carton-tape {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes carton-open-l {
+  to {
+    transform: rotateY(-100deg);
+  }
+}
+
+@keyframes carton-open-r {
+  to {
+    transform: rotateY(100deg);
+  }
+}
+
+@keyframes carton-inside {
+  to {
+    opacity: 0;
+  }
+}
