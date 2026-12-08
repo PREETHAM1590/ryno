@@ -461,6 +461,111 @@ body:not([data-chrome='tabs']) .tabs {
   }
 }
 
+/* ---------- Page turns ----------
+   With view transitions (see pageTurn in ui.js) both screens move at once, as in a phone's own apps:
+   forward, the next screen slides in over the last, which drifts a third aside and dims; back, the top
+   screen slides off to the right and the one under it comes back. Between tabs, a quick cross-fade. */
+
+[data-device] {
+  view-transition-name: phone;
+}
+
+/* The page around the phone does not move. */
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(phone) {
+  animation: none;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+::view-transition-image-pair(phone) {
+  isolation: isolate;
+  background: var(--surface);
+}
+
+::view-transition-old(phone),
+::view-transition-new(phone) {
+  mix-blend-mode: normal;
+  height: 100%;
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  animation-fill-mode: both;
+}
+
+[data-turn='forward']::view-transition-old(phone) {
+  animation-name: turn-aside;
+}
+
+[data-turn='forward']::view-transition-new(phone) {
+  animation-name: turn-in;
+  box-shadow: -18px 0 36px rgb(0 0 0 / 0.28);
+}
+
+/* Back: the screen being left stays on top and slides away. */
+[data-turn='back']::view-transition-old(phone) {
+  z-index: 1;
+  animation-name: turn-out;
+  box-shadow: -18px 0 36px rgb(0 0 0 / 0.28);
+}
+
+[data-turn='back']::view-transition-new(phone) {
+  animation-name: turn-return;
+}
+
+[data-turn='fade']::view-transition-old(phone) {
+  animation: fade-away 0.16s ease-out both;
+}
+
+[data-turn='fade']::view-transition-new(phone) {
+  animation: fade-up 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) 0.06s both;
+}
+
+@keyframes turn-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes turn-aside {
+  to {
+    transform: translateX(-30%);
+    filter: brightness(0.6);
+  }
+}
+
+@keyframes turn-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes turn-return {
+  from {
+    transform: translateX(-30%);
+    filter: brightness(0.6);
+  }
+}
+
+@keyframes fade-away {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
 main {
   display: flex;
   flex-direction: column;

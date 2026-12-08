@@ -175,13 +175,27 @@ export function route() {
   const screen = overlay ? overlay.on(arg) : name;
   const cfg = SCREENS[screen];
 
+  // How the new screen arrives: between tabs it fades; otherwise it is pushed in from the right, or slides
+  // back from the left. A step that replaces the one before (welcome, sign-in, the code) still moves forward.
+  let motion = 'none';
+  if (shown && shown !== screen && !reducedMotion) {
+    if (cfg.tab && SCREENS[shown]?.tab) motion = 'fade';
+    else motion = direction === 'back' ? 'back' : 'forward';
+  }
+  const update = (slide) => show(screen, cfg, overlay, arg, name, motion, slide);
+  if (motion !== 'none' && typeof document.startViewTransition === 'function') pageTurn(motion, update);
+  else update(motion);
+}
+
+function show(screen, cfg, overlay, arg, name, motion, slide = motion) {
   if (shown !== screen) {
     for (const el of $$('[data-screen]')) el.hidden = el.dataset.screen !== screen;
     const el = $(`[data-screen="${screen}"]`);
     el.classList.remove('is-forward', 'is-back');
-    if (shown && direction !== 'none' && !reducedMotion) {
+    // Without view transitions: the new screen alone slides in.
+    if (slide === 'forward' || slide === 'back') {
       void el.offsetWidth;
-      el.classList.add(direction === 'forward' ? 'is-forward' : 'is-back');
+      el.classList.add(slide === 'forward' ? 'is-forward' : 'is-back');
     }
     $('[data-scroller]').scrollTop = 0;
     shown = screen;
@@ -209,6 +223,23 @@ export function route() {
 
 const afterRoute = [];
 export const onRoute = (fn) => afterRoute.push(fn);
+
+// ---------- Page turns ----------
+// The browser keeps a picture of the screen being left while the next one is drawn, so both move together:
+// the next screen slides over the last, which drifts aside and dims (app.css, "Page turns").
+let turning = null;
+function pageTurn(motion, update) {
+  const root = document.documentElement;
+  turning?.skipTransition();
+  root.dataset.turn = motion;
+  const t = document.startViewTransition(() => update('none'));
+  turning = t;
+  t.finished.finally(() => {
+    if (turning !== t) return;
+    turning = null;
+    delete root.dataset.turn;
+  });
+}
 
 $('[data-back]').addEventListener('click', () => back(SCREENS[shown]?.up ?? '#/home'));
 addEventListener('hashchange', route);
