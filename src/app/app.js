@@ -544,15 +544,12 @@ async function renderShowroom(arg) {
   $('[data-sr-meta]').textContent = `Up to ${v.payload} · ${v.space}`;
   $('[data-sr-price]').innerHTML = `<small>from</small> ${rupees(v.base)}`;
   $('[data-sr-line]').textContent = v.line;
-  $('[data-sr-bay-text]').textContent = `Open the ${v.gate.name}`;
   $('[data-sr-rates]').innerHTML = [
     [`Base, first ${INCLUDED_KM} km`, rupees(v.base)],
     ['Every km after', rupees(v.perKm)],
     ['Loading helper', v.helper ? rupees(v.helper) : 'Not offered'],
     ['Average in city traffic', `${v.avgKmh} km/h`],
   ].map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join('');
-  for (const b of $$('[data-sr-bay], [data-sr-lights], [data-sr-drive]')) b.setAttribute('aria-pressed', 'false');
-  $('[data-sr-stage]').classList.remove('is-night');
   $('[data-sr-load]').value = 100;
   renderLoad();
 
@@ -582,19 +579,7 @@ function renderLoad() {
   $('[data-sr-load-out]').textContent = kg >= 1000 ? `${(kg / 1000).toFixed(1)} tonnes of ${v.payload}` : `${kg} kg of ${v.payload}`;
   showroom?.setLoad(f);
 }
-function toggle(btn) {
-  const on = btn.getAttribute('aria-pressed') !== 'true';
-  btn.setAttribute('aria-pressed', String(on));
-  return on;
-}
 $('[data-sr-load]').addEventListener('input', renderLoad);
-$('[data-sr-bay]').addEventListener('click', (e) => showroom?.setBay(toggle(e.currentTarget)));
-$('[data-sr-lights]').addEventListener('click', (e) => {
-  const on = toggle(e.currentTarget);
-  $('[data-sr-stage]').classList.toggle('is-night', on);
-  showroom?.setLights(on);
-});
-$('[data-sr-drive]').addEventListener('click', (e) => showroom?.setDrive(toggle(e.currentTarget)));
 $('[data-sr-book]').addEventListener('click', () => {
   book.vehicle = shownVehicle;
   go('#/book');

@@ -4118,11 +4118,6 @@ a.note:active {
   transition: background 0.6s var(--ease);
 }
 
-/* Night: the stage goes dark so the vehicle's own lamps carry it. */
-.showroom__stage.is-night {
-  background: radial-gradient(ellipse 65% 55% at 50% 62%, #2a2f3a, #0d0f13);
-}
-
 .showroom__canvas {
   display: block;
   width: 100%;
@@ -4205,36 +4200,6 @@ a.note:active {
   font-size: 0.75rem;
   font-weight: 400;
   color: var(--ink-3);
-}
-
-.showroom__controls {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.tool {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  padding: 12px 6px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-control);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  text-align: center;
-  transition: background 0.2s, border-color 0.2s, color 0.2s;
-}
-
-.tool .icon {
-  width: 22px;
-  height: 22px;
-}
-
-.tool[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
-  color: var(--accent-ink);
 }
 
 .fleetcard {
