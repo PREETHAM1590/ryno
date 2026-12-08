@@ -3850,7 +3850,7 @@ a.note:active {
 .service--movers .service__text {
   position: relative;
   z-index: 1;
-  max-width: 55%;
+  max-width: 48%;
   align-content: start;
   gap: 4px;
 }
@@ -3873,9 +3873,9 @@ a.note:active {
 
 .service__art {
   position: absolute;
-  right: -28px;
-  bottom: -14px;
-  width: 62%;
+  right: 4px;
+  bottom: 0;
+  width: 54%;
 }
 
 .service__pic {
