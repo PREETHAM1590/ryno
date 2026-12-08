@@ -756,12 +756,34 @@
           <div class="search__bar">
             <button class="iconbtn" type="button" data-search-close aria-label="Back"><i data-icon="arrow-left"></i></button>
             <label class="sr-only" id="search-label" for="search-input">Search for a place</label>
-            <input id="search-input" class="search__input" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search a place or address" data-search-input />
+            <div class="search__fields">
+              <!-- Pickup and drop together: the one being searched holds the input, the other is a tap away. -->
+              <div class="pair" data-search-pair hidden>
+                <div class="pair__row"><span class="route__dot route__dot--pickup" aria-hidden="true"></span><span class="pair__slot" data-pair-slot="pickup"></span></div>
+                <div class="pair__row"><span class="route__dot route__dot--drop" aria-hidden="true"></span><span class="pair__slot" data-pair-slot="drop"></span></div>
+              </div>
+              <div class="search__single" data-search-single>
+                <input id="search-input" class="search__input" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search a place or address" data-search-input />
+              </div>
+            </div>
           </div>
           <button class="row" type="button" data-locate><i data-icon="crosshair"></i><span>Use my current location</span></button>
+          <button class="row" type="button" data-pick-map><i data-icon="map-trifold"></i><span>Choose on the map</span></button>
           <div data-search-saved></div>
           <p class="search__note" data-search-note aria-live="polite"></p>
           <ul class="results" data-results></ul>
+
+          <!-- Choose on the map: drag the map under the pin, then confirm the address it points at. -->
+          <div class="mappick" data-mappick hidden>
+            <div class="map mappick__map" data-map="pick" aria-label="Map: drag it to put the pin on the place"></div>
+            <span class="mappick__pin" aria-hidden="true"><i data-icon="map-pin" data-weight="fill"></i></span>
+            <button class="iconbtn mappick__back" type="button" data-mappick-back aria-label="Back to search"><i data-icon="arrow-left"></i></button>
+            <div class="mappick__card">
+              <p class="mappick__kind" data-mappick-kind>Pickup</p>
+              <p class="mappick__place" data-mappick-place aria-live="polite">Move the map to put the pin on the place</p>
+              <button class="btn btn--wide" type="button" data-mappick-confirm disabled>Confirm</button>
+            </div>
+          </div>
         </div>
 
         <!-- Address details for a pickup, stop or drop -->
