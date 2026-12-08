@@ -2118,6 +2118,35 @@ html:has(.book[open]) {
   }
 }
 
+/* Open the app: the sheet fed down over the page before the app shreds it (main.js, app.css). */
+.shredder {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: #fff;
+  animation: shredder-feed 0.42s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.shredder__mark {
+  font-size: clamp(3rem, 10vw, 7rem);
+  font-weight: 700;
+  font-stretch: 118%;
+  letter-spacing: -0.04em;
+}
+
+.shredder__mark span {
+  color: #111214;
+}
+
+@keyframes shredder-feed {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
 .closing {
   /* Page colour, so it reads apart from the services band on surface just above it. */
   padding-block: clamp(64px, 9vw, 120px);

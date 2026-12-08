@@ -1084,3 +1084,31 @@ for (const a of $$('[data-pocket-go]')) {
 }
 // Coming back with the browser's Back button: the phone is an ordinary phone again.
 window.addEventListener('pageshow', () => pocket?.classList.remove('is-leaving'));
+
+// Open the app shreds the website: an orange sheet is fed down over the page here, and the app, on arrival,
+// cuts it into strips that fall away (the shred in app/index.html and app.css). The flag tells the app to.
+let shredding = false;
+for (const a of $$('[data-shred]')) {
+  a.addEventListener('click', (e) => {
+    if (reducedMotion || shredding || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    shredding = true;
+    try {
+      sessionStorage.setItem('bhejo-shred', '1');
+    } catch {}
+    const sheet = document.createElement('div');
+    sheet.className = 'shredder';
+    sheet.setAttribute('aria-hidden', 'true');
+    sheet.innerHTML = '<span class="shredder__mark">bhejo<span>.</span></span>';
+    document.body.append(sheet);
+    sheet.addEventListener('animationend', () => location.assign(a.href), { once: true });
+  });
+}
+// The sheet already covers the page, so no cross-fade on the way out: the shred is the transition.
+window.addEventListener('pageswap', (e) => {
+  if (shredding) e.viewTransition?.skipTransition();
+});
+window.addEventListener('pageshow', () => {
+  shredding = false;
+  document.querySelector('.shredder')?.remove();
+});

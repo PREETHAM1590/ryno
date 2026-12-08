@@ -42,6 +42,35 @@
     </style>
   </head>
   <body>
+    <script>
+      // Shred: arriving from the website's Open the app, its orange sheet is here first, cut into strips
+      // that drop one by one and uncover the app (styles in app.css). Built before the app shows.
+      (() => {
+        let go = false;
+        try {
+          go = sessionStorage.getItem('bhejo-shred') === '1';
+          sessionStorage.removeItem('bhejo-shred');
+        } catch {}
+        if (!go || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const n = innerWidth < 600 ? 8 : 14;
+        const box = document.createElement('div');
+        box.className = 'shred';
+        box.setAttribute('aria-hidden', 'true');
+        box.style.setProperty('--n', n);
+        for (let i = 0; i < n; i++) {
+          const s = document.createElement('div');
+          s.className = 'shred__strip';
+          s.style.setProperty('--i', i);
+          s.style.setProperty('--d', `${(Math.random() * 0.3).toFixed(2)}s`);
+          s.style.setProperty('--r', `${(Math.random() * 16 - 8).toFixed(1)}deg`);
+          s.style.setProperty('--x', `${Math.round(Math.random() * 60 - 30)}px`);
+          s.innerHTML = '<div class="shred__sheet"><span class="shred__mark">bhejo<span>.</span></span></div>';
+          box.append(s);
+        }
+        document.body.prepend(box);
+        setTimeout(() => box.remove(), 2000);
+      })();
+    </script>
     <div class="desk">
       <aside class="desk__side">
         <a class="wordmark" href="/">bhejo<span>.</span></a>
