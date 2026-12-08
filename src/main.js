@@ -1085,7 +1085,7 @@ for (const a of $$('[data-pocket-go]')) {
 // Coming back with the browser's Back button: the phone is an ordinary phone again.
 window.addEventListener('pageshow', () => pocket?.classList.remove('is-leaving'));
 
-// Open the app shreds the website: an orange sheet is fed down over the page here, and the app, on arrival,
+// Open the app, and tapping the phone, shred the website: an orange sheet is fed down over the page here, and the app, on arrival,
 // cuts it into strips that fall away (the shred in app/index.html and app.css). The flag tells the app to.
 let shredding = false;
 for (const a of $$('[data-shred]')) {
