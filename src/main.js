@@ -1072,26 +1072,15 @@ for (const h of document.querySelectorAll('.route h2, .fares h2, .services h2, .
 const tickerEl = $('[data-ticker]');
 if (tickerEl) mountTicker(tickerEl);
 
-// The app in your pocket: the phone shows the app's splash and asks to be tapped; tapped, the real app
-// loads inside it. Only then, so its first launch (drawing the 3D fleet) never slows the page.
+// The app in your pocket: the phone and the buttons beside it open the app. On the way, the phone on screen
+// is named for the page transition, so it grows into the app's own phone (styles.css, app.css).
 const pocket = $('[data-pocket]');
-function openPocketApp() {
-  if (!pocket || pocket.classList.contains('is-live')) return;
-  const app = document.createElement('iframe');
-  app.className = 'pocket__app';
-  app.src = '/app/#/welcome';
-  app.title = 'The Bhejo app, running live';
-  app.allow = 'geolocation; clipboard-write; web-share';
-  pocket.replaceChildren(app);
-  pocket.classList.add('is-live');
-  $('[data-pocket-caption]').innerHTML = 'Running live. <a href="/app/" target="_blank" rel="noopener">Open it full screen</a>';
-  app.addEventListener('load', () => app.focus(), { once: true });
-  // From the text link, bring the phone into view first.
-  const box = pocket.getBoundingClientRect();
-  if (box.top < 0 || box.bottom > window.innerHeight) {
-    const y = box.top + window.scrollY - (window.innerHeight - box.height) / 2;
-    if (smooth) smooth.to(y);
-    else window.scrollTo({ top: y, behavior: reducedMotion ? 'auto' : 'smooth' });
-  }
+for (const a of $$('[data-pocket-go]')) {
+  a.addEventListener('click', (e) => {
+    if (!pocket || a.target === '_blank' || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const box = pocket.getBoundingClientRect();
+    if (box.bottom > 0 && box.top < window.innerHeight) pocket.classList.add('is-leaving');
+  });
 }
-for (const b of $$('[data-pocket-try]')) b.addEventListener('click', openPocketApp);
+// Coming back with the browser's Back button: the phone is an ordinary phone again.
+window.addEventListener('pageshow', () => pocket?.classList.remove('is-leaving'));

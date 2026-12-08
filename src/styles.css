@@ -23,9 +23,7 @@
   --accent-press: #bf2d0a;
 
   --gutter: clamp(20px, 5vw, 56px);
-  /* The "Try the Android app" strip sits on top of the nav; everything placed under the nav counts both. */
-  --promo-h: 36px;
-  --nav-h: calc(56px + var(--promo-h));
+  --nav-h: 56px;
   --r-control: 12px;
   --r-tile: 16px;
 
@@ -252,76 +250,11 @@ h3 {
   border-bottom-color: var(--line);
 }
 
-/* The strip on top of the nav: the whole of it opens the app. */
-.promo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  height: var(--promo-h);
-  padding-inline: var(--gutter);
-  background: var(--accent);
-  color: #fff;
-  font-size: 0.875rem;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.promo:hover {
-  background: var(--accent-press);
-}
-
-.promo:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: -4px;
-}
-
-.promo .icon {
-  flex: none;
-  width: 18px;
-  height: 18px;
-}
-
-.promo__text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.promo__text strong {
-  font-weight: 600;
-}
-
-.promo__more {
-  opacity: 0.85;
-}
-
-.promo__go {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 12px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.18);
-  font-weight: 600;
-}
-
-.promo__go .icon {
-  width: 14px;
-  height: 14px;
-}
-
-@media (max-width: 640px) {
-  .promo__more {
-    display: none;
-  }
-}
-
 .nav__inner {
   display: flex;
   align-items: center;
   gap: 32px;
-  height: calc(100% - var(--promo-h));
+  height: 100%;
   max-width: 1240px;
   margin-inline: auto;
   padding-inline: var(--gutter);
@@ -1959,7 +1892,8 @@ html:has(.book[open]) {
   padding-block: clamp(72px, 10vw, 136px);
   background: var(--panel);
   color: #fff;
-  overflow: hidden;
+  /* Clip, not hidden: hidden would make this the scroller the phone's slant follows, and it never scrolls. */
+  overflow: clip;
 }
 
 .pocket__grid {
@@ -2002,52 +1936,99 @@ html:has(.book[open]) {
   font-size: 0.8125rem;
 }
 
+/* The store buttons, under Open the app: light on the dark band. */
+.pocket .apps {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top-color: rgb(255 255 255 / 0.12);
+}
+
+.pocket .apps__label {
+  color: rgb(255 255 255 / 0.6);
+}
+
+.pocket .store {
+  background: #fff;
+  color: #111214;
+}
+
+@media (hover: hover) {
+  .pocket .store:hover {
+    background: #e7e7e4;
+  }
+}
+
 .pocket__stage {
   display: grid;
   justify-items: center;
   gap: 16px;
   perspective: 1400px;
+  /* The phone's slant follows this box through the viewport. */
+  view-timeline: --pocket block;
 }
 
-/* The phone: a 375 by 780 app shown at four fifths, in a dark bezel, hung at a slight angle that
-   straightens when the pointer comes near or the app is opened. */
+/* The phone: the app's splash in a dark bezel, and a link to the app. It comes into view slanted, lies
+   flat in the middle of the screen and slants the other way as it leaves. */
 .pocket__phone {
   position: relative;
+  display: block;
   width: 320px;
   height: 644px;
   padding: 10px;
   border-radius: 46px;
   background: #050506;
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12), 0 40px 80px rgb(0 0 0 / 0.5);
-  transform: rotateY(-14deg) rotateX(4deg);
-  transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-.pocket__stage:hover .pocket__phone,
-.pocket__phone.is-live {
-  transform: none;
+.pocket__phone:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 6px;
 }
 
-.pocket__poster,
-.pocket__app {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  border-radius: 36px;
-  overflow: hidden;
+/* Opening the app: this phone grows into the app's own phone (the transition is in the app's CSS). */
+.pocket__phone.is-leaving {
+  view-transition-name: phone;
 }
 
-/* Before it is opened: the app's own splash, and an invitation to tap. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .pocket__phone {
+      animation: phone-slant linear both;
+      animation-timeline: --pocket;
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+
+@keyframes phone-slant {
+  0% {
+    transform: rotateX(26deg) rotateY(-18deg) rotateZ(4deg) scale(0.9);
+  }
+  42%,
+  58% {
+    transform: none;
+  }
+  100% {
+    transform: rotateX(-20deg) rotateY(16deg) rotateZ(-3deg) scale(0.92);
+  }
+}
+
+/* The app's own splash, and an invitation to tap. */
 .pocket__poster {
   position: relative;
   display: grid;
   align-content: center;
   justify-items: center;
   gap: 10px;
+  width: 100%;
+  height: 100%;
+  border-radius: 36px;
+  overflow: hidden;
   background: radial-gradient(ellipse 80% 60% at 50% 35%, #2a1a14, #0d0d0f 70%);
   color: #fff;
-  cursor: pointer;
 }
 
 .pocket__mark {
@@ -2091,8 +2072,8 @@ html:has(.book[open]) {
   height: 20px;
 }
 
-.pocket__poster:hover .pocket__cta,
-.pocket__poster:focus-visible .pocket__cta {
+.pocket__phone:hover .pocket__cta,
+.pocket__phone:focus-visible .pocket__cta {
   background: var(--accent-press);
 }
 
@@ -2125,35 +2106,15 @@ html:has(.book[open]) {
   }
 }
 
-/* Opened: the real app, 375 wide like a phone, shrunk to fit the bezel. */
-.pocket__app {
-  width: 375px;
-  height: 780px;
-  border-radius: 45px;
-  transform: scale(0.8);
-  transform-origin: 0 0;
-  background: #0d0d0f;
-}
-
 .pocket__caption {
   color: rgb(255 255 255 / 0.55);
   font-size: 0.8125rem;
   text-align: center;
 }
 
-.pocket__caption a {
-  color: #fff;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 @media (max-width: 860px) {
   .pocket__grid {
     grid-template-columns: 1fr;
-  }
-
-  .pocket__phone {
-    transform: none;
   }
 }
 

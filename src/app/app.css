@@ -470,17 +470,40 @@ body:not([data-chrome='tabs']) .tabs {
   view-transition-name: phone;
 }
 
-/* The page around the phone does not move. */
-::view-transition-old(root) {
+/* Arriving from the website (opted in, and data-arrive set, in app/index.html's head): the website fades
+   out, the app fades in, and the phone there grows and straightens into this one. */
+
+[data-arrive]::view-transition-group(*) {
+  animation-duration: 0.7s;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+[data-arrive]::view-transition-old(root) {
+  animation: fade-away 0.35s ease-out both;
+}
+
+[data-arrive]::view-transition-new(root) {
+  animation: fade-up 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both;
+}
+
+[data-arrive]::view-transition-image-pair(phone) {
+  background: none;
+}
+
+/* Inside the app, the page around the phone does not move. */
+html:not([data-arrive])::view-transition-old(root) {
   display: none;
 }
 
-::view-transition-new(root) {
+html:not([data-arrive])::view-transition-new(root) {
+  animation: none;
+}
+
+html:not([data-arrive])::view-transition-group(phone) {
   animation: none;
 }
 
 ::view-transition-group(phone) {
-  animation: none;
   border-radius: inherit;
   overflow: hidden;
 }

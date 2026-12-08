@@ -20,7 +20,22 @@
         try { saved = localStorage.getItem('bhejo-theme'); } catch {}
         document.documentElement.dataset.theme = saved ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       })();
+      // Arriving from the website with a page transition: app.css styles it while data-arrive is set.
+      addEventListener('pagereveal', (e) => {
+        if (!e.viewTransition) return;
+        const html = document.documentElement;
+        html.dataset.arrive = '';
+        e.viewTransition.finished.finally(() => delete html.dataset.arrive);
+      });
     </script>
+    <style>
+      /* Page transitions to and from the website. In the head, so the page has opted in before it shows. */
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition {
+          navigation: auto;
+        }
+      }
+    </style>
   </head>
   <body>
     <div class="desk">

@@ -15,16 +15,20 @@
         document.documentElement.dataset.theme = saved ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       })();
     </script>
+    <style>
+      /* Going to the app (and back) is one page turn, not a blink: the pages cross-fade and, from the phone
+         in the App section, that phone grows into the app's. In the head, so it holds before the page shows. */
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition {
+          navigation: auto;
+        }
+      }
+    </style>
   </head>
   <body>
     <a class="skip" href="#services">Skip to content</a>
 
     <header class="nav" data-nav>
-      <a class="promo" href="/app/">
-        <i data-icon="android-logo" data-weight="fill"></i>
-        <span class="promo__text"><strong>Try the Bhejo Android app</strong><span class="promo__more"> · book and track a trip from your phone</span></span>
-        <span class="promo__go">Open the app <i data-icon="arrow-right" data-weight="bold"></i></span>
-      </a>
       <div class="nav__inner">
         <a class="wordmark" href="#top" aria-label="Bhejo, back to top">bhejo<span>.</span></a>
         <nav class="nav__links" aria-label="Sections">
@@ -285,23 +289,35 @@
           <div class="pocket__text">
             <p class="pocket__eyebrow">The Bhejo app</p>
             <h2 id="pocket-title">Bhejo in your pocket.</h2>
-            <p class="pocket__lede">Book a vehicle, watch it come to you on the map and keep every receipt. The phone here runs the real app: tap it and try a booking.</p>
+            <p class="pocket__lede">Book a vehicle, watch it come to you on the map and keep every receipt. Tap the phone to open the app.</p>
             <div class="pocket__actions">
-              <a class="btn btn--primary wiggle" href="/app/">Open the app <i data-icon="arrow-right" data-weight="bold"></i></a>
-              <button class="textlink" type="button" data-pocket-try><i data-icon="hand-tap"></i> Try it on this page</button>
+              <a class="btn btn--primary wiggle" href="/app/" data-pocket-go>Open the app <i data-icon="arrow-right" data-weight="bold"></i></a>
+            </div>
+            <div class="apps">
+              <p class="apps__label">Book and track from your phone</p>
+              <div class="apps__row">
+                <a class="store" href="https://apps.apple.com/" target="_blank" rel="noopener" data-store="ios">
+                  <i data-icon="apple-logo" data-weight="fill"></i>
+                  <span><small>Download on the</small> App Store</span>
+                </a>
+                <a class="store" href="/app/" data-store="android" data-pocket-go>
+                  <i data-icon="google-play-logo" data-weight="fill"></i>
+                  <span><small>Get it on</small> Google Play</span>
+                </a>
+              </div>
             </div>
             <p class="pocket__note">Trips in the app are a demo: the driver and the drive are simulated.</p>
           </div>
           <div class="pocket__stage">
-            <div class="pocket__phone" data-pocket>
-              <button class="pocket__poster" type="button" data-pocket-try aria-label="Try the Bhejo app on this page">
+            <a class="pocket__phone" href="/app/" data-pocket data-pocket-go aria-label="Open the Bhejo app">
+              <span class="pocket__poster">
                 <span class="pocket__mark">bhejo<span>.</span></span>
                 <span class="pocket__line">Goods delivery in Bengaluru</span>
                 <span class="pocket__route" aria-hidden="true"></span>
-                <span class="pocket__cta"><i data-icon="hand-tap"></i> Tap to try the app</span>
-              </button>
-            </div>
-            <p class="pocket__caption" data-pocket-caption>A live preview: the same app that installs on an Android phone</p>
+                <span class="pocket__cta"><i data-icon="hand-tap"></i> Tap to open the app</span>
+              </span>
+            </a>
+            <p class="pocket__caption">The same app that installs on an Android phone</p>
           </div>
         </div>
       </section>
@@ -312,19 +328,6 @@
           <div class="closing__actions">
             <a class="btn btn--primary wiggle" href="#fares">Get a fare <i data-icon="arrow-right" data-weight="bold"></i></a>
             <a class="textlink" href="mailto:hello@bhejo.in"><i data-icon="envelope-simple"></i> hello@bhejo.in</a>
-          </div>
-          <div class="apps">
-            <p class="apps__label">Book and track from your phone</p>
-            <div class="apps__row">
-              <a class="store" href="https://apps.apple.com/" target="_blank" rel="noopener" data-store="ios">
-                <i data-icon="apple-logo" data-weight="fill"></i>
-                <span><small>Download on the</small> App Store</span>
-              </a>
-              <a class="store" href="/app/" data-store="android">
-                <i data-icon="google-play-logo" data-weight="fill"></i>
-                <span><small>Get it on</small> Google Play</span>
-              </a>
-            </div>
           </div>
         </div>
       </section>
