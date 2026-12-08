@@ -139,7 +139,16 @@
 
             <!-- ===== Sign in ===== -->
             <section class="screen screen--full auth" data-screen="login" hidden aria-labelledby="login-title">
-              <span class="auth__mark" aria-hidden="true"></span>
+              <!-- The fleet on the road, waiting at the kerb for the pickup pin. -->
+              <div class="authhero" aria-hidden="true">
+                <span class="wordmark authhero__mark">bhejo<span>.</span></span>
+                <div class="authhero__scene">
+                  <span class="authhero__pin"><i data-icon="map-pin" data-weight="fill"></i></span>
+                  <div class="authhero__fleet" data-auth-fleet></div>
+                  <span class="authhero__road"></span>
+                </div>
+              </div>
+              <div class="authsteps" aria-hidden="true"><span class="is-on"></span><span></span><span></span></div>
               <h2 class="auth__title" id="login-title">Sign in with your mobile number</h2>
               <p class="auth__lead">We send a 4-digit code to check it is your phone.</p>
               <form class="auth__form" data-login novalidate>
@@ -157,6 +166,8 @@
 
             <section class="screen screen--full auth" data-screen="verify" hidden aria-labelledby="verify-title">
               <button class="iconbtn auth__back" type="button" data-verify-back aria-label="Change number"><i data-icon="arrow-left"></i></button>
+              <div class="authsteps" aria-hidden="true"><span class="is-on"></span><span class="is-on"></span><span></span></div>
+              <span class="authart" aria-hidden="true"><i data-icon="chat-circle-dots" data-weight="fill"></i><span class="authart__badge"><i data-icon="device-mobile" data-weight="fill"></i></span></span>
               <h2 class="auth__title" id="verify-title">Enter the code</h2>
               <p class="auth__lead">Sent to <strong data-verify-phone></strong>. <button class="textlink" type="button" data-verify-back>Change</button></p>
               <form class="auth__form" data-verify novalidate>
@@ -167,6 +178,7 @@
                 </label>
                 <p class="error" data-verify-error role="alert"></p>
                 <div class="demo">
+                  <span class="demo__icon" aria-hidden="true"><i data-icon="shield-check" data-weight="fill"></i></span>
                   <p><strong>Demo build.</strong> No SMS is sent yet, so your code is shown here: <span class="demo__code" data-demo-code></span></p>
                   <button class="btn btn--small btn--quiet" type="button" data-demo-fill>Fill it in</button>
                 </div>
@@ -176,6 +188,8 @@
             </section>
 
             <section class="screen screen--full auth" data-screen="name" hidden aria-labelledby="name-title">
+              <div class="authsteps" aria-hidden="true"><span class="is-on"></span><span class="is-on"></span><span class="is-on"></span></div>
+              <span class="authart" aria-hidden="true"><i data-icon="hand-waving" data-weight="fill"></i></span>
               <h2 class="auth__title" id="name-title">What should the driver call you?</h2>
               <p class="auth__lead">Your name goes with each booking, so the driver knows who to ask for.</p>
               <form class="auth__form" data-name-form novalidate>

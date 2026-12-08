@@ -797,9 +797,16 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 
 // ---------- Screens ----------
 
+/** Sign in: the four vehicles stand on the road in the panel at the top, smallest first, once they are drawn. */
+function renderLogin() {
+  $('[data-auth-fleet]').innerHTML = ['bike', 'trike', 'mini', 'truck']
+    .map((id, i) => `<span class="authhero__car authhero__car--${id}" style="--i:${i}">${vehiclePicture(id, 'side', 'authhero__img')}</span>`)
+    .join('');
+}
+
 Object.assign(SCREENS, {
   welcome: { chrome: 'none', gate: 'out', render: () => requestAnimationFrame(renderWelcome) },
-  login: { chrome: 'none', gate: 'out' },
+  login: { chrome: 'none', gate: 'out', render: renderLogin },
   verify: { chrome: 'none', gate: 'out', render: renderVerify },
   name: { chrome: 'none' },
   home: { chrome: 'tabs', tab: 'home', render: renderHome },

@@ -5556,6 +5556,295 @@ form.list--pad .segmented {
   transform: translate(-50%, -14px);
 }
 
+/* ---------- Sign in, code, name ---------- */
+.auth {
+  gap: 12px;
+}
+
+/* Three short bars: which of the three steps this is. */
+.authsteps {
+  display: flex;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+
+.authsteps span {
+  width: 28px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--container-high);
+}
+
+.authsteps .is-on {
+  background: var(--accent);
+}
+
+/* Sign in: a tinted panel across the top, the wordmark over the fleet standing on a road with its kerb dashes. */
+.authhero {
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  height: 300px;
+  margin: calc(-24px - var(--safe-t)) -24px 20px;
+  padding: calc(24px + var(--safe-t)) 24px 0;
+  border-radius: 0 0 32px 32px;
+  background: var(--tonal);
+  overflow: hidden;
+}
+
+.authhero__mark {
+  font-size: 1.75rem;
+}
+
+.authhero__scene {
+  position: relative;
+  height: 170px;
+}
+
+.authhero__fleet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 26px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.authhero__car {
+  display: block;
+  margin-left: -32px;
+  animation: auth-arrive 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both, auth-idle 2.4s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.12s), calc(0.9s + var(--i) * 0.3s);
+}
+
+.authhero__car:first-child {
+  margin-left: 0;
+}
+
+.authhero__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 10px 8px rgb(0 0 0 / 0.18));
+}
+
+.authhero__img.is-pending {
+  aspect-ratio: 4 / 3;
+}
+
+.authhero__car--bike {
+  width: 88px;
+}
+
+.authhero__car--trike {
+  width: 104px;
+}
+
+.authhero__car--mini {
+  width: 124px;
+}
+
+.authhero__car--truck {
+  width: 144px;
+}
+
+/* The floor: a soft shadow the fleet stands on, as in a studio, fading into the panel. */
+.authhero__road {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+  height: 56px;
+  background: radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--graphite) 22%, transparent), transparent 100%);
+}
+
+[data-theme='dark'] .authhero__road {
+  background: radial-gradient(50% 50% at 50% 50%, rgb(0 0 0 / 0.55), transparent 100%);
+}
+
+.authhero__pin {
+  position: absolute;
+  right: 6px;
+  top: 0;
+  width: 36px;
+  height: 36px;
+  color: var(--accent);
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.25));
+  animation: auth-pin 2.4s ease-in-out infinite;
+}
+
+.authhero__pin .icon {
+  width: 36px;
+  height: 36px;
+}
+
+@keyframes auth-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+}
+
+@keyframes auth-idle {
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+
+@keyframes auth-pin {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+/* Code and name: one picture in a tinted circle above the title. */
+.authart {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  margin: 12px 0 8px;
+  border-radius: 28px;
+  background: var(--tonal);
+  color: var(--accent);
+}
+
+.authart > .icon {
+  width: 44px;
+  height: 44px;
+}
+
+.authart__badge {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 0 0 4px var(--surface);
+}
+
+.authart__badge .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.auth__title {
+  font-size: 1.875rem;
+}
+
+/* The number: one filled field, the country code set apart by a hairline. */
+.phone {
+  border: 0;
+  border-radius: 16px;
+  background: var(--container);
+}
+
+.phone:focus-within {
+  border: 0;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.phone__cc {
+  padding: 0 14px 0 18px;
+  margin-right: 4px;
+  border-right: 1px solid var(--line-strong);
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.field .phone input {
+  background: transparent;
+  box-shadow: none;
+}
+
+.field .phone input:focus {
+  box-shadow: none;
+}
+
+/* The code: filled boxes, the typed ones tinted, the next one ringed with a blinking caret. */
+.otp__box {
+  height: 68px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--container);
+  transition: background-color 0.15s, box-shadow 0.15s;
+}
+
+.otp__box:not(:empty) {
+  background: var(--tonal);
+  color: var(--accent-ink);
+}
+
+.otp__box.is-current {
+  border: 0;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.otp__box.is-current:empty::after {
+  content: '';
+  width: 2px;
+  height: 28px;
+  border-radius: 1px;
+  background: var(--accent);
+  animation: caret 1s steps(1) infinite;
+}
+
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+.demo {
+  padding: 14px 14px 14px 14px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--container);
+}
+
+.demo__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.demo__icon .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.demo .btn {
+  background: var(--surface);
+}
+
+.auth .textbtn[data-resend] {
+  justify-self: center;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--container);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .authhero__car,
+  .authhero__pin,
+  .otp__box.is-current:empty::after {
+    animation: none;
+  }
+}
+
 /* ---------- Printing a receipt: only the receipt ---------- */
 
 @media print {
