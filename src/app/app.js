@@ -20,7 +20,6 @@ import { tick, renderLive, renderDots, bookingText, notifyOn } from './track.js'
 import { loadPictures, vehiclePicture } from './renders.js';
 import { createShowroom } from './viewer.js';
 import { smoothScroll } from '../smooth.js';
-import { mountTicker } from '../ticker.js';
 
 function renderMe() {
   const p = store.profile();
@@ -794,5 +793,3 @@ pictures.then((p) => {
 // Mouse-wheel and keyboard scrolling glide, the same as on the website (smooth.js). Touch screens scroll natively.
 smoothScroll($('[data-scroller]'));
 
-// The two-lane ticker on Home (ticker.js, flair.css).
-mountTicker($('[data-ticker]'));

@@ -1068,6 +1068,30 @@ for (const h of document.querySelectorAll('.route h2, .fares h2, .services h2, .
   h.classList.add('is-split');
 }
 
-// The two-lane ticker between the fleet and How it works (ticker.js, flair.css).
+// The ticker between the fleet and How it works (ticker.js, flair.css).
 const tickerEl = $('[data-ticker]');
 if (tickerEl) mountTicker(tickerEl);
+
+// The app in your pocket: the phone shows the app's splash and asks to be tapped; tapped, the real app
+// loads inside it. Only then, so its first launch (drawing the 3D fleet) never slows the page.
+const pocket = $('[data-pocket]');
+function openPocketApp() {
+  if (!pocket || pocket.classList.contains('is-live')) return;
+  const app = document.createElement('iframe');
+  app.className = 'pocket__app';
+  app.src = '/app/#/welcome';
+  app.title = 'The Bhejo app, running live';
+  app.allow = 'geolocation; clipboard-write; web-share';
+  pocket.replaceChildren(app);
+  pocket.classList.add('is-live');
+  $('[data-pocket-caption]').innerHTML = 'Running live. <a href="/app/" target="_blank" rel="noopener">Open it full screen</a>';
+  app.addEventListener('load', () => app.focus(), { once: true });
+  // From the text link, bring the phone into view first.
+  const box = pocket.getBoundingClientRect();
+  if (box.top < 0 || box.bottom > window.innerHeight) {
+    const y = box.top + window.scrollY - (window.innerHeight - box.height) / 2;
+    if (smooth) smooth.to(y);
+    else window.scrollTo({ top: y, behavior: reducedMotion ? 'auto' : 'smooth' });
+  }
+}
+for (const b of $$('[data-pocket-try]')) b.addEventListener('click', openPocketApp);
