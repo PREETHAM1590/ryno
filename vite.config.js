@@ -22,6 +22,8 @@ export default defineConfig({
   plugins: [phosphorInline()],
   server: { host: true, port: 5173, strictPort: true, allowedHosts: true },
   preview: { host: true, port: 5173, strictPort: true, allowedHosts: true },
+  // The 3D worker (src/app/offthread.worker.js) loads the vehicle models on demand, which needs module workers.
+  worker: { format: 'es' },
   build: {
     chunkSizeWarningLimit: 900,
     target: 'es2022',

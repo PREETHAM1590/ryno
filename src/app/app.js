@@ -202,7 +202,7 @@ function renderHome() {
       <span class="fleetcard__fare">from ${rupees(v.base)}</span>
     </button>`;
   }).join('');
-  mountTurntables($('[data-tiles]'), { reducedMotion });
+  mountTurntables($('[data-tiles]'), { reducedMotion, after: loadPictures() });
   $('[data-service-art]').innerHTML = vehiclePicture('truck', 'side', 'service__pic');
 
   renderLive();
