@@ -139,13 +139,17 @@
 
             <!-- ===== Sign in ===== -->
             <section class="screen screen--full auth" data-screen="login" hidden aria-labelledby="login-title">
-              <!-- The fleet on the road, waiting at the kerb for the pickup pin. -->
+              <!-- The fleet, one vehicle at a time, each with what it carries. -->
               <div class="authhero" aria-hidden="true">
                 <span class="wordmark authhero__mark">bhejo<span>.</span></span>
-                <div class="authhero__scene">
-                  <span class="authhero__pin"><i data-icon="map-pin" data-weight="fill"></i></span>
+                <p class="authhero__line">Book the ride.<br /><span>Watch it arrive.</span></p>
+                <div class="authhero__stage">
+                  <span class="authhero__floor"></span>
                   <div class="authhero__fleet" data-auth-fleet></div>
-                  <span class="authhero__road"></span>
+                </div>
+                <div class="authhero__foot">
+                  <p class="authhero__cap" data-auth-cap></p>
+                  <span class="authhero__dots" data-auth-dots></span>
                 </div>
               </div>
               <div class="authsteps" aria-hidden="true"><span class="is-on"></span><span></span><span></span></div>

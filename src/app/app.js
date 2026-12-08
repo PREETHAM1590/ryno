@@ -797,11 +797,30 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 
 // ---------- Screens ----------
 
-/** Sign in: the four vehicles stand on the road in the panel at the top, smallest first, once they are drawn. */
+/** Sign in: the four vehicles take turns in the panel at the top, each named with what it carries. */
+let loginTimer = 0;
+let loginAt = 0;
+function showLoginVehicle(k) {
+  loginAt = k;
+  const cars = $$('.authhero__car');
+  cars.forEach((c, i) => {
+    c.classList.toggle('is-on', i === k);
+    c.classList.toggle('was-on', i === (k + cars.length - 1) % cars.length);
+  });
+  $$('[data-auth-dots] span').forEach((d, i) => d.classList.toggle('is-on', i === k));
+  const v = VEHICLES[ORDER[k]];
+  $('[data-auth-cap]').innerHTML = `<strong>${escapeHtml(v.name)}</strong><span>Up to ${escapeHtml(v.payload)}</span>`;
+}
 function renderLogin() {
-  $('[data-auth-fleet]').innerHTML = ['bike', 'trike', 'mini', 'truck']
-    .map((id, i) => `<span class="authhero__car authhero__car--${id}" style="--i:${i}">${vehiclePicture(id, 'side', 'authhero__img')}</span>`)
-    .join('');
+  $('[data-auth-fleet]').innerHTML = ORDER.map((id) => `<span class="authhero__car">${vehiclePicture(id, 'side', 'authhero__img')}</span>`).join('');
+  $('[data-auth-dots]').innerHTML = ORDER.map(() => '<span></span>').join('');
+  showLoginVehicle(loginAt);
+  clearInterval(loginTimer);
+  if (reducedMotion) return;
+  loginTimer = setInterval(() => {
+    if ($('[data-screen="login"]').hidden) return clearInterval(loginTimer);
+    showLoginVehicle((loginAt + 1) % ORDER.length);
+  }, 2600);
 }
 
 Object.assign(SCREENS, {

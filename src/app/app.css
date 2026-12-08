@@ -5583,8 +5583,6 @@ form.list--pad .segmented {
 .authhero {
   position: relative;
   display: grid;
-  align-content: space-between;
-  height: 300px;
   margin: calc(-24px - var(--safe-t)) -24px 20px;
   padding: calc(24px + var(--safe-t)) 24px 0;
   border-radius: 0 0 32px 32px;
@@ -5593,109 +5591,116 @@ form.list--pad .segmented {
 }
 
 .authhero__mark {
-  font-size: 1.75rem;
+  font-size: 1.5rem;
 }
 
-.authhero__scene {
+.authhero__line {
+  margin-top: 20px;
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.authhero__line span {
+  color: var(--accent-ink);
+}
+
+/* One vehicle at a time: the next drives in from the right as the last drives off to the left. */
+.authhero__stage {
   position: relative;
-  height: 170px;
+  height: 150px;
+  margin: 0 -24px;
 }
 
 .authhero__fleet {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 26px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
+  inset: 0;
 }
 
 .authhero__car {
-  display: block;
-  margin-left: -32px;
-  animation: auth-arrive 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both, auth-idle 2.4s ease-in-out infinite;
-  animation-delay: calc(var(--i) * 0.12s), calc(0.9s + var(--i) * 0.3s);
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  width: 210px;
+  margin-left: -105px;
+  opacity: 0;
+  transform: translateX(120px) scale(0.92);
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.45s;
 }
 
-.authhero__car:first-child {
-  margin-left: 0;
+.authhero__car.is-on {
+  opacity: 1;
+  transform: none;
+}
+
+.authhero__car.was-on {
+  transform: translateX(-140px) scale(0.92);
 }
 
 .authhero__img {
   display: block;
   width: 100%;
   height: auto;
-  filter: drop-shadow(0 10px 8px rgb(0 0 0 / 0.18));
+  filter: drop-shadow(0 12px 10px rgb(0 0 0 / 0.16));
 }
 
 .authhero__img.is-pending {
   aspect-ratio: 4 / 3;
 }
 
-.authhero__car--bike {
-  width: 88px;
-}
-
-.authhero__car--trike {
-  width: 104px;
-}
-
-.authhero__car--mini {
-  width: 124px;
-}
-
-.authhero__car--truck {
-  width: 144px;
-}
-
-/* The floor: a soft shadow the fleet stands on, as in a studio, fading into the panel. */
-.authhero__road {
+/* The floor it stands on: a soft shadow fading into the panel. */
+.authhero__floor {
   position: absolute;
-  left: 0;
-  right: 0;
+  left: 50%;
   bottom: 6px;
-  height: 56px;
-  background: radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--graphite) 22%, transparent), transparent 100%);
-}
-
-[data-theme='dark'] .authhero__road {
-  background: radial-gradient(50% 50% at 50% 50%, rgb(0 0 0 / 0.55), transparent 100%);
-}
-
-.authhero__pin {
-  position: absolute;
-  right: 6px;
-  top: 0;
-  width: 36px;
+  width: 260px;
   height: 36px;
-  color: var(--accent);
-  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.25));
-  animation: auth-pin 2.4s ease-in-out infinite;
+  margin-left: -130px;
+  border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--graphite) 20%, transparent), transparent);
 }
 
-.authhero__pin .icon {
-  width: 36px;
-  height: 36px;
+[data-theme='dark'] .authhero__floor {
+  background: radial-gradient(50% 50% at 50% 50%, rgb(0 0 0 / 0.5), transparent);
 }
 
-@keyframes auth-arrive {
-  from {
-    opacity: 0;
-    transform: translateX(-60px);
-  }
+.authhero__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0 20px;
 }
 
-@keyframes auth-idle {
-  50% {
-    transform: translateY(-1.5px);
-  }
+.authhero__cap {
+  display: grid;
+  font-size: 0.875rem;
+  color: var(--ink-2);
 }
 
-@keyframes auth-pin {
-  50% {
-    transform: translateY(-6px);
-  }
+.authhero__cap strong {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.authhero__dots {
+  display: flex;
+  gap: 6px;
+}
+
+.authhero__dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+  transition: width 0.3s var(--ease), background-color 0.3s;
+}
+
+.authhero__dots .is-on {
+  width: 18px;
+  background: var(--accent);
 }
 
 /* Code and name: one picture in a tinted circle above the title. */
@@ -5838,8 +5843,6 @@ form.list--pad .segmented {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .authhero__car,
-  .authhero__pin,
   .otp__box.is-current:empty::after {
     animation: none;
   }
