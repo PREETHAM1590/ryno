@@ -495,6 +495,7 @@ $('[data-pick-map]').addEventListener('click', async () => {
   $('[data-mappick-kind]').textContent = kind;
   $('[data-mappick-confirm]').textContent = kind === 'Place' ? 'Confirm this place' : `Confirm the ${kind.toLowerCase()}`;
   $('[data-mappick-tip]').textContent = kind === 'Place' ? 'The place is here' : `Your ${kind.toLowerCase()} will be here`;
+  $('[data-mappick-pin]').classList.toggle('needlepin--pickup', kind === 'Pickup');
   const box = $('[data-mappick]');
   box.hidden = false;
   pickMap = await mapFor('pick', { draggable: true });

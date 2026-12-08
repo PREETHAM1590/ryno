@@ -5848,6 +5848,231 @@ form.list--pad .segmented {
   }
 }
 
+/* ---------- The pin: a round head on a short needle, its shadow and a ripple left on the map ----------
+   Used for the centre of the home map, "Choose on the map" and the drop on every map. The head is the orange
+   with a white ring and a white heart: round for the pickup, square for the drop, as in the route dots. While the
+   map moves the needle lifts and its shadow stays behind, smaller; when it settles a ring spreads from the tip. */
+.needlepin {
+  display: block;
+  width: 34px;
+  height: 50px;
+  color: inherit;
+  filter: none;
+}
+
+.hero__pin.needlepin {
+  top: calc(var(--hero-h) / 2 - 50px);
+}
+
+.mappick__pin.needlepin {
+  top: calc(50% - 50px);
+}
+
+.needle {
+  position: absolute;
+  inset: 0 0 4px;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  transition: transform 0.28s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.needle__head {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.95), 0 6px 14px -4px rgb(0 0 0 / 0.45);
+}
+
+.needle__head::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 2px;
+  background: #fff;
+}
+
+.needlepin--pickup .needle__head::after {
+  border-radius: 50%;
+}
+
+.needle__stem {
+  width: 3px;
+  height: 14px;
+  margin-top: -1px;
+  border-radius: 0 0 2px 2px;
+  background: linear-gradient(var(--accent-press), color-mix(in srgb, var(--accent-press) 60%, #000));
+}
+
+/* The shadow on the map under the tip, and the ripple from it. */
+.needlepin::after,
+.hero__pin.needlepin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 12px;
+  height: 5px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.35);
+  transition: transform 0.28s cubic-bezier(0.3, 1.3, 0.5, 1), opacity 0.28s;
+}
+
+.needlepin::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 30px;
+  height: 14px;
+  margin-left: -15px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  opacity: 0;
+  animation: needle-ripple 2.2s ease-out infinite;
+}
+
+@keyframes needle-ripple {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.3);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+/* Lifted while the map moves: the needle rises, the shadow stays and shrinks, no ripple. */
+.home.is-panning .hero__pin.needlepin,
+.mappick.is-moving .mappick__pin.needlepin {
+  transform: translateX(-50%);
+}
+
+.home.is-panning .needlepin .needle,
+.mappick.is-moving .needlepin .needle {
+  transform: translateY(-14px);
+}
+
+.home.is-panning .needlepin::after,
+.mappick.is-moving .needlepin::after {
+  transform: scale(0.6);
+  opacity: 0.5;
+}
+
+.home.is-panning .needlepin::before,
+.mappick.is-moving .needlepin::before {
+  animation: none;
+}
+
+.mappick__tip {
+  top: calc(50% - 50px - 48px);
+}
+
+/* On the maps: the drop is the same needle, smaller; the pickup a white dot in an orange ring. */
+.pin.pin--drop {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.pin--drop .needle {
+  inset: 0;
+}
+
+.pin--drop .needle__head {
+  width: 28px;
+  height: 28px;
+}
+
+.pin--drop .needle__head::after {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+}
+
+.pin--drop .needle__stem {
+  height: 16px;
+}
+
+.pin.pin--pickup {
+  border: 5px solid var(--accent);
+  background: #fff;
+  box-shadow: 0 0 0 2px #fff, 0 2px 8px rgb(0 0 0 / 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .needlepin::before {
+    animation: none;
+  }
+}
+
+/* ---------- Light mode stays light: no dark blocks in it ----------
+   These were near-black in the light theme; there they take the orange tint or the page colour, and the
+   dark theme keeps its own look. */
+[data-theme='light'] .livecard {
+  background: var(--tonal);
+  color: var(--ink);
+  box-shadow: none;
+}
+
+[data-theme='light'] .livecard__text small {
+  color: var(--ink-2);
+}
+
+[data-theme='light'] .livecard__go {
+  color: var(--accent-ink);
+}
+
+[data-theme='light'] .livecard__art {
+  background: radial-gradient(ellipse at 50% 60%, #fff, #f3ece6);
+}
+
+[data-theme='light'] .livecard__bar span {
+  background: linear-gradient(to right, var(--accent) calc(var(--done) * 100%), color-mix(in srgb, var(--ink) 14%, transparent) 0);
+}
+
+[data-theme='light'] .service--movers em {
+  background: var(--surface);
+  color: var(--accent-ink);
+}
+
+[data-theme='light'] .slot input:checked + span,
+[data-theme='light'] .chip--check input:checked + span {
+  border-color: var(--accent);
+  background: var(--tonal);
+  color: var(--accent-ink);
+}
+
+[data-theme='light'] .toast {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line), 0 12px 28px -10px rgb(0 0 0 / 0.3);
+}
+
+[data-theme='light'] .mappick__tip {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line), 0 8px 20px -8px rgb(0 0 0 / 0.35);
+}
+
+[data-theme='light'] .farecard__3d,
+[data-theme='light'] .showroom__hint {
+  background: rgb(255 255 255 / 0.85);
+  color: var(--ink);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
 /* ---------- Printing a receipt: only the receipt ---------- */
 
 @media print {

@@ -91,9 +91,12 @@ export async function createAppMap(el, accent, { draggable = false } = {}) {
 
   const pin = (pt, i) => {
     const kind = pt.kind ?? 'stop';
-    const html = kind === 'stop' ? `<span>${i}</span>` : '';
+    const html = kind === 'stop' ? `<span>${i}</span>` : kind === 'drop' ? '<span class="needle"><span class="needle__head"></span><span class="needle__stem"></span></span>' : '';
+    // The drop stands on its point like the pin on the map screens; the pickup and stops sit centred.
+    const size = kind === 'stop' ? [22, 22] : kind === 'drop' ? [30, 44] : [20, 20];
+    const anchor = kind === 'drop' ? [15, 44] : [size[0] / 2, size[1] / 2];
     return L.marker([pt.lat, pt.lon], {
-      icon: L.divIcon({ className: `pin pin--${kind}`, html, iconSize: kind === 'stop' ? [22, 22] : [18, 18] }),
+      icon: L.divIcon({ className: `pin pin--${kind}`, html, iconSize: size, iconAnchor: anchor }),
       title: pt.title ?? '',
       keyboard: false,
       zIndexOffset: kind === 'drop' ? 200 : 100,
