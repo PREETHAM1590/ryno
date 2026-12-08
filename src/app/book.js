@@ -121,6 +121,12 @@ export function renderBook() {
   const cont = $('[data-continue]');
   cont.textContent = `Continue with ${v.name.toLowerCase()}`;
   cont.disabled = !book.km || book.routing;
+  // Search: on to the vehicle once both places are set and the road route is known.
+  $('[data-to-pick]').disabled = !book.km || book.routing;
+  const set = book.points.filter(Boolean);
+  $('[data-pick-route]').textContent = book.km && set.length >= 2
+    ? `${shortPlace(set[0].place)} to ${shortPlace(set.at(-1).place)} · ${km1(book.km)} km by road`
+    : '';
 }
 
 let routeAbort = null;
@@ -181,6 +187,7 @@ $('[data-helper]').addEventListener('change', (e) => {
   book.helper = e.target.checked;
   renderBook();
 });
+$('[data-to-pick]').addEventListener('click', () => go('#/pick'));
 $('[data-continue]').addEventListener('click', () => {
   if (!book.when.now) {
     const problem = whenProblem(book.when);
@@ -325,7 +332,7 @@ $('[data-locate]').addEventListener('click', () => {
         ? 'Location is turned off for Bhejo. Allow it in the browser settings, or search instead.'
         : 'Could not find your location. Search for the place instead.';
     },
-    { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 },
+    { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
   );
 });
 $('[data-search-close]').addEventListener('click', () => back(`#/${targetOf(searchArg)?.t.screen ?? 'book'}`));
@@ -522,4 +529,15 @@ SCREENS.book = {
     mapFor('book');
   },
 };
-SCREENS.review = { chrome: 'back', title: 'Review booking', up: '#/book', render: (arg) => arg !== null && renderReview() };
+// Vehicle: what goes, in what, and when. Only once the places are set (Search, above).
+SCREENS.pick = {
+  chrome: 'back',
+  title: 'Choose a vehicle',
+  up: '#/book',
+  render(arg) {
+    if (arg === null) return;
+    if (!book.km) return go('#/book', true);
+    renderBook();
+  },
+};
+SCREENS.review = { chrome: 'back', title: 'Checkout', up: '#/pick', render: (arg) => arg !== null && renderReview() };

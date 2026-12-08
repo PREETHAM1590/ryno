@@ -11,7 +11,8 @@ export const PHASES = [
   { id: 'arrived', ms: 9000, title: 'Driver has arrived at the pickup', short: 'At the pickup' },
   { id: 'loading', ms: 9000, title: 'Loading your goods', short: 'Loading' },
   { id: 'transit', ms: 40000, title: 'On the way to the drop', short: 'On the way to the drop' },
-  { id: 'reached', ms: 7000, title: 'Reached the drop, unloading', short: 'Unloading' },
+  { id: 'reached', ms: 9000, title: 'Handover at the drop', short: 'Handover' },
+  { id: 'pay', ms: 9000, title: 'Pay the driver', short: 'Paid' },
   { id: 'delivered', ms: Infinity, title: 'Delivered', short: 'Delivered' },
 ];
 

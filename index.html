@@ -15,6 +15,15 @@
         document.documentElement.dataset.theme = saved ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       })();
     </script>
+    <style>
+      /* Going to the app (and back) is one page turn, not a blink: the pages cross-fade and, from the phone
+         in the App section, that phone grows into the app's. In the head, so it holds before the page shows. */
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition {
+          navigation: auto;
+        }
+      }
+    </style>
   </head>
   <body>
     <a class="skip" href="#services">Skip to content</a>
@@ -27,10 +36,12 @@
           <a href="#how">How it works</a>
           <a href="#fares">Fares</a>
           <a href="#services">Services</a>
+          <a href="#app">App</a>
         </nav>
         <button class="nav__theme" type="button" aria-pressed="false" aria-label="Night mode" data-theme-toggle><i data-icon="moon"></i><i data-icon="sun"></i></button>
         <a class="btn btn--small btn--ink" href="#fares">Get a fare</a>
       </div>
+      <span class="nav__road" aria-hidden="true"></span>
     </header>
 
     <main>
@@ -43,7 +54,7 @@
             <h1>Four vehicles.<br />One for every load.</h1>
             <p class="hero__lede">Send a parcel by bike or a whole house by truck. Pick the size, see the fare, and follow it on the map until it is unloaded.</p>
             <div class="hero__actions">
-              <a class="btn btn--primary" href="#fares">Get a fare <i data-icon="arrow-right" data-weight="bold"></i></a>
+              <a class="btn btn--primary wiggle" href="#fares">Get a fare <i data-icon="arrow-right" data-weight="bold"></i></a>
               <button class="textlink" type="button" data-goto="fleet">Look inside the fleet <i data-icon="arrow-down" data-weight="bold"></i></button>
             </div>
           </div>
@@ -75,7 +86,7 @@
 
             <div class="deliver">
               <p class="field__note" data-out="deliver-note"></p>
-              <button class="btn btn--primary" type="button" data-deliver disabled>Deliver <i data-icon="arrow-right" data-weight="bold"></i></button>
+              <button class="btn btn--primary wiggle" type="button" data-deliver disabled>Deliver <i data-icon="arrow-right" data-weight="bold"></i></button>
             </div>
 
             <div class="paints">
@@ -103,6 +114,8 @@
           <p class="stage__hint" data-hint aria-live="polite"><i data-icon="hand-grabbing"></i> <span data-out="hint">Drag to turn it around</span></p>
         </div>
       </section>
+
+      <div class="siteticker" data-ticker></div>
 
       <section class="route" id="how">
         <div class="wrap">
@@ -211,7 +224,7 @@
               <div data-row="help"><dt>Loading helper</dt><dd data-out="help"></dd></div>
             </dl>
             <div class="fares__actions">
-              <button class="btn btn--primary" type="button" data-book aria-haspopup="dialog">Book this trip <i data-icon="arrow-right" data-weight="bold"></i></button>
+              <button class="btn btn--primary wiggle" type="button" data-book aria-haspopup="dialog">Book this trip <i data-icon="arrow-right" data-weight="bold"></i></button>
               <button class="textlink" type="button" data-share><i data-icon="share-network"></i> <span data-out="share">Share this fare</span></button>
               <a class="textlink" data-osm href="https://www.openstreetmap.org/" target="_blank" rel="noopener" hidden>Open the route in OpenStreetMap <i data-icon="arrow-square-out"></i></a>
             </div>
@@ -271,25 +284,50 @@
         </div>
       </section>
 
+      <section class="pocket" id="app" aria-labelledby="pocket-title">
+        <div class="wrap pocket__grid">
+          <div class="pocket__text">
+            <p class="pocket__eyebrow">The Bhejo app</p>
+            <h2 id="pocket-title">Bhejo in your pocket.</h2>
+            <p class="pocket__lede">Book a vehicle, watch it come to you on the map and keep every receipt. Tap the phone to open the app.</p>
+            <div class="pocket__actions">
+              <a class="btn btn--primary wiggle" href="/app/" data-shred>Open the app <i data-icon="arrow-right" data-weight="bold"></i></a>
+            </div>
+            <div class="apps">
+              <p class="apps__label">Book and track from your phone</p>
+              <div class="apps__row">
+                <a class="store" href="https://apps.apple.com/" target="_blank" rel="noopener" data-store="ios">
+                  <i data-icon="apple-logo" data-weight="fill"></i>
+                  <span><small>Download on the</small> App Store</span>
+                </a>
+                <a class="store" href="/app/" data-store="android" data-pocket-go>
+                  <i data-icon="google-play-logo" data-weight="fill"></i>
+                  <span><small>Get it on</small> Google Play</span>
+                </a>
+              </div>
+            </div>
+            <p class="pocket__note">Trips in the app are a demo: the driver and the drive are simulated.</p>
+          </div>
+          <div class="pocket__stage">
+            <a class="pocket__phone" href="/app/" data-pocket data-shred aria-label="Open the Bhejo app">
+              <span class="pocket__poster">
+                <span class="pocket__mark">bhejo<span>.</span></span>
+                <span class="pocket__line">Goods delivery in Bengaluru</span>
+                <span class="pocket__route" aria-hidden="true"></span>
+                <span class="pocket__cta"><i data-icon="hand-tap"></i> Tap to open the app</span>
+              </span>
+            </a>
+            <p class="pocket__caption">The same app that installs on an Android phone</p>
+          </div>
+        </div>
+      </section>
+
       <section class="closing">
         <div class="wrap closing__grid">
           <h2>Something to move today?</h2>
           <div class="closing__actions">
-            <a class="btn btn--primary" href="#fares">Get a fare <i data-icon="arrow-right" data-weight="bold"></i></a>
+            <a class="btn btn--primary wiggle" href="#fares">Get a fare <i data-icon="arrow-right" data-weight="bold"></i></a>
             <a class="textlink" href="mailto:hello@bhejo.in"><i data-icon="envelope-simple"></i> hello@bhejo.in</a>
-          </div>
-          <div class="apps">
-            <p class="apps__label">Book and track from your phone</p>
-            <div class="apps__row">
-              <a class="store" href="https://apps.apple.com/" target="_blank" rel="noopener" data-store="ios">
-                <i data-icon="apple-logo" data-weight="fill"></i>
-                <span><small>Download on the</small> App Store</span>
-              </a>
-              <a class="store" href="/app/" data-store="android">
-                <i data-icon="google-play-logo" data-weight="fill"></i>
-                <span><small>Get it on</small> Google Play</span>
-              </a>
-            </div>
           </div>
         </div>
       </section>

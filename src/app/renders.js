@@ -3,7 +3,23 @@
 // Rendered during the splash on the first launch and kept on the phone, so later launches show them at once.
 import { BRAND } from '../brand.js';
 
-const KEY = 'bhejo-app-renders-v2';
+const KEY = 'bhejo-app-renders-v3';
+/** Map sprites: frames round the compass, each this many pixels square, looked at from this angle above. */
+export const SPRITE_FRAMES = 16;
+const SPRITE_PX = 160;
+const SPRITE_PITCH = 52;
+
+/** The sprite frame for a heading in degrees clockwise from north. */
+export const spriteFrame = (heading) => Math.round((((heading % 360) + 360) % 360) / (360 / SPRITE_FRAMES)) % SPRITE_FRAMES;
+
+/** A map marker showing a vehicle sprite at one frame; the outer span stands it up on a tilted map. */
+export const spriteHtml = (sheet, size, frame = 0) => `<span class="sprite3d" style="width:${size}px;height:${size}px"><span class="sprite3d__img" style="background-image:url(${sheet});background-size:${SPRITE_FRAMES * 100}% 100%;background-position:${((frame / (SPRITE_FRAMES - 1)) * 100).toFixed(4)}% 0"></span></span>`;
+
+/** Turns a sprite marker to a heading. */
+export function setSpriteHeading(markerEl, heading) {
+  const img = markerEl?.querySelector('.sprite3d__img');
+  if (img) img.style.backgroundPosition = `${((spriteFrame(heading) / (SPRITE_FRAMES - 1)) * 100).toFixed(4)}% 0`;
+}
 const IDS = ['bike', 'trike', 'mini', 'truck'];
 const BUILD = {
   bike: () => import('../scene/vehicles/bike.js').then((m) => m.buildBike()),
@@ -22,11 +38,13 @@ export const pictures = () => ready;
 export function loadPictures() {
   job ??= (async () => {
     try {
-      localStorage.removeItem('bhejo-app-renders-v1'); // the earlier, loosely framed pictures
+      // Earlier pictures: loosely framed (v1), without the turning map sprites (v2).
+      localStorage.removeItem('bhejo-app-renders-v1');
+      localStorage.removeItem('bhejo-app-renders-v2');
     } catch {}
     try {
       const kept = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-      if (kept && IDS.every((id) => kept[id]?.side && kept[id]?.top)) return (ready = kept);
+      if (kept && IDS.every((id) => kept[id]?.side && kept[id]?.top && kept[id]?.sprite)) return (ready = kept);
     } catch {}
     try {
       ready = await draw();
@@ -86,9 +104,34 @@ async function draw() {
     top.up.set(1, 0, 0);
     top.lookAt(c.x, 0, c.z);
     renderer.render(scene, top);
-    out[id] = { side: sideUrl, top: cropSquare(canvas, 192, type) };
+    const topUrl = cropSquare(canvas, 192, type);
 
-    scene.remove(v.group);
+    // The map sprite: the vehicle from 16 headings, seen from the south and above, the way a map is looked at.
+    // On the map each vehicle shows the frame for the way it drives, so it turns corners in 3D.
+    const pivot = new THREE.Group();
+    v.group.position.set(-c.x, 0, -c.z);
+    pivot.add(v.group);
+    scene.add(pivot);
+    const half = Math.max(s.x, s.z) * 0.6;
+    const cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.1, 100);
+    const pitch = (SPRITE_PITCH * Math.PI) / 180;
+    cam.position.set(0, Math.sin(pitch) * 30 + s.y * 0.3, Math.cos(pitch) * 30);
+    cam.lookAt(0, s.y * 0.3, 0);
+    renderer.setSize(SPRITE_PX, SPRITE_PX, false);
+    const sheet = document.createElement('canvas');
+    sheet.width = SPRITE_PX * SPRITE_FRAMES;
+    sheet.height = SPRITE_PX;
+    const sctx = sheet.getContext('2d');
+    for (let k = 0; k < SPRITE_FRAMES; k++) {
+      // Heading k × 22.5° clockwise from north (the top of the screen); the model's front is +x.
+      pivot.rotation.y = Math.PI / 2 - (k * 2 * Math.PI) / SPRITE_FRAMES;
+      renderer.render(scene, cam);
+      sctx.drawImage(canvas, k * SPRITE_PX, 0);
+    }
+    out[id] = { side: sideUrl, top: topUrl, sprite: sheet.toDataURL(type, 0.88) };
+
+    pivot.remove(v.group);
+    scene.remove(pivot);
     await idle();
   }
   renderer.dispose();

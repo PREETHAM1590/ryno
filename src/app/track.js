@@ -3,12 +3,12 @@
 // the notifications list.
 import { VEHICLES } from '../data.js';
 import { showPhone } from '../booking.js';
-import { PHASES, phaseAt, phaseStarts, along, lineKm, minutesLeft, splitAt } from './dispatch.js';
+import { PHASES, phaseAt, phaseStarts, along, lineKm, minutesLeft, splitAt, seeded } from './dispatch.js';
 import { book, updateRoute, stopsHtml, billHtml } from './book.js';
 import { pictures, vehiclePicture } from './renders.js';
 import {
   $, $$, store, rupees, km1, escapeHtml, shortPlace, toast, share, factsHtml, mapFor, go, back, twoTap,
-  timeText, dateText, dayText, sendToBhejo, channel, SCREENS, OVERLAYS, currentScreen, BRAND, roamNear,
+  timeText, dateText, dayText, sendToBhejo, channel, SCREENS, OVERLAYS, currentScreen, BRAND, roamNear, turn,
 } from './ui.js';
 
 const DELIVERED = PHASES.length - 1;
@@ -18,6 +18,18 @@ const tipOf = (t) => t.rating?.tip ?? 0;
 const pickupOf = (t) => t.points[0].place;
 const dropOf = (t) => t.points.at(-1).place;
 const firstName = (t) => t.driver?.name.split(' ')[0] ?? 'the driver';
+const totalOf = (t) => t.fare.total + tipOf(t);
+/** The code the receiver gives the driver at the drop: the same for a trip every time (demo, from its reference). */
+const dropCode = (t) => String(1000 + Math.floor(seeded(`${t.ref}:drop`)() * 9000));
+
+// The trip's seven steps, each its own screen: Match, Arrive, Load, Track, Handover, Pay, Delivered.
+const STAGE = { finding: 'Match', enroute: 'Arrive', arrived: 'Arrive', loading: 'Load', transit: 'Track', reached: 'Handover', pay: 'Pay' };
+
+/** Which of the ten steps a trip is on, or null when it is not under way (scheduled, cancelled). */
+function stageOf(s) {
+  if (s.kind === 'completed') return 'Delivered';
+  return s.kind === 'active' ? STAGE[s.ph.id] : null;
+}
 
 /** What a trip is doing now: active (with its phase), scheduled, completed or cancelled. */
 export function liveState(t, now = Date.now()) {
@@ -38,7 +50,8 @@ function etaText(t, ph) {
     case 'arrived': return `Share code ${t.driver.otp} with ${firstName(t)} to start loading`;
     case 'loading': return `${firstName(t)} is loading the goods`;
     case 'transit': return `Reaches the drop in about ${minutesLeft(tripMin(t), ph.progress)} min`;
-    case 'reached': return 'Unloading at the drop';
+    case 'reached': return `The receiver checks the goods and shares code ${dropCode(t)} with ${firstName(t)}`;
+    case 'pay': return t.paid ? `Paid ${rupees(totalOf(t))} by ${payWord(t.payment)}` : `${rupees(totalOf(t))} to ${firstName(t)} by ${payWord(t.payment)}`;
     default: return '';
   }
 }
@@ -52,6 +65,7 @@ function driverAt(t, ph) {
     case 'loading': return p(pickupOf(t));
     case 'transit': return t.line?.length ? along(t.line, ph.progress) : p(pickupOf(t));
     case 'reached':
+    case 'pay':
     case 'delivered': return p(dropOf(t));
     default: return null;
   }
@@ -78,7 +92,9 @@ const NOTICES = {
   enroute: (t) => [`${t.driver.name} is on the way`, `${VEHICLES[t.vehicle].name} ${t.driver.plate}. Your pickup code is ${t.driver.otp}.`],
   arrived: (t) => ['Driver at the pickup', `${firstName(t)} has arrived. Share code ${t.driver.otp} to start loading.`],
   transit: (t) => ['Goods on the way', `Loaded and heading to ${shortPlace(dropOf(t))}.`],
-  delivered: (t) => ['Delivered', `Trip ${t.ref} is complete. Pay ${rupees(t.fare.total)} by ${payWord(t.payment)} and rate ${firstName(t)}.`],
+  reached: (t) => ['At the drop', `${firstName(t)} is handing over. The receiver shares code ${dropCode(t)} once the goods are checked.`],
+  pay: (t) => ['Time to pay', `${rupees(totalOf(t))} to ${firstName(t)} by ${payWord(t.payment)}.`],
+  delivered: (t) => ['Delivered', `Trip ${t.ref} is complete. Rate ${firstName(t)} and keep the receipt.`],
 };
 
 export const notifyOn = () => {
@@ -105,7 +121,8 @@ export function tick(now = Date.now()) {
     const s = liveState(t, now);
     const id = s.kind === 'completed' ? 'delivered' : s.ph?.id;
     if (NOTICES[id]) pushNotice(`${t.ref}:${id}`, ...NOTICES[id](t), t.ref);
-    if (s.kind === 'completed') store.updateTrip(t.ref, { status: 'completed', completedAt: phaseStarts(t.startAt)[DELIVERED] });
+    // Delivered: the trip closes, and the fare counts as paid (cash is confirmed by the driver).
+    if (s.kind === 'completed') store.updateTrip(t.ref, { status: 'completed', paid: true, completedAt: phaseStarts(t.startAt)[DELIVERED] });
   }
   renderDots();
 }
@@ -119,6 +136,7 @@ export function renderDots() {
 
 let current = null; // the trip's reference
 let shownPhase = null;
+let shownStage = null; // the step on screen, so a new one turns in
 
 const setRemove = twoTap($('[data-trip-remove]'), 'Remove from your trips', 'Tap again to remove', () => {
   store.removeTrip(current);
@@ -127,6 +145,8 @@ const setRemove = twoTap($('[data-trip-remove]'), 'Remove from your trips', 'Tap
 });
 
 async function renderTrip(arg) {
+  // A different trip opens on the flat map, framed on where it is.
+  if (arg && arg !== current) mapFor('trip', { draggable: true }).then((m) => m.isTilted() && setTilt(false));
   if (arg) current = arg;
   const t = store.trip(current);
   if (!t) return go('#/trips', true);
@@ -143,6 +163,7 @@ async function renderTrip(arg) {
     ['Booked', dateText(t.createdAt)],
   ]);
   shownPhase = null;
+  shownStage = null;
   roamingFor = undefined;
   await updateTrip(t);
   // Framed again once the map has its size on screen (it had none while the screen was hidden).
@@ -156,9 +177,97 @@ async function renderTrip(arg) {
 async function updateTrip(t = store.trip(current)) {
   if (!t) return;
   const s = liveState(t);
+  // Each step of the trip is its own screen: a new one turns in like a page (not when the trip is opened).
+  const stage = stageOf(s);
+  if (shownStage && stage && stage !== shownStage && currentScreen() === 'trip') {
+    turn('forward', () => {
+      paintTrip(t, s);
+      $('[data-scroller]').scrollTop = 0;
+    });
+  } else paintTrip(t, s);
+  shownStage = stage;
+  await updateMap(t, s);
+}
+
+/**
+ * What only this step shows, under the title: who is being matched, what is being loaded, how far is left,
+ * the code for the handover, the fare to pay, the tick when it is done. The driver card, the pickup code
+ * and the rate and receipt buttons below it show on the steps they belong to.
+ */
+let stageHtml = '';
+function paintStage(t, s, stage) {
+  const el = $('[data-stage]');
+  const ph = s.ph;
+  const v = VEHICLES[t.vehicle];
+  const name = firstName(t);
+  let html = '';
+  switch (stage) {
+    case 'Match':
+      html = `<div class="stage__match">
+          <span class="stage__radar" aria-hidden="true">${vehiclePicture(t.vehicle, 'side', 'stage__pic')}</span>
+          <p>Looking for a ${escapeHtml(v.name.toLowerCase())} near <strong>${escapeHtml(shortPlace(pickupOf(t)))}</strong></p>
+        </div>`;
+      break;
+    case 'Load': {
+      const steps = ['Goods counted at the pickup', 'Loaded into the vehicle', 'Tied down and ready to go'];
+      const done = Math.floor(ph.progress * steps.length);
+      html = `<ol class="stage__checks">${steps.map((x, i) => `<li class="${i < done ? 'is-done' : i === done ? 'is-now' : ''}">${x}</li>`).join('')}</ol>
+        <p class="stage__note">${t.helper ? `${name} and a loading helper are loading.` : `${name} loads. A loading helper was not booked.`}</p>`;
+      break;
+    }
+    case 'Track': {
+      const min = minutesLeft(tripMin(t), ph.progress);
+      const left = Math.max(0, t.km * (1 - ph.progress));
+      html = `<div class="stage__eta"><strong>${min}<small> min</small></strong><span>to ${escapeHtml(shortPlace(dropOf(t)))}<br />${km1(left)} km to go</span></div>`;
+      break;
+    }
+    case 'Handover':
+      html = `<div class="otpcard otpcard--drop"><p>Ask the receiver to check the goods, then give ${escapeHtml(name)} this code</p><strong class="otpcard__code">${dropCode(t)}</strong></div>`;
+      break;
+    case 'Pay': {
+      const amount = rupees(totalOf(t));
+      if (t.paid) {
+        html = `<div class="stage__pay is-paid"><strong>${amount}</strong><span>Paid by ${payWord(t.payment)}</span></div>`;
+      } else if (t.payment === 'upi') {
+        html = `<div class="stage__pay"><strong>${amount}</strong><span>Scan ${escapeHtml(name)}'s UPI QR code</span></div>
+          <button class="btn btn--block wiggle" type="button" data-trip-pay>I have paid ${amount}</button>
+          <p class="stage__note">Demo: no money moves here. In a real trip you pay ${escapeHtml(name)} in your UPI app.</p>`;
+      } else {
+        html = `<div class="stage__pay"><strong>${amount}</strong><span>Hand it to ${escapeHtml(name)} in cash</span></div>
+          <p class="stage__note">${escapeHtml(name)} confirms the cash, then the trip closes.</p>`;
+      }
+      break;
+    }
+    case 'Delivered':
+      html = `<div class="stage__done"><span class="stage__tick" aria-hidden="true"></span><p>Delivered to <strong>${escapeHtml(shortPlace(dropOf(t)))}</strong></p></div>`;
+      break;
+    default:
+      html = '';
+  }
+  // Only rewritten when it changes, so a button in it keeps its focus through the once-a-second update.
+  if (stageHtml !== html) {
+    stageHtml = html;
+    el.innerHTML = html;
+  }
+  el.hidden = !html;
+}
+
+$('[data-stage]').addEventListener('click', (e) => {
+  if (!e.target.closest('[data-trip-pay]')) return;
+  store.updateTrip(current, { paid: true });
+  toast('Marked as paid. Demo trip: no money moved.');
+  updateTrip();
+});
+
+/** Everything on the trip screen but the map, for the step the trip is on. */
+function paintTrip(t, s) {
   const live = s.kind === 'active';
   const ph = s.ph;
   const idx = live ? ph.index : s.kind === 'completed' ? DELIVERED : -1;
+  const stage = stageOf(s);
+
+  $('[data-screen="trip"]').dataset.step = stage ?? s.kind;
+  paintStage(t, s, stage);
 
   $('[data-demo-note]').hidden = !(live || s.kind === 'scheduled');
   const title = $('[data-trip-title]');
@@ -221,8 +330,13 @@ async function updateTrip(t = store.trip(current)) {
   setRemove('Remove from your trips');
 
   $('[data-timeline]').innerHTML = timelineHtml(t, s);
+}
 
-  // The map: the route, the driver's way to the pickup while they come, and the driver.
+/** The map: the route, the driver's way to the pickup while they come, and the driver. */
+async function updateMap(t, s) {
+  const live = s.kind === 'active';
+  const ph = s.ph;
+  const idx = live ? ph.index : s.kind === 'completed' ? DELIVERED : -1;
   const map = await mapFor('trip', { draggable: true });
   if (current !== t.ref) return;
   const coming = live && idx <= 1;
@@ -253,13 +367,55 @@ async function updateTrip(t = store.trip(current)) {
     roamingFor = roamKey;
     roamNear(map, roamKey ? pickupOf(t) : null);
   }
-  const at = live ? driverAt(t, ph) : null;
-  const heading = live ? headingAt(t, ph) : null;
-  if (heading !== null) lastHeading = heading;
-  map.setDriver(at, { picture: pictures()?.[t.vehicle]?.top ?? null, heading: lastHeading, size: MARKER[t.vehicle] ?? 56 });
+  const at = placeDriver(map, t, s);
   if (at && live && idx >= 1) map.follow(at);
   map.setPulse(live && ph.id === 'finding' ? [pickupOf(t).lat, pickupOf(t).lon] : null);
+
+  // The 3D drive view is offered while there is a vehicle on the road to follow.
+  const tiltBtn = $('[data-trip-tilt]');
+  tiltBtn.hidden = !at;
+  if (!at && map.isTilted()) setTilt(false);
 }
+
+/** Puts the driver's vehicle where it is now, facing the way it drives. Returns where, or null. */
+function placeDriver(map, t, s = liveState(t)) {
+  const live = s.kind === 'active';
+  const at = live ? driverAt(t, s.ph) : null;
+  const heading = live ? headingAt(t, s.ph) : null;
+  if (heading !== null) lastHeading = heading;
+  const pics = pictures()?.[t.vehicle];
+  map.setDriver(at, { sprite: pics?.sprite ?? null, picture: pics?.top ?? null, heading: lastHeading, size: MARKER[t.vehicle] ?? 56 });
+  return at;
+}
+
+// Between the once-a-second updates, the vehicle glides: placed about 20 times a second while the trip is open.
+let glideLast = 0;
+function glide(now) {
+  requestAnimationFrame(glide);
+  if (now - glideLast < 50 || document.hidden || currentScreen() !== 'trip') return;
+  glideLast = now;
+  const t = current && store.trip(current);
+  const s = t && liveState(t);
+  if (s?.kind !== 'active' || s.ph.id === 'finding') return;
+  mapFor('trip', { draggable: true }).then((map) => current === t.ref && placeDriver(map, t));
+}
+requestAnimationFrame(glide);
+
+async function setTilt(on) {
+  const map = await mapFor('trip', { draggable: true });
+  const t = current && store.trip(current);
+  const s = t && liveState(t);
+  const at = s?.kind === 'active' ? driverAt(t, s.ph) : null;
+  map.setTilt(on && !!at, at);
+  const btn = $('[data-trip-tilt]');
+  btn.setAttribute('aria-pressed', String(map.isTilted()));
+  btn.textContent = map.isTilted() ? '2D' : '3D';
+  if (!map.isTilted()) {
+    shownPhase = null; // back to framing the stage
+    updateTrip();
+  }
+}
+$('[data-trip-tilt]').addEventListener('click', async () => setTilt(!(await mapFor('trip', { draggable: true })).isTilted()));
 
 function timelineHtml(t, s) {
   const rows = [[t.createdAt, 'Booked', `Reference ${t.ref}`]];
@@ -276,7 +432,8 @@ function timelineHtml(t, s) {
   return rows.map(([at, what, note]) => `<li><time>${timeText(at)}</time><span><strong>${escapeHtml(what)}</strong>${note ? `<small>${escapeHtml(note)}</small>` : ''}</span></li>`).join('');
 }
 
-$('[data-trip-fit]').addEventListener('click', () => {
+$('[data-trip-fit]').addEventListener('click', async () => {
+  if ((await mapFor('trip', { draggable: true })).isTilted()) return setTilt(false);
   shownPhase = null; // frames the stage the trip is in again
   updateTrip();
 });

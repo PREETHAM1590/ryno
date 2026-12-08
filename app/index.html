@@ -20,9 +20,57 @@
         try { saved = localStorage.getItem('bhejo-theme'); } catch {}
         document.documentElement.dataset.theme = saved ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       })();
+      // Arriving from the website with a page transition: app.css styles it while data-arrive is set.
+      addEventListener('pagereveal', (e) => {
+        if (!e.viewTransition) return;
+        const html = document.documentElement;
+        html.dataset.arrive = '';
+        e.viewTransition.finished.finally(() => delete html.dataset.arrive);
+      });
     </script>
+    <!-- Linked here, not imported from app.js, so the page waits for them before it first shows: a page
+         transition from the website then lands on the styled app, not a blank one. -->
+    <link rel="stylesheet" href="/src/app/app.css" />
+    <link rel="stylesheet" href="/src/flair.css" />
+    <style>
+      /* Page transitions to and from the website. In the head, so the page has opted in before it shows. */
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition {
+          navigation: auto;
+        }
+      }
+    </style>
   </head>
   <body>
+    <script>
+      // Shred: arriving from the website's Open the app, its orange sheet is here first, cut into strips
+      // that drop one by one and uncover the app (styles in app.css). Built before the app shows.
+      (() => {
+        let go = false;
+        try {
+          go = sessionStorage.getItem('bhejo-shred') === '1';
+          sessionStorage.removeItem('bhejo-shred');
+        } catch {}
+        if (!go || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const n = innerWidth < 600 ? 8 : 14;
+        const box = document.createElement('div');
+        box.className = 'shred';
+        box.setAttribute('aria-hidden', 'true');
+        box.style.setProperty('--n', n);
+        for (let i = 0; i < n; i++) {
+          const s = document.createElement('div');
+          s.className = 'shred__strip';
+          s.style.setProperty('--i', i);
+          s.style.setProperty('--d', `${(Math.random() * 0.3).toFixed(2)}s`);
+          s.style.setProperty('--r', `${(Math.random() * 16 - 8).toFixed(1)}deg`);
+          s.style.setProperty('--x', `${Math.round(Math.random() * 60 - 30)}px`);
+          s.innerHTML = '<div class="shred__sheet"><span class="shred__mark">bhejo<span>.</span></span></div>';
+          box.append(s);
+        }
+        document.body.prepend(box);
+        setTimeout(() => box.remove(), 2000);
+      })();
+    </script>
     <div class="desk">
       <aside class="desk__side">
         <a class="wordmark" href="/">bhejo<span>.</span></a>
@@ -215,7 +263,21 @@
               <div class="sheet">
                 <div class="route" data-points></div>
                 <p class="route__meta" data-route-meta aria-live="polite">Add a pickup and a drop to see the fare</p>
+              </div>
 
+              <div class="cta">
+                <p class="cta__fare"><small>Next</small><strong>Vehicle</strong></p>
+                <button class="btn wiggle" type="button" data-to-pick disabled>Choose a vehicle</button>
+              </div>
+            </section>
+
+            <!-- ===== Vehicle: what goes, in what, and when ===== -->
+            <section class="screen screen--pick" data-screen="pick" hidden aria-labelledby="pick-title">
+              <h2 class="sr-only" id="pick-title">Choose a vehicle</h2>
+              <div class="pad pick__head">
+                <p class="pick__route" data-pick-route></p>
+              </div>
+              <div class="pad pick__body">
                 <fieldset class="group">
                   <legend>Vehicle</legend>
                   <div class="vehicles" data-vehicles></div>
@@ -249,13 +311,13 @@
 
               <div class="cta">
                 <p class="cta__fare"><small>Estimated fare</small><strong data-total>–</strong></p>
-                <button class="btn" type="button" data-continue disabled>Continue</button>
+                <button class="btn wiggle" type="button" data-continue disabled>Continue</button>
               </div>
             </section>
 
             <!-- ===== Review ===== -->
             <section class="screen review" data-screen="review" hidden aria-labelledby="review-title">
-              <h2 class="sr-only" id="review-title">Review booking</h2>
+              <h2 class="sr-only" id="review-title">Checkout</h2>
               <div class="pad">
                 <ol class="stops" data-review-points></ol>
               </div>
@@ -283,14 +345,18 @@
               </div>
               <div class="cta">
                 <p class="cta__fare"><small data-review-pay>Cash at the drop</small><strong data-review-total>–</strong></p>
-                <button class="btn" type="button" data-place-order>Book</button>
+                <button class="btn wiggle" type="button" data-place-order>Book</button>
               </div>
             </section>
 
             <!-- ===== One trip: tracking, scheduled, delivered or cancelled ===== -->
             <section class="screen track" data-screen="trip" hidden aria-labelledby="trip-title">
-              <div class="map map--track" data-map="trip" aria-label="Map of the trip">
-                <button class="iconbtn map__fit" type="button" data-trip-fit aria-label="Show the whole trip"><i data-icon="navigation-arrow"></i></button>
+              <div class="mapwrap">
+                <div class="map map--track" data-map="trip" aria-label="Map of the trip"></div>
+                <div class="map__tools">
+                  <button class="maptoggle" type="button" data-trip-tilt aria-pressed="false" hidden>3D</button>
+                  <button class="iconbtn map__fit" type="button" data-trip-fit aria-label="Show the whole trip"><i data-icon="navigation-arrow"></i></button>
+                </div>
               </div>
               <div class="sheet track__sheet">
                 <p class="demo-note" data-demo-note><strong>Demo trip.</strong> The driver and the drive are simulated and run faster than a real trip.</p>
@@ -299,6 +365,8 @@
                   <p class="track__eta" data-trip-eta></p>
                   <div class="progress" data-progress aria-hidden="true"></div>
                 </div>
+
+                <div class="stage" data-stage aria-live="polite" hidden></div>
 
                 <div class="otpcard" data-otp hidden>
                   <p>Share this code with the driver at the pickup to start the trip</p>
@@ -423,7 +491,7 @@
               <div class="empty" data-trips-empty hidden>
                 <p class="empty__title" data-empty-title>No trips yet</p>
                 <p data-empty-text>Trips you book are kept here, with the route, the driver and the receipt.</p>
-                <a class="btn" href="#/home">Book a trip</a>
+                <a class="btn wiggle" href="#/home">Book a trip</a>
               </div>
             </section>
 
@@ -569,6 +637,31 @@
               </form>
             </section>
 
+            <!-- ===== 3D showroom: one vehicle, live ===== -->
+            <section class="screen showroom" data-screen="vehicle" hidden aria-labelledby="vehicle-title">
+              <div class="showroom__stage" data-sr-stage>
+                <canvas class="showroom__canvas" data-showroom aria-label="3D model of the vehicle. Drag to turn it."></canvas>
+                <p class="showroom__hint" data-sr-hint><i data-icon="hand-swipe-right"></i> Drag to turn</p>
+                <p class="showroom__plain" data-sr-plain hidden></p>
+              </div>
+              <div class="showroom__body">
+                <div class="showroom__head">
+                  <div>
+                    <h2 class="showroom__name" id="vehicle-title" data-sr-name></h2>
+                    <p class="showroom__meta" data-sr-meta></p>
+                  </div>
+                  <p class="showroom__price" data-sr-price></p>
+                </div>
+                <label class="calc__km">
+                  <span>Load <output data-sr-load-out></output></span>
+                  <input type="range" min="0" max="100" value="100" data-sr-load />
+                </label>
+                <p class="showroom__line" data-sr-line></p>
+                <dl class="farecard__rates" data-sr-rates></dl>
+                <button class="btn btn--block wiggle" type="button" data-sr-book>Book this vehicle</button>
+              </div>
+            </section>
+
             <!-- ===== Fares ===== -->
             <section class="screen fares" data-screen="fares" hidden aria-labelledby="fares-title">
               <h2 class="sr-only" id="fares-title">Fares and vehicles</h2>
@@ -587,7 +680,7 @@
                 </div>
               </div>
               <div class="pad fares__book">
-                <a class="btn btn--block" href="#/book">Book a vehicle</a>
+                <a class="btn btn--block wiggle" href="#/book">Book a vehicle</a>
               </div>
             </section>
 

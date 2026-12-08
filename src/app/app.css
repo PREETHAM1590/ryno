@@ -254,9 +254,19 @@ body[data-chrome='none'] .scroller {
   place-content: center;
   justify-items: center;
   gap: 8px;
-  background: var(--graphite);
-  color: #fff;
+  /* The app's own page colours: light in light mode, graphite in dark mode. */
+  background: var(--surface);
+  color: var(--ink);
   transition: opacity 0.35s ease, visibility 0.35s;
+}
+
+[data-theme='dark'] .splash {
+  background: var(--graphite);
+}
+
+/* The mark's b takes the text colour, so it reads on either background. */
+.splash__mark path {
+  fill: currentColor;
 }
 
 .splash.is-gone {
@@ -289,7 +299,7 @@ body[data-chrome='none'] .scroller {
 
 .splash__line {
   font-size: 0.9375rem;
-  color: rgb(255 255 255 / 0.62);
+  color: var(--ink-2);
   animation: rise-in 0.5s 0.3s var(--ease) both;
 }
 
@@ -301,7 +311,7 @@ body[data-chrome='none'] .scroller {
   bottom: calc(56px + var(--safe-b));
   height: 2px;
   border-radius: 1px;
-  background: rgb(255 255 255 / 0.12);
+  background: var(--line);
   overflow: hidden;
 }
 
@@ -458,6 +468,209 @@ body:not([data-chrome='tabs']) .tabs {
   from {
     opacity: 0;
     transform: translateX(-32px);
+  }
+}
+
+/* ---------- Buttons ----------
+   In the app only the main action on a screen (.wiggle: Continue, Book, Book this vehicle, Book a vehicle,
+   Book a trip) bounces like jelly (flair.css). Every other button just presses in when tapped. */
+
+[data-device] :is(.btn, .store):not(.wiggle):not(:disabled):hover,
+[data-device] :is(.btn, .store):not(.wiggle):not(:disabled):focus-visible,
+[data-device] .btn:not(.wiggle):not(:disabled):hover .icon:last-child {
+  animation: none;
+}
+
+/* ---------- Page turns ----------
+   With view transitions (see pageTurn in ui.js) both screens move at once, as in a phone's own apps:
+   forward, the next screen slides in over the last, which drifts a third aside and dims; back, the top
+   screen slides off to the right and the one under it comes back. Between tabs, a quick cross-fade. */
+
+[data-device] {
+  view-transition-name: phone;
+}
+
+/* The shred: the website's orange sheet (Open the app), cut into strips (built in app/index.html). Gaps
+   open between them and they drop a little, as if through a shredder, then each falls away at its own
+   moment, tipping as it goes, and the app is underneath. */
+.shred {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  pointer-events: none;
+}
+
+.shred__strip {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  animation:
+    shred-cut 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) 0.08s both,
+    shred-fall 0.85s cubic-bezier(0.55, 0, 0.9, 0.4) calc(0.4s + var(--d)) forwards;
+}
+
+/* Each strip holds the whole sheet, shifted, so together they read as one. */
+.shred__sheet {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--i) * -100vw / var(--n));
+  width: 100vw;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: #fff;
+}
+
+.shred__mark {
+  font-size: clamp(3rem, 10vw, 7rem);
+  font-weight: 700;
+  font-stretch: 118%;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.shred__mark span {
+  color: #111214;
+}
+
+@keyframes shred-cut {
+  from {
+    clip-path: inset(0 0);
+  }
+  to {
+    clip-path: inset(0 2px);
+    transform: translateY(28px);
+  }
+}
+
+@keyframes shred-fall {
+  from {
+    clip-path: inset(0 2px);
+    transform: translateY(28px);
+  }
+  to {
+    clip-path: inset(0 2px);
+    transform: translate(var(--x), 115vh) rotate(var(--r));
+  }
+}
+
+/* Arriving from the website (opted in, and data-arrive set, in app/index.html's head): the website fades
+   out, the app fades in, and the phone there grows and straightens into this one. */
+
+[data-arrive]::view-transition-group(*) {
+  animation-duration: 0.7s;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+[data-arrive]::view-transition-old(root) {
+  animation: fade-away 0.35s ease-out both;
+}
+
+[data-arrive]::view-transition-new(root) {
+  animation: fade-up 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both;
+}
+
+[data-arrive]::view-transition-image-pair(phone) {
+  background: none;
+}
+
+/* Inside the app, the page around the phone does not move. */
+html:not([data-arrive])::view-transition-old(root) {
+  display: none;
+}
+
+html:not([data-arrive])::view-transition-new(root) {
+  animation: none;
+}
+
+html:not([data-arrive])::view-transition-group(phone) {
+  animation: none;
+}
+
+::view-transition-group(phone) {
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+::view-transition-image-pair(phone) {
+  isolation: isolate;
+  background: var(--surface);
+}
+
+::view-transition-old(phone),
+::view-transition-new(phone) {
+  mix-blend-mode: normal;
+  height: 100%;
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  animation-fill-mode: both;
+}
+
+[data-turn='forward']::view-transition-old(phone) {
+  animation-name: turn-aside;
+}
+
+[data-turn='forward']::view-transition-new(phone) {
+  animation-name: turn-in;
+  box-shadow: -18px 0 36px rgb(0 0 0 / 0.28);
+}
+
+/* Back: the screen being left stays on top and slides away. */
+[data-turn='back']::view-transition-old(phone) {
+  z-index: 1;
+  animation-name: turn-out;
+  box-shadow: -18px 0 36px rgb(0 0 0 / 0.28);
+}
+
+[data-turn='back']::view-transition-new(phone) {
+  animation-name: turn-return;
+}
+
+[data-turn='fade']::view-transition-old(phone) {
+  animation: fade-away 0.16s ease-out both;
+}
+
+[data-turn='fade']::view-transition-new(phone) {
+  animation: fade-up 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) 0.06s both;
+}
+
+@keyframes turn-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes turn-aside {
+  to {
+    transform: translateX(-30%);
+    filter: brightness(0.6);
+  }
+}
+
+@keyframes turn-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes turn-return {
+  from {
+    transform: translateX(-30%);
+    filter: brightness(0.6);
+  }
+}
+
+@keyframes fade-away {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
   }
 }
 
@@ -1138,8 +1351,10 @@ body[data-chrome='tabs'] main {
   font: 400 0.6875rem/1.6 var(--font);
 }
 
+/* The same map as the website's fare calculator: OpenStreetMap in grey, light in either theme. */
+.map .leaflet-tile-pane,
 [data-theme='dark'] .map .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) saturate(0.55) brightness(0.9) contrast(0.9);
+  filter: grayscale(1) contrast(1.05);
 }
 
 .pin {
@@ -2110,7 +2325,8 @@ body[data-chrome='tabs'] main {
   transform: none;
 }
 
-body[data-view='book'] .toast {
+body[data-view='book'] .toast,
+body[data-view='pick'] .toast {
   bottom: calc(var(--cta-h) + var(--safe-b) + 16px);
 }
 
@@ -2556,6 +2772,230 @@ body[data-chrome='none'] .toast {
   padding-bottom: calc(var(--cta-h) + 16px);
 }
 
+/* ---------- Vehicle (the second step) ---------- */
+
+.screen--pick {
+  padding-bottom: calc(var(--cta-h) + 24px);
+}
+
+.pick__head {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.pick__route {
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.pick__body {
+  display: grid;
+  gap: 20px;
+  padding-top: 20px;
+}
+
+/* ---------- The trip's steps: what each one shows under the title ---------- */
+
+.stage {
+  display: grid;
+  gap: 12px;
+}
+
+/* Match: the vehicle, with rings widening from it while a driver is found. */
+.stage__match {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 12px 0 4px;
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.stage__radar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: var(--fill);
+}
+
+.stage__radar::before,
+.stage__radar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.stage__pic {
+  position: relative;
+  width: 104px;
+  height: auto;
+}
+
+/* Load: three checks, ticked as the loading goes. */
+.stage__checks {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+}
+
+.stage__checks li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-3);
+}
+
+.stage__checks li::before {
+  content: '';
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.stage__checks li.is-now {
+  color: var(--ink);
+}
+
+.stage__checks li.is-now::before {
+  border-color: var(--accent);
+}
+
+.stage__checks li.is-done {
+  color: var(--ink);
+}
+
+.stage__checks li.is-done::before {
+  border-color: var(--accent);
+  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat;
+}
+
+.stage__note {
+  font-size: 0.875rem;
+  color: var(--ink-3);
+}
+
+/* Track: the minutes left, big. */
+.stage__eta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.stage__eta strong {
+  font-size: 3rem;
+  font-weight: 600;
+  font-stretch: 112%;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage__eta small {
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.stage__eta span {
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+/* Handover: the drop code, in the accent so it is not mistaken for the pickup code. */
+.otpcard--drop .otpcard__code {
+  color: var(--accent-ink);
+}
+
+/* Pay: the fare, big, and how. */
+.stage__pay {
+  display: grid;
+  gap: 2px;
+  padding: 16px;
+  border-radius: var(--r-card);
+  background: var(--fill);
+}
+
+.stage__pay strong {
+  font-size: 2.25rem;
+  font-weight: 600;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage__pay span {
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.stage__pay.is-paid strong {
+  color: var(--accent-ink);
+}
+
+/* Delivered: a tick that draws itself. */
+.stage__done {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.stage__tick {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 40px no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stage__radar::before {
+    animation: radar 2s ease-out infinite;
+  }
+
+  .stage__radar::after {
+    animation: radar 2s ease-out 1s infinite;
+  }
+
+  .stage__tick {
+    animation: tick-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  .stage__checks li.is-done::before {
+    animation: tick-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+}
+
+@keyframes radar {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes tick-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
 .review > .pad {
   padding-top: 20px;
   padding-bottom: 20px;
@@ -2615,7 +3055,9 @@ body[data-chrome='none'] .toast {
 
 .progress {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  /* One segment a stage, however many there are. */
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 4px;
   margin-top: 10px;
 }
@@ -3066,10 +3508,10 @@ a.note:active {
   box-shadow: 0 0 0 3px rgb(47 158 91 / 0.2);
 }
 
-/* Tiles overlap by half a pixel, so the dark filter never shows hairline seams between them. */
+/* Tiles overlap by a pixel, so no hairline seams show between them at any browser zoom. */
 .map .leaflet-tile-container img.leaflet-tile {
-  width: 256.5px !important;
-  height: 256.5px !important;
+  width: 257px !important;
+  height: 257px !important;
 }
 
 .map--hero {
@@ -3565,6 +4007,232 @@ a.note:active {
 
 .btn--block {
   width: 100%;
+}
+
+/* ---------- 3D on the map ----------
+   Vehicles are sprites of the 3D models from 16 headings (see renders.js). A tilted map tips back in
+   perspective; the vehicles on it are turned back up by the same angle, so they stand on the road. */
+
+.sprite3d {
+  display: block;
+  transform-origin: 50% 72%;
+  transition: transform 0.6s var(--ease);
+}
+
+.sprite3d__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+  animation: idle 0.42s ease-in-out infinite alternate;
+}
+
+/* The engine running: the body rides a pixel up and down on its springs. */
+@keyframes idle {
+  to {
+    transform: translateY(-1px);
+  }
+}
+
+.mapwrap {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.mapwrap .map {
+  transition: transform 0.7s var(--ease);
+}
+
+.mapwrap::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 42%;
+  z-index: 1;
+  background: linear-gradient(to bottom, var(--surface) 10%, transparent);
+  opacity: 0;
+  transition: opacity 0.7s var(--ease);
+  pointer-events: none;
+}
+
+.mapwrap.is-tilted .map {
+  transform: perspective(620px) rotateX(52deg) scale(1.9);
+  transform-origin: 50% 68%;
+}
+
+.mapwrap.is-tilted::after {
+  opacity: 1;
+}
+
+.mapwrap.is-tilted .sprite3d {
+  transform: rotateX(-52deg) scale(1.7);
+}
+
+.map__tools {
+  position: absolute;
+  right: 12px;
+  bottom: 28px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.map__tools .map__fit {
+  position: static;
+}
+
+.maptoggle {
+  min-width: 48px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.25);
+  font-weight: 600;
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+}
+
+.maptoggle[aria-pressed='true'] {
+  background: var(--accent);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sprite3d__img {
+    animation: none;
+  }
+}
+
+/* ---------- 3D showroom ---------- */
+
+.showroom__stage {
+  position: relative;
+  height: 46vh;
+  min-height: 280px;
+  max-height: 400px;
+  background: radial-gradient(ellipse 65% 55% at 50% 62%, var(--stage-hi), var(--stage));
+  transition: background 0.6s var(--ease);
+}
+
+.showroom__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.showroom__canvas:active {
+  cursor: grabbing;
+}
+
+.showroom__hint {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: rgb(0 0 0 / 0.45);
+  color: #fff;
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+
+.showroom__hint .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.showroom__plain {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+
+.showroom__pic {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+}
+
+.showroom__body {
+  display: grid;
+  gap: 16px;
+  padding: 20px 20px 28px;
+}
+
+.showroom__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.showroom__name {
+  font-size: 1.5rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.showroom__meta,
+.showroom__line {
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.showroom__price {
+  display: grid;
+  justify-items: end;
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.showroom__price small {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.fleetcard {
+  position: relative;
+}
+
+.fleetcard__3d,
+.farecard__3d {
+  position: absolute;
+  z-index: 1;
+  padding: 3px 8px;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.fleetcard__3d {
+  top: 8px;
+  right: 8px;
+}
+
+.farecard__view {
+  position: relative;
+  display: block;
+}
+
+.farecard__3d {
+  right: 10px;
+  bottom: 10px;
+  letter-spacing: 0;
 }
 
 /* ---------- Printing a receipt: only the receipt ---------- */

@@ -98,6 +98,8 @@ export function factsHtml(rows) {
 
 const maps = {};
 export async function mapFor(name, options) {
+  // A map is heavy to make and to resize: not while a page turn is moving, or the turn stutters.
+  await afterTurn();
   maps[name] ??= createAppMap($(`[data-map="${name}"]`), accent, options);
   const map = await maps[name];
   requestAnimationFrame(() => map.resize());
@@ -121,9 +123,13 @@ export async function roamNear(map, place) {
   }
   const loops = await nearbyLoops(place, (points) => roadRouteThrough(points));
   if (roamTurn.get(map) !== turn) return 0;
-  map.roam(ROAMERS.map((r) => ({ ...loops[r.loop], offset: r.offset, speed: r.speed, picture: pics[r.vehicle].top, size: ROAM_SIZE[r.vehicle] })));
+  map.roam(ROAMERS.map((r) => ({ ...loops[r.loop], offset: r.offset, speed: r.speed, sprite: pics[r.vehicle].sprite, picture: pics[r.vehicle].top, size: ROAM_SIZE[r.vehicle] })));
   return ROAMERS.length;
 }
+
+// A delivery takes ten screens: Search (book), Vehicle (pick) and Checkout (review) to book it, in book.js,
+// then Match, Arrive, Load, Track, Handover, Pay and Delivered, which the trip screen turns through as the
+// trip goes, in track.js.
 
 // ---------- Router ----------
 
@@ -175,13 +181,27 @@ export function route() {
   const screen = overlay ? overlay.on(arg) : name;
   const cfg = SCREENS[screen];
 
+  // How the new screen arrives: between tabs it fades; otherwise it is pushed in from the right, or slides
+  // back from the left. A step that replaces the one before (welcome, sign-in, the code) still moves forward.
+  let motion = 'none';
+  if (shown && shown !== screen && !reducedMotion) {
+    if (cfg.tab && SCREENS[shown]?.tab) motion = 'fade';
+    else motion = direction === 'back' ? 'back' : 'forward';
+  }
+  const update = (slide) => show(screen, cfg, overlay, arg, name, motion, slide);
+  if (motion !== 'none' && typeof document.startViewTransition === 'function') pageTurn(motion, update);
+  else update(motion);
+}
+
+function show(screen, cfg, overlay, arg, name, motion, slide = motion) {
   if (shown !== screen) {
     for (const el of $$('[data-screen]')) el.hidden = el.dataset.screen !== screen;
     const el = $(`[data-screen="${screen}"]`);
     el.classList.remove('is-forward', 'is-back');
-    if (shown && direction !== 'none' && !reducedMotion) {
+    // Without view transitions: the new screen alone slides in.
+    if (slide === 'forward' || slide === 'back') {
       void el.offsetWidth;
-      el.classList.add(direction === 'forward' ? 'is-forward' : 'is-back');
+      el.classList.add(slide === 'forward' ? 'is-forward' : 'is-back');
     }
     $('[data-scroller]').scrollTop = 0;
     shown = screen;
@@ -209,6 +229,40 @@ export function route() {
 
 const afterRoute = [];
 export const onRoute = (fn) => afterRoute.push(fn);
+
+// ---------- Page turns ----------
+// The browser keeps a picture of the screen being left while the next one is drawn, so both move together:
+// the next screen slides over the last, which drifts aside and dims (app.css, "Page turns").
+let turning = null;
+let turned = Promise.resolve();
+
+/**
+ * Resolves once the page turn under way (if any) has finished, on the next frame. Heavy work a screen
+ * starts (a map, the 3D showroom) waits for it, so the turn itself runs at full frame rate.
+ */
+export const afterTurn = () => turned.then(() => new Promise((r) => requestAnimationFrame(() => r())));
+
+/** Turns the page inside a screen: `fn` changes it to its next stage, which slides in like a new screen. */
+export function turn(motion, fn) {
+  if (reducedMotion || typeof document.startViewTransition !== 'function') return fn();
+  pageTurn(motion, () => fn());
+}
+
+function pageTurn(motion, update) {
+  const root = document.documentElement;
+  turning?.skipTransition();
+  root.dataset.turn = motion;
+  const t = document.startViewTransition(() => update('none'));
+  turning = t;
+  // A turn cut short by the next one (two taps in quick succession) is not an error.
+  t.ready.catch(() => {});
+  turned = t.finished.catch(() => {});
+  t.finished.finally(() => {
+    if (turning !== t) return;
+    turning = null;
+    delete root.dataset.turn;
+  });
+}
 
 $('[data-back]').addEventListener('click', () => back(SCREENS[shown]?.up ?? '#/home'));
 addEventListener('hashchange', route);
