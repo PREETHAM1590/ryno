@@ -28,6 +28,10 @@
         e.viewTransition.finished.finally(() => delete html.dataset.arrive);
       });
     </script>
+    <!-- Linked here, not imported from app.js, so the page waits for them before it first shows: a page
+         transition from the website then lands on the styled app, not a blank one. -->
+    <link rel="stylesheet" href="/src/app/app.css" />
+    <link rel="stylesheet" href="/src/flair.css" />
     <style>
       /* Page transitions to and from the website. In the head, so the page has opted in before it shows. */
       @media (prefers-reduced-motion: no-preference) {

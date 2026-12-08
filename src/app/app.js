@@ -3,8 +3,6 @@
 // Installable as a web app (see /app/manifest.webmanifest and /app/sw.js); screens are picked by the address hash,
 // so the phone's back button and gesture move between them like a native app.
 import '@fontsource-variable/archivo/wdth.css';
-import './app.css';
-import '../flair.css';
 import { VEHICLES, ORDER, INCLUDED_KM, fare } from '../data.js';
 import { normalizePhone, showPhone } from '../booking.js';
 import { mountFigures } from '../figures.js';
