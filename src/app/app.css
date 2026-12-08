@@ -4457,7 +4457,10 @@ a.note:active {
 [data-theme='dark'] {
   --container: #1e2024;
   --container-high: #272a2f;
-  --tonal: color-mix(in srgb, var(--accent) 24%, var(--surface));
+  /* Not orange mixed into the dark (it turns brown): a raised neutral grey, the orange kept for the text, icons
+     and buttons on it. #ff8a65 on #2d2f34 is about 6.6:1; white on the orange button about 4.7:1. */
+  --tonal: #2d2f34;
+  --accent-ink: #ff8a65;
 }
 
 /* The tab bar floats: a pill held off the bottom and the sides of the screen. */
@@ -6477,33 +6480,33 @@ form.list--pad .segmented {
   color: var(--ink-2);
 }
 
-/* ---------- The top bar floats: a rounded pill set in from the edges, the screen scrolling under it ----------
-   Frosted so the content shows through it faintly; a little more lifted once the screen has scrolled. */
+/* ---------- The top bar: no box ----------
+   The wordmark and the two round buttons sit straight on the page, the same colour as it. Once the screen has
+   scrolled, a short fade under the bar lets the content slip beneath it without a hard edge. */
 .bar {
-  top: calc(var(--safe-t) + 8px);
-  height: 56px;
-  margin: calc(var(--safe-t) + 8px) 12px 4px;
-  padding: 0 8px 0 20px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 86%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(1.5);
-  backdrop-filter: blur(18px) saturate(1.5);
-  box-shadow: 0 0 0 1px var(--line), 0 10px 28px -18px rgb(0 0 0 / 0.35);
-  transition: background-color 0.25s ease, box-shadow 0.25s ease, transform 0.32s cubic-bezier(0.3, 1.1, 0.5, 1);
-}
-
-body[data-chrome='back'] .bar {
-  padding-left: 4px;
+  background: var(--surface);
+  box-shadow: none;
 }
 
 body[data-scrolled] .bar {
-  background: color-mix(in srgb, var(--surface) 78%, transparent);
-  box-shadow: 0 0 0 1px var(--line), 0 14px 32px -14px rgb(0 0 0 / 0.4);
+  background: var(--surface);
 }
 
-[data-theme='dark'] .bar,
-[data-theme='dark'] body[data-scrolled] .bar {
-  background: color-mix(in srgb, var(--container) 82%, transparent);
+.bar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 16px;
+  background: linear-gradient(var(--surface), transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+body[data-scrolled] .bar::after {
+  opacity: 1;
 }
 
 [data-theme='dark'] .bar .bell {
@@ -6513,16 +6516,6 @@ body[data-scrolled] .bar {
 .bar .avatar--small {
   width: 40px;
   height: 40px;
-}
-
-/* Docked search on Home: the pill goes up out of sight, margin and all. */
-body[data-view='home']:has(.home.is-docked) .bar {
-  transform: translateY(calc(-100% - 16px - var(--safe-t)));
-}
-
-body[data-chrome='back'] main,
-body[data-chrome='tabs'] main {
-  min-height: calc(100% - var(--bar-h) - var(--safe-t) - 12px);
 }
 
 /* ---------- Printing a receipt: only the receipt ---------- */
