@@ -332,7 +332,7 @@ $('[data-locate]').addEventListener('click', () => {
         ? 'Location is turned off for Bhejo. Allow it in the browser settings, or search instead.'
         : 'Could not find your location. Search for the place instead.';
     },
-    { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 },
+    { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
   );
 });
 $('[data-search-close]').addEventListener('click', () => back(`#/${targetOf(searchArg)?.t.screen ?? 'book'}`));

@@ -9,10 +9,22 @@ export const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyri
 const CITY = { lat: 12.9716, lon: 77.5946 };
 const INDIA = '68.1,6.5,97.4,35.7';
 
-async function getJson(url, signal) {
-  const res = await fetch(url, { signal });
+// A public service that stops answering must not leave the app waiting: every call gives up after `ms`.
+async function getJson(url, signal, ms = 8000) {
+  const limit = AbortSignal.timeout(ms);
+  const res = await fetch(url, { signal: signal ? AbortSignal.any([signal, limit]) : limit });
   if (!res.ok) throw new Error(`${res.status} from ${new URL(url).host}`);
   return res.json();
+}
+
+/** Routing gets a second try, so one dropped request does not leave a straight line on the map. */
+async function getRoute(url, signal) {
+  try {
+    return await getJson(url, signal, 8000);
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    return getJson(url, signal, 10000);
+  }
 }
 
 function toPlace(feature) {
@@ -34,7 +46,7 @@ function toPlace(feature) {
 /** Place suggestions for a typed query, nearest to the city first. */
 export async function searchPlaces(query, signal) {
   const url = `${PHOTON}/api/?q=${encodeURIComponent(query)}&lat=${CITY.lat}&lon=${CITY.lon}&bbox=${INDIA}&limit=8&lang=en`;
-  const data = await getJson(url, signal);
+  const data = await getJson(url, signal, 5000);
   // The same place is often mapped several times, as a point, an area and a boundary.
   const seen = new Set();
   return data.features.map(toPlace).filter((p) => !seen.has(p.label) && seen.add(p.label));
@@ -42,14 +54,25 @@ export async function searchPlaces(query, signal) {
 
 /** The address at a coordinate, or null when nothing is mapped there. */
 export async function reversePlace(lat, lon, signal) {
-  const data = await getJson(`${PHOTON}/reverse?lat=${lat}&lon=${lon}&lang=en`, signal);
-  return data.features.length ? toPlace(data.features[0]) : null;
+  try {
+    const data = await getJson(`${PHOTON}/reverse?lat=${lat}&lon=${lon}&lang=en`, signal, 3000);
+    if (data.features.length) return toPlace(data.features[0]);
+  } catch (err) {
+    if (signal?.aborted) throw err;
+  }
+  // Photon busy or empty: OpenStreetMap's own lookup, one request for one tap.
+  const n = await getJson(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=jsonv2&accept-language=en`, signal, 4000);
+  if (!n?.address) return null;
+  const a = n.address;
+  const name = n.name || [a.house_number, a.road].filter(Boolean).join(' ') || a.suburb || a.neighbourhood || 'Current location';
+  const area = [a.suburb || a.neighbourhood, a.city || a.town].filter((x) => x && x !== name);
+  return { lat, lon, name, detail: area.join(', '), label: [name, ...area].join(', ') };
 }
 
 /** Driving route between two places: kilometres by road and the line to draw. */
 export async function roadRoute(from, to, signal) {
   const url = `${OSRM}/route/v1/driving/${from.lon},${from.lat};${to.lon},${to.lat}?overview=full&geometries=geojson`;
-  const data = await getJson(url, signal);
+  const data = await getRoute(url, signal);
   if (data.code !== 'Ok' || !data.routes.length) throw new Error('No road route between these places');
   const route = data.routes[0];
   return {
@@ -61,7 +84,7 @@ export async function roadRoute(from, to, signal) {
 /** Driving route through several places in order (pickup, stops, drop): total kilometres by road and the line. */
 export async function roadRouteThrough(places, signal) {
   const coords = places.map((p) => `${p.lon},${p.lat}`).join(';');
-  const data = await getJson(`${OSRM}/route/v1/driving/${coords}?overview=full&geometries=geojson`, signal);
+  const data = await getRoute(`${OSRM}/route/v1/driving/${coords}?overview=full&geometries=geojson`, signal);
   if (data.code !== 'Ok' || !data.routes.length) throw new Error('No road route through these places');
   const route = data.routes[0];
   return {
