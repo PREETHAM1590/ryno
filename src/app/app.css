@@ -4311,6 +4311,264 @@ a.note:active {
   letter-spacing: 0;
 }
 
+/* ---------- Material 3 ----------
+   Rounded, tonal surfaces in the manner of Material 3: cards and lists sit on a soft grey container instead of
+   hairlines, corners are generous, buttons and selectors are pills, and the tab bar floats off the bottom
+   edge with a tinted pill behind the selected tab. Colours stay Bhejo's: the greys and the one orange. */
+
+:root {
+  --container: #f1f2f4;
+  --container-high: #e8e9ec;
+  --tonal: color-mix(in srgb, var(--accent) 13%, var(--surface));
+  --r-control: 16px;
+  --r-card: 24px;
+  --r-group: 22px;
+  --float-gap: 12px;
+}
+
+[data-theme='dark'] {
+  --container: #1e2024;
+  --container-high: #272a2f;
+  --tonal: color-mix(in srgb, var(--accent) 24%, var(--surface));
+}
+
+/* The tab bar floats: a pill held off the bottom and the sides of the screen. */
+.tabs {
+  left: var(--float-gap);
+  right: var(--float-gap);
+  bottom: calc(var(--float-gap) + var(--safe-b));
+  height: var(--tabs-h);
+  padding: 0 8px;
+  border-top: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--container-high) 90%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: 0 10px 28px -10px rgb(0 0 0 / 0.35), 0 0 0 1px var(--line);
+}
+
+.tabs a {
+  gap: 2px;
+  color: var(--ink-2);
+}
+
+/* The selected tab's icon sits in a tinted pill, which grows in from the middle. */
+.tabs .icon {
+  width: 56px;
+  height: 30px;
+  padding: 4px 16px;
+  border-radius: 999px;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.tabs a[aria-current='page'] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tabs a[aria-current='page'] .icon {
+  background: var(--tonal);
+  color: var(--accent-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tabs a[aria-current='page'] .icon {
+    animation: tab-pill 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+}
+
+@keyframes tab-pill {
+  from {
+    transform: scaleX(0.6);
+  }
+}
+
+.tabs__dot {
+  top: 8px;
+  left: calc(50% + 10px);
+  box-shadow: 0 0 0 2px var(--container-high);
+}
+
+/* Room under the content for the floating bar, and the toast above it. */
+.scroller {
+  padding-bottom: calc(var(--tabs-h) + var(--float-gap) * 2 + var(--safe-b));
+}
+
+.toast {
+  bottom: calc(var(--tabs-h) + var(--float-gap) * 2 + var(--safe-b) + 8px);
+  border-radius: 16px;
+}
+
+/* Buttons are pills. */
+.btn {
+  border-radius: 999px;
+}
+
+/* Segmented buttons: a pill track, the chosen option in the tinted pill. */
+.segmented {
+  border-radius: 999px;
+  background: var(--container);
+}
+
+.segmented span {
+  border-radius: 999px;
+}
+
+.segmented input:checked + span {
+  background: var(--tonal);
+  color: var(--accent-ink);
+  box-shadow: none;
+}
+
+/* Lists: each row its own rounded tile, joined by small gaps into one group with large outer corners. */
+.list {
+  gap: 2px;
+  margin: 12px 16px 0;
+  border: 0;
+}
+
+.list + .list {
+  margin-top: 16px;
+  border-top: 0;
+}
+
+.list > .row {
+  border-bottom: 0;
+  border-radius: 6px;
+  background: var(--container);
+}
+
+.list > .row:first-child {
+  border-top-left-radius: var(--r-group);
+  border-top-right-radius: var(--r-group);
+}
+
+.list > .row:last-child {
+  border-bottom-left-radius: var(--r-group);
+  border-bottom-right-radius: var(--r-group);
+}
+
+.list > .row:active {
+  background: var(--container-high);
+}
+
+.list--pad {
+  border-radius: var(--r-card);
+  background: var(--container);
+}
+
+.fineprint {
+  margin-top: 8px;
+}
+
+/* The profile card at the top of Account. */
+.me {
+  margin: 8px 16px 0;
+  border-bottom: 0;
+  border-radius: 28px;
+  background: var(--tonal);
+}
+
+.me:active {
+  background: color-mix(in srgb, var(--accent) 20%, var(--surface));
+}
+
+/* Trips: each trip a rounded card. */
+.trips {
+  gap: 8px;
+  padding: 4px 16px 16px;
+  border-top: 0;
+}
+
+.tripcard {
+  padding-top: 16px;
+  padding-bottom: 16px;
+  padding-left: 20px;
+  border-bottom: 0;
+  border-radius: var(--r-card);
+  background: var(--container);
+}
+
+.tripcard:active {
+  background: var(--container-high);
+}
+
+.tripcard__pic {
+  border-radius: 16px;
+}
+
+/* Home: the install offer, the vehicles and the services as rounded tonal cards. */
+.install {
+  margin: 8px 16px 0;
+  border-bottom: 0;
+  border-radius: 20px;
+  background: var(--container);
+}
+
+.fleetcard {
+  border: 0;
+  background: var(--container);
+}
+
+.service,
+.services .service {
+  border: 0;
+  background: var(--container);
+}
+
+.service:active,
+.services .service:active {
+  background: var(--container-high);
+}
+
+.services .service__icon {
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+/* The vehicle choice: rounded tiles joined into one group, the chosen one in the tinted colour. */
+.vehicles {
+  gap: 2px;
+  border: 0;
+}
+
+.vehicle {
+  border-radius: 6px;
+  background: var(--container);
+}
+
+.vehicle + .vehicle {
+  border-top: 0;
+}
+
+.vehicle:first-child {
+  border-top-left-radius: var(--r-group);
+  border-top-right-radius: var(--r-group);
+}
+
+.vehicle:last-child {
+  border-bottom-left-radius: var(--r-group);
+  border-bottom-right-radius: var(--r-group);
+}
+
+.vehicle:has(input:checked) {
+  background: var(--tonal);
+  box-shadow: none;
+}
+
+/* A selector inside a tonal card sits on the page colour, so its track still shows. */
+.list--pad .segmented {
+  background: var(--surface);
+}
+
+.pickupcard {
+  border-radius: var(--r-card);
+}
+
+.hero__nearby {
+  border-radius: 999px;
+}
+
 /* ---------- Printing a receipt: only the receipt ---------- */
 
 @media print {
