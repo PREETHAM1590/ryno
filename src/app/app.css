@@ -4993,51 +4993,54 @@ body[data-scrolled] .bar {
   display: grid;
 }
 
-/* Home, scrolled: the top bar slides up out of sight and the drop search docks in its place, a rounded field
-   at the top of the screen; scrolling back up to the card brings the bar back (app.js). */
+/* Home, scrolled: the top bar slides up out of sight and the drop search floats in its place: a rounded bar set
+   down from the top edge and in from the sides, with a soft shadow over the content scrolling under it, and
+   nothing behind it. Scrolling back up to the card brings the top bar back (app.js). */
 .homedock {
   position: sticky;
-  top: 0;
+  top: calc(var(--safe-t) + 14px);
   z-index: 25;
-  height: calc(var(--bar-h) + var(--safe-t));
-  margin-bottom: calc(-1 * (var(--bar-h) + var(--safe-t)));
-  padding: calc(var(--safe-t) + 6px) 12px 6px;
-  background: var(--surface);
-  transform: translateY(-100%);
-  opacity: 0;
+  height: 0;
+  padding: 0 16px;
   pointer-events: none;
-  transition: transform 0.32s cubic-bezier(0.3, 1.1, 0.5, 1), opacity 0.2s;
-}
-
-.home.is-docked .homedock {
-  transform: none;
-  opacity: 1;
-  pointer-events: auto;
-  box-shadow: 0 6px 16px -12px rgb(0 0 0 / 0.4);
 }
 
 .homedock__find {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  height: 100%;
-  padding: 0 16px;
+  height: 52px;
+  padding: 0 20px;
   border-radius: 999px;
-  background: var(--container);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line), 0 10px 28px -10px rgb(0 0 0 / 0.35);
   font-size: 1rem;
   font-weight: 500;
   color: var(--ink);
+  opacity: 0;
+  transform: translateY(-24px) scale(0.96);
+  transition: transform 0.36s cubic-bezier(0.3, 1.2, 0.5, 1), opacity 0.2s, background-color 0.15s;
+}
+
+[data-theme='dark'] .homedock__find {
+  background: var(--container-high);
+}
+
+.home.is-docked .homedock__find {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
 }
 
 .homedock__find .icon {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   color: var(--accent);
 }
 
 .homedock__find:active {
-  background: var(--container-high);
+  background: var(--container);
 }
 
 body[data-view='home'] .bar {
