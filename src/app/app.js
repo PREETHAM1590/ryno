@@ -319,14 +319,20 @@ $('[data-home-drop-dock]').addEventListener('click', () => bookThenSearch(book.p
   const dock = $('[data-home-dock]');
   const home = $('[data-screen="home"]');
   const dockFind = $('[data-home-drop-dock]');
-  const io = new IntersectionObserver(([e]) => {
-    // Docked once the card's drop search has gone up under the top bar (not merely below the screen).
-    const docked = !e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0) + 60;
+  const scroller = $('[data-scroller]');
+  const drop = $('[data-home-drop]');
+  // Docked once the card's drop search has gone up under the top bar. Worked out from where it is on every
+  // scroll and whenever Home shows, so a Home that appeared while hidden (at sign-in) never starts docked.
+  const check = () => {
+    const docked = !home.hidden && drop.getBoundingClientRect().bottom < scroller.getBoundingClientRect().top + 72;
+    if (docked === home.classList.contains('is-docked')) return;
     home.classList.toggle('is-docked', docked);
     dock.setAttribute('aria-hidden', String(!docked));
     dockFind.tabIndex = docked ? 0 : -1;
-  }, { root: $('[data-scroller]'), rootMargin: '-56px 0px 0px 0px' });
-  io.observe($('[data-home-drop]'));
+  };
+  scroller.addEventListener('scroll', check, { passive: true });
+  new MutationObserver(check).observe(home, { attributes: true, attributeFilter: ['hidden'] });
+  check();
 }
 $('[data-saved-chips]').addEventListener('click', (e) => {
   const b = e.target.closest('[data-go-address]');
