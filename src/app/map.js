@@ -187,6 +187,15 @@ export async function createAppMap(el, accent, { draggable = false } = {}) {
       if (at && !map.getBounds().pad(-0.06).contains(at)) map.panTo(at, { animate: true });
     },
     resize: () => map.invalidateSize(),
+    /** Leaflet's own events: dragstart, dragend, zoomstart, moveend … */
+    on: (type, fn) => map.on(type, fn),
+    zoomIn: () => map.zoomIn(),
+    zoomOut: () => map.zoomOut(),
+    /** The point at the middle of the map, { lat, lon }. */
+    center() {
+      const c = map.getCenter();
+      return { lat: c.lat, lon: c.lng };
+    },
   };
   return api;
 }

@@ -15,7 +15,8 @@ import {
 import { reversePlace } from '../trip.js';
 import { book, renderDays, updateRoute, startWithDrop, addSearchTarget } from './book.js';
 import { tick, renderLive, renderDots, bookingText, notifyOn } from './track.js';
-import { loadPictures, vehiclePicture, vehicleTurning } from './renders.js';
+import { loadPictures, vehiclePicture } from './renders.js';
+import { mountTurntables } from './turntable.js';
 import { createShowroom } from './viewer.js';
 import { smoothScroll } from '../smooth.js';
 import './glide.js';
@@ -193,12 +194,13 @@ function renderHome() {
   $('[data-tiles]').innerHTML = ORDER.map((id) => {
     const v = VEHICLES[id];
     return `<button class="fleetcard" type="button" data-go-vehicle="${id}" aria-label="${escapeHtml(v.name)}, view in 3D">
-      ${vehicleTurning(id, 'fleetcard__pic')}
+      <span class="fleetcard__pic turnbox">${vehiclePicture(id, 'side', 'turnbox__still')}<canvas class="turnbox__live" data-turn="${id}" aria-hidden="true"></canvas></span>
       <span class="fleetcard__name">${escapeHtml(v.name)}</span>
       <span class="fleetcard__meta">Up to ${escapeHtml(v.payload)}</span>
       <span class="fleetcard__fare">from ${rupees(v.base)}</span>
     </button>`;
   }).join('');
+  mountTurntables($('[data-tiles]'), { reducedMotion });
   $('[data-service-art]').innerHTML = vehiclePicture('truck', 'side', 'service__pic');
 
   renderLive();
@@ -220,7 +222,8 @@ function renderHome() {
 // The map behind the home screen, centred on the pickup once there is one, on the city until then.
 const CITY = { lat: 12.9716, lon: 77.5946 };
 async function homeMap() {
-  const map = await mapFor('home');
+  const map = await mapFor('home', { draggable: true });
+  wireHomeMap(map);
   const at = book.points[0]?.place ?? CITY;
   map.view([at.lat, at.lon], 15);
   const n = await roamNear(map, at);
@@ -228,6 +231,62 @@ async function homeMap() {
   note.hidden = !n;
   note.textContent = `${n} vehicles nearby · demo`;
 }
+// The home map moves like a phone map: drag and pinch it, or the + and - buttons. While it moves the pin lifts
+// and the pickup card slides down out of the way; let go and they come back, and a drag puts the pickup where
+// the pin points.
+let homeWired = false;
+let lookupTimer = 0;
+let lookupTurn = 0;
+function wireHomeMap(map) {
+  if (homeWired) return;
+  homeWired = true;
+  const home = $('[data-screen="home"]');
+  const el = $('[data-map="home"]');
+  let settle = 0;
+  const moving = () => {
+    clearTimeout(settle);
+    home.classList.add('is-panning');
+  };
+  const still = (after = 260) => {
+    clearTimeout(settle);
+    settle = setTimeout(() => home.classList.remove('is-panning'), after);
+  };
+  el.addEventListener('pointerdown', moving);
+  addEventListener('pointerup', () => home.classList.contains('is-panning') && still());
+  addEventListener('pointercancel', () => still());
+  el.addEventListener('wheel', () => {
+    moving();
+    still(500);
+  }, { passive: true });
+  for (const b of document.querySelectorAll('[data-home-zoom]')) {
+    b.addEventListener('click', () => (b.dataset.homeZoom === 'in' ? map.zoomIn() : map.zoomOut()));
+  }
+  map.on('dragend', () => {
+    clearTimeout(lookupTimer);
+    lookupTimer = setTimeout(() => pickupAtPin(map), 450);
+  });
+}
+
+async function pickupAtPin(map) {
+  const c = map.center();
+  const lat = Number(c.lat.toFixed(6));
+  const lon = Number(c.lon.toFixed(6));
+  const turn = ++lookupTurn;
+  const text = $('[data-home-pickup-text]');
+  text.textContent = 'Finding the address…';
+  text.classList.remove('is-empty');
+  let place = null;
+  try {
+    place = await reversePlace(lat, lon);
+  } catch {}
+  if (turn !== lookupTurn) return;
+  place = place ? { ...place, lat, lon } : { lat, lon, name: 'Pin on the map', label: `Pin on the map (${lat.toFixed(4)}, ${lon.toFixed(4)})` };
+  const old = book.points[0];
+  book.points[0] = { place, house: '', landmark: '', contact: old?.contact ?? { name: store.profile().name, phone: store.session()?.phone ?? '' } };
+  text.textContent = place.label;
+  updateRoute();
+}
+
 $('[data-home-locate]').addEventListener('click', () => {
   if (!navigator.geolocation) return toast('This phone does not share its location with the browser');
   toast('Finding where you are…');

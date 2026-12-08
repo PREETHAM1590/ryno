@@ -3769,24 +3769,38 @@ a.note:active {
   background: radial-gradient(ellipse 70% 60% at 50% 55%, var(--stage-hi), var(--stage));
 }
 
-/* The home cards' vehicles turn slowly on the spot: a strip of 36 views, stepped through (renders.js). */
-.turntable {
+/* The home cards' vehicles turn slowly on the spot, live in 3D (turntable.js), over the still picture they
+   replace once the first frame is drawn. */
+.turnbox {
+  position: relative;
   display: block;
-  background-repeat: no-repeat;
-  background-position: 0 0;
+  overflow: hidden;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .turntable {
-    animation: turntable 5.4s steps(36) infinite;
-  }
+.turnbox__still,
+.turnbox__live {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-/* Frame k sits at k/35 of the way along; 36 steps over 36/35 of the strip land on every frame once. */
-@keyframes turntable {
-  to {
-    background-position: calc(100% * 36 / 35) 0;
-  }
+.turnbox__live {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.turnbox__live.is-live {
+  opacity: 1;
+}
+
+.turnbox__still {
+  transition: opacity 0.5s ease;
+}
+
+.turnbox:has(.is-live) .turnbox__still {
+  opacity: 0;
 }
 
 .fleetcard__name,
@@ -4598,6 +4612,89 @@ a.note:active {
   box-shadow: none;
 }
 
+/* The home map: a rounded window held in from the screen's edges, with the pickup card overlapping its foot.
+   It moves like a phone map (app.js, wireHomeMap); while it moves the window opens 80px taller, so the card
+   rides down with its foot, and the pin lifts off its shadow; let go and both settle back.
+   The map itself is drawn the full open height from the start, centred on the pin, and the window only shows
+   more of it: so it never resizes (or jumps) under the finger. */
+.hero {
+  --hero-h: 320px;
+  --hero-open: 400px;
+  height: var(--hero-h);
+  margin: 4px 12px 0;
+  border-radius: 28px;
+  isolation: isolate;
+  box-shadow: 0 0 0 1px var(--line);
+  transition: height 0.4s cubic-bezier(0.3, 1.15, 0.5, 1);
+}
+
+.home.is-panning .hero {
+  height: var(--hero-open);
+}
+
+.hero::after {
+  display: none;
+}
+
+.map--hero {
+  position: absolute;
+  left: 0;
+  right: 0;
+  /* Centre at half the closed height, reaching down to the open height. */
+  top: calc(var(--hero-h) - var(--hero-open));
+  height: calc(var(--hero-open) * 2 - var(--hero-h));
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.map--hero:active {
+  cursor: grabbing;
+}
+
+.hero__locate,
+.hero__zoom .iconbtn {
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--lift);
+}
+
+.hero__zoom {
+  position: absolute;
+  right: 16px;
+  top: 72px;
+  z-index: 2;
+  display: grid;
+  gap: 8px;
+}
+
+.hero__pin {
+  /* Its tip on the map's centre, which stays at half the closed height as the window opens. */
+  top: calc(var(--hero-h) / 2 - 40px);
+  pointer-events: none;
+  transition: transform 0.28s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.hero__pin::after {
+  transition: transform 0.28s cubic-bezier(0.3, 1.3, 0.5, 1), opacity 0.28s;
+}
+
+.home.is-panning .hero__pin {
+  transform: translate(-50%, -14px);
+}
+
+.home.is-panning .hero__pin::after {
+  opacity: 0.5;
+  transform: translateY(14px) scale(1.5);
+}
+
+.home .home__top {
+  margin-top: -64px;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
 /* A selector inside a tonal card sits on the page colour, so its track still shows. */
 .list--pad .segmented {
   background: var(--surface);
@@ -4609,6 +4706,195 @@ a.note:active {
 
 .hero__nearby {
   border-radius: 999px;
+}
+
+/* The top app bar: no rule under it, a larger title and round buttons; once the screen scrolls under it, it
+   takes the tonal colour so it reads as lifted (ui.js sets data-scrolled). */
+.bar {
+  border-bottom: 0;
+  transition: background-color 0.25s ease;
+}
+
+body[data-scrolled] .bar {
+  background: var(--container);
+}
+
+.bar__title {
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.iconbtn {
+  border-radius: 999px;
+  transition: background-color 0.15s;
+}
+
+.iconbtn:active,
+.bar .iconbtn:hover {
+  background: var(--container-high);
+}
+
+/* Sections of a screen sit on rounded tonal cards (Home keeps its open layout, its cards already rounded). */
+.block {
+  border-bottom: 0;
+}
+
+.screen:not(.home) .block {
+  margin: 12px 16px 0;
+  padding: 20px;
+  border-radius: var(--r-card);
+  background: var(--container);
+}
+
+.screen:not(.home) .block:last-of-type {
+  margin-bottom: 16px;
+}
+
+.facts {
+  border-top: 0;
+}
+
+.facts div:last-child {
+  border-bottom: 0;
+}
+
+.block .tripcard {
+  border: 0;
+  background: var(--container);
+}
+
+.screen:not(.home) .block .tripcard {
+  background: var(--surface);
+}
+
+/* Fields: rounded, on the page colour, the accent ring when typing. */
+.field input,
+.field select,
+.field textarea {
+  border-color: var(--line);
+  border-radius: var(--r-control);
+  background: var(--surface);
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* Payment choices: joined rounded tiles, the chosen one tinted. */
+.paylist {
+  gap: 2px;
+  border: 0;
+  border-radius: var(--r-group);
+}
+
+.pay {
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.pay + .pay {
+  border-top: 0;
+}
+
+.pay:first-child {
+  border-top-left-radius: var(--r-group);
+  border-top-right-radius: var(--r-group);
+}
+
+.pay:last-child {
+  border-bottom-left-radius: var(--r-group);
+  border-bottom-right-radius: var(--r-group);
+}
+
+.pay:has(input:checked) {
+  background: var(--tonal);
+}
+
+.pay__icon {
+  border-radius: 12px;
+}
+
+/* Book: the route card is tonal and the map a rounded window, as on Home. */
+.route {
+  border: 0;
+  background: var(--container);
+}
+
+.screen--book .map {
+  margin: 4px 12px 0;
+  border-radius: 28px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+/* The action bar at the foot of a screen: a raised tonal panel with rounded top corners. */
+.cta {
+  border-top: 0;
+  border-radius: 28px 28px 0 0;
+  background: var(--container);
+  box-shadow: 0 -8px 24px -16px rgb(0 0 0 / 0.35);
+}
+
+/* The trip: the sheet over the map, the driver, the demo note and the codes as rounded tonal cards. */
+.sheet {
+  border-radius: 28px 28px 0 0;
+}
+
+.driver {
+  padding: 14px 16px;
+  border: 0;
+  border-radius: var(--r-card);
+  background: var(--container);
+}
+
+.demo-note {
+  border: 0;
+  border-radius: 16px;
+  background: var(--container);
+}
+
+.otpcard {
+  border-radius: var(--r-card);
+  background: var(--container);
+}
+
+/* Help's questions and the notifications: rounded tiles joined into groups, like the lists. */
+.faq,
+.inbox {
+  display: grid;
+  gap: 2px;
+  margin: 12px 16px 16px;
+  border-top: 0;
+}
+
+.faq details,
+.inbox .note {
+  border-bottom: 0;
+  border-radius: 6px;
+  background: var(--container);
+}
+
+.faq details:first-child,
+.inbox li:first-child .note {
+  border-top-left-radius: var(--r-group);
+  border-top-right-radius: var(--r-group);
+}
+
+.faq details:last-child,
+.inbox li:last-child .note {
+  border-bottom-left-radius: var(--r-group);
+  border-bottom-right-radius: var(--r-group);
+}
+
+.faq details[open] {
+  background: var(--container-high);
+}
+
+.inbox li {
+  display: grid;
 }
 
 /* ---------- Printing a receipt: only the receipt ---------- */

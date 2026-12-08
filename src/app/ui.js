@@ -266,5 +266,12 @@ function pageTurn(motion, update) {
   });
 }
 
+// The top bar takes a tint once the screen scrolls under it (app.css).
+const scroller = $('[data-scroller]');
+scroller.addEventListener('scroll', () => {
+  const under = scroller.scrollTop > 4;
+  if (under !== ('scrolled' in document.body.dataset)) document.body.toggleAttribute('data-scrolled', under);
+}, { passive: true });
+
 $('[data-back]').addEventListener('click', () => back(SCREENS[shown]?.up ?? '#/home'));
 addEventListener('hashchange', route);

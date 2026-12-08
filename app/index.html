@@ -191,9 +191,13 @@
             <!-- ===== Home ===== -->
             <section class="screen home" data-screen="home" hidden aria-labelledby="home-title">
               <div class="hero">
-                <div class="map map--hero" data-map="home" aria-hidden="true"></div>
+                <div class="map map--hero" data-map="home" aria-label="Map: drag it to put the pin on the pickup"></div>
                 <span class="hero__pin" aria-hidden="true"><i data-icon="map-pin" data-weight="fill"></i></span>
                 <button class="iconbtn hero__locate" type="button" data-home-locate aria-label="Use my location"><i data-icon="crosshair-simple"></i></button>
+                <span class="hero__zoom">
+                  <button class="iconbtn" type="button" data-home-zoom="in" aria-label="Zoom in"><i data-icon="plus"></i></button>
+                  <button class="iconbtn" type="button" data-home-zoom="out" aria-label="Zoom out"><i data-icon="minus"></i></button>
+                </span>
                 <p class="hero__nearby" data-nearby hidden></p>
               </div>
 
