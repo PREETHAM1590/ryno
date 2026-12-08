@@ -18,6 +18,7 @@ import { book, renderDays, updateRoute, startWithDrop, addSearchTarget } from '.
 import { tick, renderLive, renderDots, bookingText, notifyOn } from './track.js';
 import { loadPictures, vehiclePicture } from './renders.js';
 import { createShowroom } from './viewer.js';
+import { smoothScroll } from '../smooth.js';
 
 function renderMe() {
   const p = store.profile();
@@ -787,3 +788,6 @@ Promise.race([pictures, new Promise((r) => setTimeout(r, 2600))]).then(() => {
 pictures.then((p) => {
   if (p && !/^#\/(search|details|cancel)\b/.test(location.hash)) route();
 });
+
+// Mouse-wheel and keyboard scrolling glide, the same as on the website (smooth.js). Touch screens scroll natively.
+smoothScroll($('[data-scroller]'));

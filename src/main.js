@@ -11,7 +11,7 @@ import { mountFigures } from './figures.js';
 import { createEngine } from './sound.js';
 import { createPhoneMap, SAMPLE } from './phone.js';
 import { clockAfter, minutesLeft, routeKm } from './scene/logic.js';
-import { smoothWheel } from './smooth.js';
+import { smoothScroll } from './smooth.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -25,6 +25,8 @@ const smoothstep = (a, b, x) => {
 
 const params = new URLSearchParams(location.search);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Every scroll by mouse or keyboard, and every jump to a section, glides (smooth.js). null on touch screens.
+const smooth = params.has('sheet') ? null : smoothScroll(document.scrollingElement);
 const stageEl = $('.stage');
 const canvas = $('#scene');
 
@@ -880,11 +882,14 @@ $('[data-locate]').addEventListener('click', (e) => {
   );
 });
 
-// The map library is fetched only once the fare section is close to the viewport.
+// The map library is fetched once the page has settled and the browser is idle, so setting it up never
+// stalls a scroll; or sooner, if the visitor reaches the fare section first.
 function watchMap() {
   const el = $('[data-map]');
-  const io = new IntersectionObserver(async ([entry]) => {
-    if (!entry.isIntersecting) return;
+  let started = false;
+  async function start() {
+    if (started) return;
+    started = true;
     io.disconnect();
     try {
       map = await createMap(el, BRAND.accent);
@@ -893,8 +898,11 @@ function watchMap() {
       console.error(err);
       el.closest('.tripmap').classList.add('is-down');
     }
-  }, { rootMargin: '600px 0px' });
+  }
+  const io = new IntersectionObserver(([entry]) => entry.isIntersecting && start(), { rootMargin: '600px 0px' });
   io.observe(el);
+  const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 200));
+  setTimeout(() => idle(start, { timeout: 4000 }), 3000);
 }
 
 /* ---------- Scroll: hero fades out, showroom controls fade in ---------- */
@@ -904,20 +912,37 @@ const showroom = $('[data-showroom]');
 const nav = $('[data-nav]');
 let ticking = false;
 
-function travel() {
-  return stageEl.offsetHeight - window.innerHeight;
+// Where the stage sits, measured when the page changes size rather than on every scroll: reading layout
+// right after writing styles would make the browser lay the page out again in the middle of each frame.
+const stageBox = { top: 0, height: 0 };
+function measureStage() {
+  stageBox.top = stageEl.getBoundingClientRect().top + window.scrollY;
+  stageBox.height = stageEl.offsetHeight;
 }
 
+function travel() {
+  return stageBox.height - window.innerHeight;
+}
+
+let shownHero = '';
+let shownShow = '';
 function onScroll() {
   ticking = false;
   const t = travel();
-  const p = t > 0 ? clamp(-stageEl.getBoundingClientRect().top / t, 0, 1) : 1;
-  const heroO = reducedMotion ? Number(p < 0.3) : 1 - smoothstep(0.03, 0.24, p);
-  const showO = reducedMotion ? Number(p > 0.5) : smoothstep(0.5, 0.68, p);
-  stageEl.style.setProperty('--hero', heroO.toFixed(3));
-  stageEl.style.setProperty('--show', showO.toFixed(3));
-  hero.inert = heroO < 0.5;
-  showroom.inert = showO < 0.5;
+  const p = t > 0 ? clamp((window.scrollY - stageBox.top) / t, 0, 1) : 1;
+  const heroO = (reducedMotion ? Number(p < 0.3) : 1 - smoothstep(0.03, 0.24, p)).toFixed(3);
+  const showO = (reducedMotion ? Number(p > 0.5) : smoothstep(0.5, 0.68, p)).toFixed(3);
+  // Only what changed: past the stage both hold still, and the page has nothing to restyle.
+  if (heroO !== shownHero) {
+    shownHero = heroO;
+    stageEl.style.setProperty('--hero', heroO);
+    hero.inert = Number(heroO) < 0.5;
+  }
+  if (showO !== shownShow) {
+    shownShow = showO;
+    stageEl.style.setProperty('--show', showO);
+    showroom.inert = Number(showO) < 0.5;
+  }
   nav.classList.toggle('is-scrolled', window.scrollY > 8);
 }
 
@@ -929,7 +954,9 @@ function requestScroll() {
 
 function goToFleet(e) {
   e.preventDefault();
-  window.scrollTo({ top: stageEl.offsetTop + travel() * 0.82, behavior: reducedMotion ? 'auto' : 'smooth' });
+  const top = stageBox.top + travel() * 0.82;
+  if (smooth) smooth.to(top);
+  else window.scrollTo({ top, behavior: reducedMotion ? 'auto' : 'smooth' });
   history.replaceState(null, '', '#fleet');
 }
 
@@ -986,14 +1013,32 @@ if (params.has('sheet')) {
   for (const el of $$('[data-goto="fleet"]')) el.addEventListener('click', goToFleet);
   window.addEventListener('scroll', requestScroll, { passive: true });
   window.addEventListener('resize', requestScroll);
+  new ResizeObserver(() => {
+    measureStage();
+    requestScroll();
+  }).observe(document.body);
+  measureStage();
   onScroll();
   watchMap();
   mountFigures();
   startScene();
 }
 
-// Mouse-wheel scrolling eases instead of jumping.
-smoothWheel(document.scrollingElement);
+// In-page links (the nav, Get a fare, skip to content) glide to their section with the same easing as the
+// wheel, then hand focus to it for keyboard users.
+document.addEventListener('click', (e) => {
+  const a = e.target.closest?.('a[href^="#"]');
+  if (!smooth || !a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  const id = a.getAttribute('href').slice(1);
+  const target = id && document.getElementById(id);
+  if (!target) return;
+  e.preventDefault();
+  const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+  smooth.to(id === 'top' ? 0 : target.getBoundingClientRect().top + window.scrollY - margin);
+  history.pushState(null, '', `#${id}`);
+  if (!target.matches('a, button, input, select, textarea, [tabindex]')) target.setAttribute('tabindex', '-1');
+  target.focus({ preventScroll: true });
+});
 
 // Section headlines rise a word at a time as they scroll in (scroll.css). Each word goes in its own mask;
 // line breaks and spacing stay as written, and the words still read as one heading.
