@@ -471,6 +471,16 @@ body:not([data-chrome='tabs']) .tabs {
   }
 }
 
+/* ---------- Buttons ----------
+   In the app only the main action on a screen (.wiggle: Continue, Book, Book this vehicle, Book a vehicle,
+   Book a trip) bounces like jelly (flair.css). Every other button just presses in when tapped. */
+
+[data-device] :is(.btn, .store):not(.wiggle):not(:disabled):hover,
+[data-device] :is(.btn, .store):not(.wiggle):not(:disabled):focus-visible,
+[data-device] .btn:not(.wiggle):not(:disabled):hover .icon:last-child {
+  animation: none;
+}
+
 /* ---------- Page turns ----------
    With view transitions (see pageTurn in ui.js) both screens move at once, as in a phone's own apps:
    forward, the next screen slides in over the last, which drifts a third aside and dims; back, the top

@@ -98,6 +98,8 @@ export function factsHtml(rows) {
 
 const maps = {};
 export async function mapFor(name, options) {
+  // A map is heavy to make and to resize: not while a page turn is moving, or the turn stutters.
+  await afterTurn();
   maps[name] ??= createAppMap($(`[data-map="${name}"]`), accent, options);
   const map = await maps[name];
   requestAnimationFrame(() => map.resize());
@@ -228,12 +230,21 @@ export const onRoute = (fn) => afterRoute.push(fn);
 // The browser keeps a picture of the screen being left while the next one is drawn, so both move together:
 // the next screen slides over the last, which drifts aside and dims (app.css, "Page turns").
 let turning = null;
+let turned = Promise.resolve();
+
+/**
+ * Resolves once the page turn under way (if any) has finished, on the next frame. Heavy work a screen
+ * starts (a map, the 3D showroom) waits for it, so the turn itself runs at full frame rate.
+ */
+export const afterTurn = () => turned.then(() => new Promise((r) => requestAnimationFrame(() => r())));
+
 function pageTurn(motion, update) {
   const root = document.documentElement;
   turning?.skipTransition();
   root.dataset.turn = motion;
   const t = document.startViewTransition(() => update('none'));
   turning = t;
+  turned = t.finished.catch(() => {});
   t.finished.finally(() => {
     if (turning !== t) return;
     turning = null;

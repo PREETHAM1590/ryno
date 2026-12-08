@@ -10,7 +10,7 @@ import { isGstin, LABELS } from './store.js';
 import { createCode, checkCode, resendIn, codeMessage, initials, MAX_TRIES } from './auth.js';
 import {
   $, $$, store, BRAND, rupees, escapeHtml, shortPlace, toast, share, copyText, twoTap, reducedMotion, go, back,
-  route, onRoute, setGate, SCREENS, sendToBhejo, channel, bhejoEmail, dayText, mapFor, roamNear,
+  route, onRoute, setGate, SCREENS, sendToBhejo, channel, bhejoEmail, dayText, mapFor, roamNear, afterTurn, currentScreen,
 } from './ui.js';
 import { reversePlace } from '../trip.js';
 import { book, renderDays, updateRoute, startWithDrop, addSearchTarget } from './book.js';
@@ -557,6 +557,9 @@ async function renderShowroom(arg) {
   renderLoad();
 
   if (showroomFailed) return;
+  // The 3D starts once the page turn has landed (it would stall it), and not at all if the visitor moved on.
+  await afterTurn();
+  if (currentScreen() !== 'vehicle' || shownVehicle !== id) return;
   try {
     showroom ??= await createShowroom($('[data-showroom]'), { reducedMotion });
     await showroom.show(id);
