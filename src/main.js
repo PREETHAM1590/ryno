@@ -1,6 +1,7 @@
 import '@fontsource-variable/archivo/wdth.css';
 import './styles.css';
 import './scroll.css';
+import './flair.css';
 import { VEHICLES, PAINTS, INCLUDED_KM, fare, loadAt, fillFor, vehicleForLoad, posForVehicle } from './data.js';
 import { BRAND } from './brand.js';
 import {
@@ -12,6 +13,7 @@ import { createEngine } from './sound.js';
 import { createPhoneMap, SAMPLE } from './phone.js';
 import { clockAfter, minutesLeft, routeKm } from './scene/logic.js';
 import { smoothScroll } from './smooth.js';
+import { mountTicker } from './ticker.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -1065,3 +1067,7 @@ for (const h of document.querySelectorAll('.route h2, .fares h2, .services h2, .
   }
   h.classList.add('is-split');
 }
+
+// The two-lane ticker between the fleet and How it works (ticker.js, flair.css).
+const tickerEl = $('[data-ticker]');
+if (tickerEl) mountTicker(tickerEl);
