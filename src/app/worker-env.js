@@ -1,4 +1,4 @@
-// Lets the 3D scene code, written for the page, run in a worker (fleet.worker.js): the canvases it makes for its
+// Lets the 3D scene code, written for the page, run in a worker (offthread.worker.js): the canvases it makes for its
 // textures are off-screen ones, and the screen density is whatever the page says it is.
 if (typeof document === 'undefined') {
   self.window = self;
