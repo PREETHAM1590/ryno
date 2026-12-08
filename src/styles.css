@@ -982,20 +982,36 @@ h3 {
 
 /* ---------- Fares ---------- */
 
+/* Light in light mode (a white band between the grey of How it works and Services), dark in dark mode.
+   --fg is the strong colour inside (text, slider, selected option), --on-fg the text on it. */
 .fares {
-  background: var(--panel);
-  color: var(--white);
+  --fares-bg: var(--surface);
+  --fg: #111214;
+  --fg-rgb: 17 18 20;
+  --on-fg: #fff;
+  --line: rgb(17 18 20 / 0.13);
+  --dim: #5f636a;
+  background: var(--fares-bg);
+  color: var(--fg);
+  border-block: 1px solid var(--line);
   padding-block: clamp(72px, 10vw, 136px);
-  /* This panel is dark in both themes, so the ink inside it never flips. */
+}
+
+[data-theme='dark'] .fares {
+  --fares-bg: var(--panel);
+  --fg: #fff;
+  --fg-rgb: 255 255 255;
+  --on-fg: #111214;
+  --line: rgb(255 255 255 / 0.16);
+  --dim: rgb(255 255 255 / 0.66);
+  /* The suggestion list and chips are light here, so the ink on them stays dark. */
   --ink: #111214;
   --ink-2: #44474c;
   --ink-3: #5f636a;
-  --line: rgb(255 255 255 / 0.16);
-  --dim: rgb(255 255 255 / 0.66);
 }
 
 .fares :focus-visible {
-  outline-color: var(--white);
+  outline-color: var(--fg);
 }
 
 .fares__grid {
@@ -1041,7 +1057,7 @@ h3 {
   margin-top: 12px;
   padding: 3px;
   border-radius: var(--r-control);
-  background: rgb(255 255 255 / 0.1);
+  background: rgb(var(--fg-rgb) / 0.1);
 }
 
 .segmented button {
@@ -1055,8 +1071,8 @@ h3 {
 }
 
 .segmented [aria-checked='true'] {
-  background: var(--white);
-  color: var(--ink);
+  background: var(--fg);
+  color: var(--on-fg);
 }
 
 .range {
@@ -1076,20 +1092,20 @@ h3 {
   height: 4px;
   border-radius: 2px;
   background:
-    repeating-linear-gradient(to right, transparent 0 calc(25% - 2px), var(--ink) calc(25% - 2px) 25%),
-    linear-gradient(to right, var(--white) var(--pct), rgb(255 255 255 / 0.22) var(--pct));
+    repeating-linear-gradient(to right, transparent 0 calc(25% - 2px), var(--fares-bg) calc(25% - 2px) 25%),
+    linear-gradient(to right, var(--fg) var(--pct), rgb(var(--fg-rgb) / 0.22) var(--pct));
 }
 
 .range::-moz-range-track {
   height: 4px;
   border-radius: 2px;
-  background: rgb(255 255 255 / 0.22);
+  background: rgb(var(--fg-rgb) / 0.22);
 }
 
 .range::-moz-range-progress {
   height: 4px;
   border-radius: 2px;
-  background: var(--white);
+  background: var(--fg);
 }
 
 .range::-webkit-slider-thumb {
@@ -1098,7 +1114,7 @@ h3 {
   height: 26px;
   margin-top: -11px;
   border-radius: 50%;
-  background: var(--white);
+  background: var(--fg);
   box-shadow: 0 1px 5px rgb(0 0 0 / 0.45);
 }
 
@@ -1107,7 +1123,7 @@ h3 {
   height: 26px;
   border: 0;
   border-radius: 50%;
-  background: var(--white);
+  background: var(--fg);
   box-shadow: 0 1px 5px rgb(0 0 0 / 0.45);
 }
 
@@ -1124,7 +1140,7 @@ h3 {
   height: 32px;
   padding: 3px;
   border-radius: 16px;
-  background: rgb(255 255 255 / 0.22);
+  background: rgb(var(--fg-rgb) / 0.22);
   transition: background-color 180ms ease;
 }
 
@@ -1133,7 +1149,7 @@ h3 {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--white);
+  background: var(--fg);
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
   transition: transform 220ms var(--ease);
 }
@@ -1232,7 +1248,7 @@ h3 {
   position: relative;
   width: 12px;
   height: 12px;
-  border: 2px solid var(--white);
+  border: 2px solid var(--fg);
   border-radius: 50%;
 }
 
@@ -1248,20 +1264,20 @@ h3 {
   left: 3px;
   top: 16px;
   height: 62px;
-  border-left: 2px dotted rgb(255 255 255 / 0.36);
+  border-left: 2px dotted rgb(var(--fg-rgb) / 0.36);
 }
 
 .place__box {
   display: flex;
   align-items: center;
   border-radius: var(--r-control);
-  background: rgb(255 255 255 / 0.1);
+  background: rgb(var(--fg-rgb) / 0.1);
   transition: box-shadow 140ms ease, background-color 140ms ease;
 }
 
 .place__box:focus-within {
-  background: rgb(255 255 255 / 0.14);
-  box-shadow: 0 0 0 2px var(--white);
+  background: rgb(var(--fg-rgb) / 0.14);
+  box-shadow: 0 0 0 2px var(--fg);
 }
 
 .place input {
@@ -1278,7 +1294,7 @@ h3 {
 }
 
 .place input::placeholder {
-  color: rgb(255 255 255 / 0.46);
+  color: rgb(var(--fg-rgb) / 0.46);
 }
 
 .place__locate {
@@ -1381,7 +1397,7 @@ h3 {
   padding: 0 10px;
   border: 0;
   border-radius: 10px;
-  background: rgb(255 255 255 / 0.1);
+  background: rgb(var(--fg-rgb) / 0.1);
   color: inherit;
   font: inherit;
   font-variant-numeric: tabular-nums;
@@ -1427,7 +1443,8 @@ h3 {
   bottom: 12px;
   padding: 7px 12px;
   border-radius: 999px;
-  background: var(--ink);
+  background: #111214;
+  color: #fff;
   font-size: 0.8125rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -1534,7 +1551,7 @@ h3 {
   font-stretch: 118%;
   line-height: 1.05;
   letter-spacing: -0.02em;
-  color: var(--white);
+  color: var(--fg);
 }
 
 .field--load {

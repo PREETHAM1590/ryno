@@ -254,9 +254,19 @@ body[data-chrome='none'] .scroller {
   place-content: center;
   justify-items: center;
   gap: 8px;
-  background: var(--graphite);
-  color: #fff;
+  /* The app's own page colours: light in light mode, graphite in dark mode. */
+  background: var(--surface);
+  color: var(--ink);
   transition: opacity 0.35s ease, visibility 0.35s;
+}
+
+[data-theme='dark'] .splash {
+  background: var(--graphite);
+}
+
+/* The mark's b takes the text colour, so it reads on either background. */
+.splash__mark path {
+  fill: currentColor;
 }
 
 .splash.is-gone {
@@ -289,7 +299,7 @@ body[data-chrome='none'] .scroller {
 
 .splash__line {
   font-size: 0.9375rem;
-  color: rgb(255 255 255 / 0.62);
+  color: var(--ink-2);
   animation: rise-in 0.5s 0.3s var(--ease) both;
 }
 
@@ -301,7 +311,7 @@ body[data-chrome='none'] .scroller {
   bottom: calc(56px + var(--safe-b));
   height: 2px;
   border-radius: 1px;
-  background: rgb(255 255 255 / 0.12);
+  background: var(--line);
   overflow: hidden;
 }
 
