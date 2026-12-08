@@ -1112,3 +1112,16 @@ window.addEventListener('pageshow', () => {
   shredding = false;
   document.querySelector('.shredder')?.remove();
 });
+
+// Which way the page is scrolling, for the van on the road under the nav (scroll.css): it turns round to face
+// the way it drives. A few pixels either way are ignored, so a small wobble does not spin it.
+{
+  let lastY = scrollY;
+  addEventListener('scroll', () => {
+    const y = scrollY;
+    if (Math.abs(y - lastY) < 6) return;
+    const dir = y > lastY ? 'down' : 'up';
+    if (document.documentElement.dataset.scrollDir !== dir) document.documentElement.dataset.scrollDir = dir;
+    lastY = y;
+  }, { passive: true });
+}

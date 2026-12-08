@@ -18,7 +18,9 @@
       (() => {
         let saved = null;
         try { saved = localStorage.getItem('bhejo-theme'); } catch {}
-        document.documentElement.dataset.theme = saved ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        // Light unless Night (or System, on a phone in dark mode) was chosen.
+        const night = saved === 'dark' || (saved === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = night ? 'dark' : 'light';
       })();
       // Arriving from the website with a page transition: app.css styles it while data-arrive is set.
       addEventListener('pagereveal', (e) => {
@@ -80,6 +82,7 @@
       </aside>
 
       <div class="device" data-device>
+        <div class="device__screen" data-device-screen>
         <!-- Splash, on every launch -->
         <div class="splash" data-splash aria-hidden="true">
           <div class="splash__mark">
@@ -796,6 +799,7 @@
         </div>
 
         <p class="toast" data-toast role="status" aria-live="polite"></p>
+        </div>
       </div>
     </div>
 

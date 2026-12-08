@@ -292,7 +292,7 @@ function renderAccount() {
   $('[data-gst-state]').textContent = store.business().gstin ? 'GSTIN added' : '';
   const unread = store.unread();
   $('[data-inbox-count]').textContent = unread ? `${unread} new` : '';
-  $(`[data-theme-pick] [value="${readTheme() ?? 'system'}"]`).checked = true;
+  $(`[data-theme-pick] [value="${readTheme() ?? 'light'}"]`).checked = true;
   const toggle = $('[data-notify-toggle]');
   const supported = typeof Notification !== 'undefined';
   toggle.disabled = !supported || Notification.permission === 'denied';
@@ -307,15 +307,15 @@ function renderAccount() {
 const dark = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
   const saved = readTheme();
-  const isDark = saved ? saved === 'dark' : dark.matches;
+  // Light by default; System follows the phone.
+  const isDark = saved === 'dark' || (saved === 'system' && dark.matches);
   document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
   $('meta[name="theme-color"]').content = isDark ? '#151619' : '#ffffff';
 }
 dark.addEventListener('change', applyTheme);
 $('[data-theme-pick]').addEventListener('change', (e) => {
   try {
-    if (e.target.value === 'system') localStorage.removeItem('bhejo-theme');
-    else localStorage.setItem('bhejo-theme', e.target.value);
+    localStorage.setItem('bhejo-theme', e.target.value);
   } catch {}
   applyTheme();
 });

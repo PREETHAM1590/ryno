@@ -166,7 +166,15 @@ fieldset {
 .device {
   position: relative;
   height: 100%;
+  background: var(--surface);
+}
+
+/* The screen inside the phone: it alone turns between pages, so the phone's frame never moves. */
+.device__screen {
+  position: relative;
+  height: 100%;
   overflow: hidden;
+  border-radius: inherit;
   background: var(--surface);
   transform: translateZ(0);
 }
@@ -184,6 +192,12 @@ body[data-chrome='none'] .scroller {
 }
 
 @media (min-width: 760px) and (min-height: 640px) {
+  /* The phone's corner, on the root so the page-turn layers (which inherit from the page, not the phone)
+     clip to it too and never poke out past the frame. */
+  :root {
+    --device-r: 44px;
+  }
+
   body {
     background: var(--bg);
   }
@@ -231,7 +245,7 @@ body[data-chrome='none'] .scroller {
     width: 390px;
     height: min(844px, calc(100vh - 48px));
     flex: none;
-    border-radius: 44px;
+    border-radius: var(--device-r);
     box-shadow: 0 0 0 10px var(--graphite), 0 0 0 11px rgb(255 255 255 / 0.08), 0 30px 60px -20px rgb(0 0 0 / 0.45);
   }
 
@@ -303,7 +317,8 @@ body[data-chrome='none'] .scroller {
   animation: rise-in 0.5s 0.3s var(--ease) both;
 }
 
-/* A route drawn along the bottom while the app gets ready. */
+/* While the app gets ready, a Bhejo truck drives along a road at the bottom, over and over, and the road
+   behind it is drawn in the accent. */
 .splash__route {
   position: absolute;
   left: 32px;
@@ -312,7 +327,23 @@ body[data-chrome='none'] .scroller {
   height: 2px;
   border-radius: 1px;
   background: var(--line);
-  overflow: hidden;
+}
+
+.splash__route::before {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 0;
+  z-index: 1;
+  width: 34px;
+  height: 34px;
+  background: #e03a12;
+  -webkit-mask: var(--splash-truck) center / contain no-repeat;
+  mask: var(--splash-truck) center / contain no-repeat;
+  --splash-truck: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'><path d='M255.43,117l-14-35A15.930,15.930,0,0,0,226.580,72H192V64a8,8,0,0,0-8-8H32A16,16,0,0,0,16,72V184a16,16,0,0,0,16,16H49a32,32,0,0,0,62,0h50a32,32,0,0,0,62,0h17a16,16,0,0,0,16-16V120A8.130,8.130,0,0,0,255.430,117ZM80,208a16,16,0,1,1,16-16A16,16,0,0,1,80,208ZM32,136V72H176v64Zm160,72a16,16,0,1,1,16-16A16,16,0,0,1,192,208Zm0-96V88h34.580l9.600,24Z'/></svg>");
+  animation:
+    splash-drive 1.6s 0.1s cubic-bezier(0.45, 0, 0.25, 1) infinite,
+    splash-bob 0.18s linear infinite alternate;
 }
 
 .splash__route::after {
@@ -321,7 +352,41 @@ body[data-chrome='none'] .scroller {
   inset: 0;
   background: #e03a12;
   transform-origin: left;
-  animation: draw 1.1s 0.15s var(--ease) both;
+  animation: splash-road 1.6s 0.1s cubic-bezier(0.45, 0, 0.25, 1) infinite both;
+}
+
+/* The truck comes in from the left of the road, drives to its end and leaves; the road fills behind it. */
+@keyframes splash-drive {
+  from {
+    left: 0;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  to {
+    left: calc(100% - 34px);
+    opacity: 0;
+  }
+}
+
+@keyframes splash-road {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* The body rides the road: a small bump up and down as it goes. */
+@keyframes splash-bob {
+  to {
+    translate: 0 -1px;
+  }
 }
 
 @keyframes mark-in {
@@ -486,7 +551,7 @@ body:not([data-chrome='tabs']) .tabs {
    forward, the next screen slides in over the last, which drifts a third aside and dims; back, the top
    screen slides off to the right and the one under it comes back. Between tabs, a quick cross-fade. */
 
-[data-device] {
+[data-device-screen] {
   view-transition-name: phone;
 }
 
@@ -589,7 +654,7 @@ html:not([data-arrive])::view-transition-group(phone) {
 }
 
 ::view-transition-group(phone) {
-  border-radius: inherit;
+  border-radius: var(--device-r, 0);
   overflow: hidden;
 }
 
@@ -602,9 +667,15 @@ html:not([data-arrive])::view-transition-group(phone) {
 ::view-transition-new(phone) {
   mix-blend-mode: normal;
   height: 100%;
-  animation-duration: 0.5s;
+  animation-duration: 0.4s;
   animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
   animation-fill-mode: both;
+}
+
+/* The screen underneath dims by fading over black: opacity is cheaper to draw each frame than a filter. */
+[data-turn='forward']::view-transition-image-pair(phone),
+[data-turn='back']::view-transition-image-pair(phone) {
+  background: #000;
 }
 
 [data-turn='forward']::view-transition-old(phone) {
@@ -644,7 +715,7 @@ html:not([data-arrive])::view-transition-group(phone) {
 @keyframes turn-aside {
   to {
     transform: translateX(-30%);
-    filter: brightness(0.6);
+    opacity: 0.6;
   }
 }
 
@@ -657,7 +728,7 @@ html:not([data-arrive])::view-transition-group(phone) {
 @keyframes turn-return {
   from {
     transform: translateX(-30%);
-    filter: brightness(0.6);
+    opacity: 0.6;
   }
 }
 
@@ -4105,6 +4176,11 @@ a.note:active {
   .sprite3d__img {
     animation: none;
   }
+
+  .splash__route::before,
+  .splash__route::after {
+    animation: none;
+  }
 }
 
 /* ---------- 3D showroom ---------- */
@@ -4242,6 +4318,7 @@ a.note:active {
   body,
   .desk,
   .device,
+  .device__screen,
   .scroller {
     height: auto;
     overflow: visible;

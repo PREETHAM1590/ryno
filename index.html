@@ -12,7 +12,9 @@
       (() => {
         let saved = null;
         try { saved = localStorage.getItem('bhejo-theme'); } catch {}
-        document.documentElement.dataset.theme = saved ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        // Light unless Night (or System, on a phone in dark mode) was chosen.
+        const night = saved === 'dark' || (saved === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = night ? 'dark' : 'light';
       })();
     </script>
     <style>

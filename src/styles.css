@@ -2057,11 +2057,67 @@ html:has(.book[open]) {
   font-size: 0.9375rem;
 }
 
+/* The app's splash, as on the phone: a Bhejo truck driving a short road, which fills in behind it. */
 .pocket__route {
-  width: 120px;
+  position: relative;
+  width: 140px;
   height: 2px;
-  margin-top: 8px;
-  background: repeating-linear-gradient(to right, var(--accent) 0 10px, transparent 10px 18px);
+  margin-top: 32px;
+  border-radius: 1px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.pocket__route::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent);
+  transform-origin: left;
+}
+
+.pocket__route::before {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 0;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  background: var(--accent);
+  -webkit-mask: var(--truck) center / contain no-repeat;
+  mask: var(--truck) center / contain no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pocket__route::before {
+    animation: pocket-drive 1.8s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  }
+
+  .pocket__route::after {
+    animation: pocket-road 1.8s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  }
+}
+
+@keyframes pocket-drive {
+  from {
+    left: 0;
+    opacity: 0;
+  }
+  12%,
+  88% {
+    opacity: 1;
+  }
+  to {
+    left: calc(100% - 26px);
+    opacity: 0;
+  }
+}
+
+@keyframes pocket-road {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 .pocket__cta {
