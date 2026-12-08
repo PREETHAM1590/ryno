@@ -263,7 +263,21 @@
               <div class="sheet">
                 <div class="route" data-points></div>
                 <p class="route__meta" data-route-meta aria-live="polite">Add a pickup and a drop to see the fare</p>
+              </div>
 
+              <div class="cta">
+                <p class="cta__fare"><small>Next</small><strong>Vehicle</strong></p>
+                <button class="btn wiggle" type="button" data-to-pick disabled>Choose a vehicle</button>
+              </div>
+            </section>
+
+            <!-- ===== Vehicle: what goes, in what, and when ===== -->
+            <section class="screen screen--pick" data-screen="pick" hidden aria-labelledby="pick-title">
+              <h2 class="sr-only" id="pick-title">Choose a vehicle</h2>
+              <div class="pad pick__head">
+                <p class="pick__route" data-pick-route></p>
+              </div>
+              <div class="pad pick__body">
                 <fieldset class="group">
                   <legend>Vehicle</legend>
                   <div class="vehicles" data-vehicles></div>
@@ -303,7 +317,7 @@
 
             <!-- ===== Review ===== -->
             <section class="screen review" data-screen="review" hidden aria-labelledby="review-title">
-              <h2 class="sr-only" id="review-title">Review booking</h2>
+              <h2 class="sr-only" id="review-title">Checkout</h2>
               <div class="pad">
                 <ol class="stops" data-review-points></ol>
               </div>
@@ -351,6 +365,8 @@
                   <p class="track__eta" data-trip-eta></p>
                   <div class="progress" data-progress aria-hidden="true"></div>
                 </div>
+
+                <div class="stage" data-stage aria-live="polite" hidden></div>
 
                 <div class="otpcard" data-otp hidden>
                   <p>Share this code with the driver at the pickup to start the trip</p>

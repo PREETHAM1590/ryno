@@ -2325,7 +2325,8 @@ body[data-chrome='tabs'] main {
   transform: none;
 }
 
-body[data-view='book'] .toast {
+body[data-view='book'] .toast,
+body[data-view='pick'] .toast {
   bottom: calc(var(--cta-h) + var(--safe-b) + 16px);
 }
 
@@ -2771,6 +2772,230 @@ body[data-chrome='none'] .toast {
   padding-bottom: calc(var(--cta-h) + 16px);
 }
 
+/* ---------- Vehicle (the second step) ---------- */
+
+.screen--pick {
+  padding-bottom: calc(var(--cta-h) + 24px);
+}
+
+.pick__head {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.pick__route {
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.pick__body {
+  display: grid;
+  gap: 20px;
+  padding-top: 20px;
+}
+
+/* ---------- The trip's steps: what each one shows under the title ---------- */
+
+.stage {
+  display: grid;
+  gap: 12px;
+}
+
+/* Match: the vehicle, with rings widening from it while a driver is found. */
+.stage__match {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 12px 0 4px;
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.stage__radar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: var(--fill);
+}
+
+.stage__radar::before,
+.stage__radar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.stage__pic {
+  position: relative;
+  width: 104px;
+  height: auto;
+}
+
+/* Load: three checks, ticked as the loading goes. */
+.stage__checks {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+}
+
+.stage__checks li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-3);
+}
+
+.stage__checks li::before {
+  content: '';
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.stage__checks li.is-now {
+  color: var(--ink);
+}
+
+.stage__checks li.is-now::before {
+  border-color: var(--accent);
+}
+
+.stage__checks li.is-done {
+  color: var(--ink);
+}
+
+.stage__checks li.is-done::before {
+  border-color: var(--accent);
+  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat;
+}
+
+.stage__note {
+  font-size: 0.875rem;
+  color: var(--ink-3);
+}
+
+/* Track: the minutes left, big. */
+.stage__eta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.stage__eta strong {
+  font-size: 3rem;
+  font-weight: 600;
+  font-stretch: 112%;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage__eta small {
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.stage__eta span {
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+/* Handover: the drop code, in the accent so it is not mistaken for the pickup code. */
+.otpcard--drop .otpcard__code {
+  color: var(--accent-ink);
+}
+
+/* Pay: the fare, big, and how. */
+.stage__pay {
+  display: grid;
+  gap: 2px;
+  padding: 16px;
+  border-radius: var(--r-card);
+  background: var(--fill);
+}
+
+.stage__pay strong {
+  font-size: 2.25rem;
+  font-weight: 600;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage__pay span {
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.stage__pay.is-paid strong {
+  color: var(--accent-ink);
+}
+
+/* Delivered: a tick that draws itself. */
+.stage__done {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.stage__tick {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 40px no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stage__radar::before {
+    animation: radar 2s ease-out infinite;
+  }
+
+  .stage__radar::after {
+    animation: radar 2s ease-out 1s infinite;
+  }
+
+  .stage__tick {
+    animation: tick-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  .stage__checks li.is-done::before {
+    animation: tick-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+}
+
+@keyframes radar {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes tick-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
 .review > .pad {
   padding-top: 20px;
   padding-bottom: 20px;
@@ -2830,7 +3055,9 @@ body[data-chrome='none'] .toast {
 
 .progress {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  /* One segment a stage, however many there are. */
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 4px;
   margin-top: 10px;
 }

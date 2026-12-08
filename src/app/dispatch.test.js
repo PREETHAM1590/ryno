@@ -20,7 +20,7 @@ test('a trip moves through the phases by the clock', () => {
   assert.equal(phaseAt(0, PHASES[0].ms / 2).progress, 0.5);
   assert.equal(phaseAt(0, PHASES[0].ms).id, 'enroute');
   const total = PHASES.slice(0, -1).reduce((s, p) => s + p.ms, 0);
-  assert.equal(phaseAt(0, total - 1).id, 'reached');
+  assert.equal(phaseAt(0, total - 1).id, PHASES.at(-2).id);
   assert.equal(phaseAt(0, total).id, 'delivered');
   assert.equal(phaseAt(0, total * 50).id, 'delivered');
 });

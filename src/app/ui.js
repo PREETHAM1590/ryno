@@ -127,6 +127,10 @@ export async function roamNear(map, place) {
   return ROAMERS.length;
 }
 
+// A delivery takes ten screens: Search (book), Vehicle (pick) and Checkout (review) to book it, in book.js,
+// then Match, Arrive, Load, Track, Handover, Pay and Delivered, which the trip screen turns through as the
+// trip goes, in track.js.
+
 // ---------- Router ----------
 
 /**
@@ -238,12 +242,20 @@ let turned = Promise.resolve();
  */
 export const afterTurn = () => turned.then(() => new Promise((r) => requestAnimationFrame(() => r())));
 
+/** Turns the page inside a screen: `fn` changes it to its next stage, which slides in like a new screen. */
+export function turn(motion, fn) {
+  if (reducedMotion || typeof document.startViewTransition !== 'function') return fn();
+  pageTurn(motion, () => fn());
+}
+
 function pageTurn(motion, update) {
   const root = document.documentElement;
   turning?.skipTransition();
   root.dataset.turn = motion;
   const t = document.startViewTransition(() => update('none'));
   turning = t;
+  // A turn cut short by the next one (two taps in quick succession) is not an error.
+  t.ready.catch(() => {});
   turned = t.finished.catch(() => {});
   t.finished.finally(() => {
     if (turning !== t) return;

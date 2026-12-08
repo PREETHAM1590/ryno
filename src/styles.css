@@ -1905,12 +1905,19 @@ html:has(.book[open]) {
 
 /* ---------- The app in your pocket: the real app, running in a phone on the page ---------- */
 
+/* The page's own colours: grey in light mode (hairlines part it from the white Services above), the dark
+   panel in dark mode. Text and buttons follow the theme. */
 .pocket {
   padding-block: clamp(72px, 10vw, 136px);
-  background: var(--panel);
-  color: #fff;
+  background: var(--concrete);
+  color: var(--ink);
+  border-block: 1px solid var(--line);
   /* Clip, not hidden: hidden would make this the scroller the phone's slant follows, and it never scrolls. */
   overflow: clip;
+}
+
+[data-theme='dark'] .pocket {
+  background: var(--panel);
 }
 
 .pocket__grid {
@@ -1930,7 +1937,7 @@ html:has(.book[open]) {
 .pocket__lede {
   max-width: 44ch;
   margin-top: 20px;
-  color: rgb(255 255 255 / 0.75);
+  color: var(--ink-2);
   font-size: 1.125rem;
   line-height: 1.55;
 }
@@ -1943,39 +1950,19 @@ html:has(.book[open]) {
   margin-top: 32px;
 }
 
-.pocket .textlink {
-  color: #fff;
-}
-
 .pocket__note {
   margin-top: 20px;
-  color: rgb(255 255 255 / 0.5);
+  color: var(--ink-3);
   font-size: 0.8125rem;
 }
 
-/* The store buttons, under Open the app: light on the dark band. */
+/* The store buttons, under Open the app. */
 .pocket .apps {
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
   margin-top: 32px;
   padding-top: 24px;
-  border-top-color: rgb(255 255 255 / 0.12);
-}
-
-.pocket .apps__label {
-  color: rgb(255 255 255 / 0.6);
-}
-
-.pocket .store {
-  background: #fff;
-  color: #111214;
-}
-
-@media (hover: hover) {
-  .pocket .store:hover {
-    background: #e7e7e4;
-  }
 }
 
 .pocket__stage {
@@ -2044,6 +2031,12 @@ html:has(.book[open]) {
   height: 100%;
   border-radius: 36px;
   overflow: hidden;
+  /* The app's own splash, as the app shows it: light in light mode, dark in dark mode. */
+  background: radial-gradient(ellipse 80% 60% at 50% 35%, #fbe8e2, #fff 70%);
+  color: #111214;
+}
+
+[data-theme='dark'] .pocket__poster {
   background: radial-gradient(ellipse 80% 60% at 50% 35%, #2a1a14, #0d0d0f 70%);
   color: #fff;
 }
@@ -2060,7 +2053,7 @@ html:has(.book[open]) {
 }
 
 .pocket__line {
-  color: rgb(255 255 255 / 0.7);
+  opacity: 0.7;
   font-size: 0.9375rem;
 }
 
@@ -2124,7 +2117,7 @@ html:has(.book[open]) {
 }
 
 .pocket__caption {
-  color: rgb(255 255 255 / 0.55);
+  color: var(--ink-3);
   font-size: 0.8125rem;
   text-align: center;
 }
