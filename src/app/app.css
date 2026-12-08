@@ -1138,8 +1138,10 @@ body[data-chrome='tabs'] main {
   font: 400 0.6875rem/1.6 var(--font);
 }
 
+/* The same map as the website's fare calculator: OpenStreetMap in grey, light in either theme. */
+.map .leaflet-tile-pane,
 [data-theme='dark'] .map .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) saturate(0.55) brightness(0.9) contrast(0.9);
+  filter: grayscale(1) contrast(1.05);
 }
 
 .pin {
@@ -3066,10 +3068,10 @@ a.note:active {
   box-shadow: 0 0 0 3px rgb(47 158 91 / 0.2);
 }
 
-/* Tiles overlap by half a pixel, so the dark filter never shows hairline seams between them. */
+/* Tiles overlap by a pixel, so no hairline seams show between them at any browser zoom. */
 .map .leaflet-tile-container img.leaflet-tile {
-  width: 256.5px !important;
-  height: 256.5px !important;
+  width: 257px !important;
+  height: 257px !important;
 }
 
 .map--hero {
@@ -3602,8 +3604,7 @@ a.note:active {
   transition: transform 0.7s var(--ease);
 }
 
-.mapwrap::after,
-.hero::before {
+.mapwrap::after {
   content: '';
   position: absolute;
   inset: 0 0 auto;
@@ -3658,22 +3659,6 @@ a.note:active {
 .maptoggle[aria-pressed='true'] {
   background: var(--accent);
   color: #fff;
-}
-
-/* Home: the map always a little tipped back, so the fleet drives a city in 3D under the booking card. */
-.hero .map--hero {
-  transform: perspective(700px) rotateX(38deg) scale(1.45);
-  transform-origin: 50% 50%;
-}
-
-.hero::before {
-  opacity: 1;
-  height: 30%;
-  z-index: 1;
-}
-
-.hero .sprite3d {
-  transform: rotateX(-38deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
