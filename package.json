@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node --test src/scene/logic.test.js src/booking.test.js src/app/store.test.js src/app/auth.test.js src/app/dispatch.test.js src/app/fleet.test.js src/app/renders.test.js",
+    "test": "node --test src/scene/logic.test.js src/booking.test.js src/kpis.test.js src/app/store.test.js src/app/auth.test.js src/app/dispatch.test.js src/app/fleet.test.js src/app/renders.test.js",
     "icons": "node scripts/app-icons.mjs",
     "preview": "vite preview"
   },

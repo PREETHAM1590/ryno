@@ -10,6 +10,7 @@ import {
 } from './booking.js';
 import { searchPlaces, reversePlace, roadRoute, directionsUrl, createMap } from './trip.js';
 import { mountFigures } from './figures.js';
+import { mountKpis } from './kpis-view.js';
 import { createEngine } from './sound.js';
 import { createPhoneMap, SAMPLE } from './phone.js';
 import { clockAfter, minutesLeft, routeKm } from './scene/logic.js';
@@ -1045,7 +1046,7 @@ document.addEventListener('click', (e) => {
 
 // Section headlines rise a word at a time as they scroll in (scroll.css). Each word goes in its own mask;
 // line breaks and spacing stay as written, and the words still read as one heading.
-for (const h of document.querySelectorAll('.route h2, .fares h2, .services h2, .closing h2')) {
+for (const h of document.querySelectorAll('.route h2, .kpis h2, .fares h2, .services h2, .closing h2')) {
   let i = 0;
   for (const node of [...h.childNodes]) {
     if (node.nodeType !== Node.TEXT_NODE) continue;
@@ -1068,6 +1069,10 @@ for (const h of document.querySelectorAll('.route h2, .fares h2, .services h2, .
   }
   h.classList.add('is-split');
 }
+
+// Key figures, from sample data (kpis.js, kpis-view.js).
+const kpisEl = $('[data-kpis]');
+if (kpisEl) mountKpis(kpisEl, { reducedMotion });
 
 // The ticker between the fleet and How it works (ticker.js, flair.css).
 const tickerEl = $('[data-ticker]');

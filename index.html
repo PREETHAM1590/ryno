@@ -36,6 +36,7 @@
         <nav class="nav__links" aria-label="Sections">
           <a href="#fleet" data-goto="fleet">Fleet</a>
           <a href="#how">How it works</a>
+          <a href="#numbers">Numbers</a>
           <a href="#fares">Fares</a>
           <a href="#services">Services</a>
           <a href="#app">App</a>
@@ -145,6 +146,86 @@
             <li><i data-icon="receipt"></i> GST invoice for every trip</li>
             <li><i data-icon="currency-inr"></i> UPI, card or cash on delivery</li>
           </ul>
+        </div>
+      </section>
+
+      <section class="kpis" id="numbers" aria-labelledby="kpis-title" data-kpis>
+        <div class="wrap">
+          <header class="kpis__head">
+            <div class="kpis__intro">
+              <p class="kpis__tag"><span aria-hidden="true"></span>Sample data</p>
+              <h2 id="kpis-title">The numbers behind every trip.</h2>
+              <p class="kpis__lede">The four figures a city delivery service lives by. These are sample figures that show how the dashboard reads, not company results.</p>
+            </div>
+            <div class="kpis__controls">
+              <div class="segmented kpis__periods" role="radiogroup" aria-label="Period" data-periods>
+                <button type="button" role="radio" aria-checked="false" tabindex="-1" data-period="today">Today</button>
+                <button type="button" role="radio" aria-checked="true" data-period="week">7 days</button>
+                <button type="button" role="radio" aria-checked="false" tabindex="-1" data-period="month">30 days</button>
+              </div>
+              <p class="kpis__range" role="status" data-kpi-range></p>
+            </div>
+          </header>
+
+          <dl class="kpis__grid" data-kpi-grid>
+            <div class="kpi">
+              <dt>Deliveries completed</dt>
+              <dd class="kpi__value" data-kpi="deliveries"><span aria-hidden="true" data-count></span><span class="kpi__unit" aria-hidden="true" data-unit></span><span class="sr-only" data-sr></span></dd>
+              <dd class="kpi__change" data-kpi-change="deliveries"></dd>
+              <dd class="kpi__note">Trips that reached the drop. Cancellations not counted.</dd>
+            </div>
+            <div class="kpi">
+              <dt>On-time delivery rate</dt>
+              <dd class="kpi__value" data-kpi="onTimeRate"><span aria-hidden="true" data-count></span><span class="kpi__unit" aria-hidden="true" data-unit></span><span class="sr-only" data-sr></span></dd>
+              <dd class="kpi__change" data-kpi-change="onTimeRate"></dd>
+              <dd class="kpi__note">Delivered within the window promised at booking.</dd>
+            </div>
+            <div class="kpi">
+              <dt>Average delivery time</dt>
+              <dd class="kpi__value" data-kpi="avgMinutes"><span aria-hidden="true" data-count></span><span class="kpi__unit" aria-hidden="true" data-unit></span><span class="sr-only" data-sr></span></dd>
+              <dd class="kpi__change" data-kpi-change="avgMinutes"></dd>
+              <dd class="kpi__note">From pickup to drop, door to door, across every vehicle.</dd>
+            </div>
+            <div class="kpi">
+              <dt>Fleet utilisation</dt>
+              <dd class="kpi__value" data-kpi="utilisation"><span aria-hidden="true" data-count></span><span class="kpi__unit" aria-hidden="true" data-unit></span><span class="sr-only" data-sr></span></dd>
+              <dd class="kpi__change" data-kpi-change="utilisation"></dd>
+              <dd class="kpi__note">Share of logged-in hours spent on a job, from accepting it to the drop.</dd>
+            </div>
+          </dl>
+
+          <div class="kpis__detail">
+            <figure class="kpis__panel kpis__trend">
+              <figcaption class="kpis__panel-head">
+                <h3>On-time rate</h3>
+                <p data-kpi-trend-note></p>
+              </figcaption>
+              <svg class="trend" role="img" aria-labelledby="kpi-trend-title kpi-summary" data-kpi-trend></svg>
+              <p class="kpis__summary" id="kpi-summary" data-kpi-summary></p>
+              <p class="kpis__legend" aria-hidden="true"><span><span class="kpis__key"></span>On-time rate</span><span><span class="kpis__key kpis__key--avg"></span>Period average</span></p>
+              <div class="sr-only">
+              <table data-kpi-table>
+                <caption>On-time rate and deliveries for each part of the period</caption>
+                <thead><tr><th scope="col">When</th><th scope="col">On time</th><th scope="col">Deliveries</th></tr></thead>
+                <tbody></tbody>
+              </table>
+              </div>
+            </figure>
+
+            <section class="kpis__panel kpis__fleet" aria-labelledby="kpis-fleet-title">
+              <div class="kpis__panel-head">
+                <h3 id="kpis-fleet-title">Fleet utilisation by vehicle</h3>
+                <p>Hours on a job out of hours logged in</p>
+              </div>
+              <ul class="fleetbars">
+                <li data-fleet="bike"><span class="fleetbars__name">Bike</span><span class="fleetbars__value" data-fleet-value></span><span class="fleetbars__bar" aria-hidden="true"><span></span></span><span class="fleetbars__meta" data-fleet-meta></span></li>
+                <li data-fleet="trike"><span class="fleetbars__name">3-wheeler</span><span class="fleetbars__value" data-fleet-value></span><span class="fleetbars__bar" aria-hidden="true"><span></span></span><span class="fleetbars__meta" data-fleet-meta></span></li>
+                <li data-fleet="mini"><span class="fleetbars__name">Mini truck</span><span class="fleetbars__value" data-fleet-value></span><span class="fleetbars__bar" aria-hidden="true"><span></span></span><span class="fleetbars__meta" data-fleet-meta></span></li>
+                <li data-fleet="truck"><span class="fleetbars__name">14 ft truck</span><span class="fleetbars__value" data-fleet-value></span><span class="fleetbars__bar" aria-hidden="true"><span></span></span><span class="fleetbars__meta" data-fleet-meta></span></li>
+              </ul>
+            </section>
+          </div>
+          <p class="kpis__foot">Sample figures for a fleet of 240 vehicles in Bengaluru, made up to show the dashboard. Bookings run from 7 am to 10 pm.</p>
         </div>
       </section>
 
@@ -373,6 +454,7 @@
         <nav class="footer__links" aria-label="Footer">
           <a href="#fleet" data-goto="fleet">Fleet</a>
           <a href="#how">How it works</a>
+          <a href="#numbers">Numbers</a>
           <a href="#fares">Fares</a>
           <a href="#services">Services</a>
           <a href="https://apps.apple.com/" target="_blank" rel="noopener" data-store="ios">iPhone app</a>

@@ -19,6 +19,7 @@ Both are plain HTML, CSS and JavaScript built with [Vite](https://vite.dev), wit
 - [Features](#features)
 - [Project structure](#project-structure)
 - [How it works](#how-it-works)
+- [KPI section](#kpi-section)
 - [Testing](#testing)
 - [Browser support](#browser-support)
 - [Credits](#credits)
@@ -52,6 +53,8 @@ The service worker that makes the app installable and works offline is registere
 - **Fare estimator.** Search a pickup and a drop, or use the current location. The road route is drawn on an
   OpenStreetMap map and its length sets the fare. A load slider picks the smallest vehicle that carries the weight.
 - **Delivery run.** A phone showing the route with the vehicle driving along it, with engine and horn sounds.
+- **Key figures.** Deliveries, on-time rate, delivery time and fleet utilisation for today, 7 or 30 days, from
+  sample data. See [KPI section](#kpi-section).
 - **Night mode.** Follows the system setting on the first visit and remembers the visitor's choice. The 3D scene
   switches to moonlight and the map tiles are dimmed.
 - **Open the app.** The page is packed into a carton that the app opens on arrival.
@@ -83,6 +86,8 @@ src/
   data.js               Vehicles, capacities and the tariff (placeholder numbers)
   trip.js               Place search, reverse lookup, road routing and map tiles
   booking.js            Booking reference, phone checks, time slots, the booking message
+  kpis.js               Sample operating data and the KPI calculations (no DOM)
+  kpis-view.js          The KPI section: period switch, count-up, trend chart, fleet bars
   main.js               Website behaviour
   styles.css            Website styles; colour and type tokens at the top
   scroll.css            Website scroll-driven motion
@@ -130,6 +135,31 @@ import the SVG with `?raw`.
 **Model sheet.** `/sheet.html?sheet=truck` (or `bike`, `trike`, `mini`, `helper`) renders one model from four sides
 for checking it. Options such as `&bay=1`, `&lights=1` and `&night=1` are listed at the top of `sheet.html`.
 
+## KPI section
+
+The website's "Numbers" section, between How it works and Fares, shows four figures for a chosen period:
+
+| Figure | How it is measured |
+| --- | --- |
+| Deliveries completed | Trips that reached the drop. Cancellations are not counted. |
+| On-time delivery rate | Share of trips delivered within the window promised at booking. |
+| Average delivery time | Pickup to drop, door to door, averaged over every trip. |
+| Fleet utilisation | Hours vehicles spent on a job (accepting it to the drop) out of hours logged in. |
+
+Each figure shows its change against the period before: today so far against yesterday to the same hour, 7 days
+against the 7 before, 30 days against the 30 before. Below them are utilisation for each vehicle and the on-time rate
+hour by hour or day by day, drawn in inline SVG with a table of the same values for screen readers.
+
+**The data is sample data**, and the section says so. `src/kpis.js` generates it with a seeded random number
+generator, modelled on a fleet of 240 vehicles in Bengaluru (bikes, 3-wheelers, mini trucks and 14 ft trucks)
+working from 7 am to 10 pm, with rush hours, quiet Sundays and an occasional day of rain or a closed road. The same
+calendar date always gives the same figures. Every figure is a sum over the same hourly records, so the headline
+values, the vehicle breakdown and the trend always agree. Changes are worked out from the rounded figures shown.
+
+To use real figures, replace `sampleRecords()` with records in the same shape (one per vehicle type, per hour:
+deliveries, on time, total minutes, busy and logged-in hours) from your own systems. The calculations and the view
+stay as they are.
+
 ## Testing
 
 ```bash
@@ -137,8 +167,9 @@ npm test
 ```
 
 The tests cover the logic that has no DOM: loading cargo and the delivery run's drive-off (`src/scene/logic.js`),
-booking (`src/booking.js`), and in the app the store, sign-in codes, trip progress, the demo fleet and the map
-sprites' headings. Screens are checked by hand in the browser.
+booking (`src/booking.js`), the KPI figures and that they agree with each other (`src/kpis.js`), and in the app the
+store, sign-in codes, trip progress, the demo fleet and the map sprites' headings. Screens are checked by hand in the
+browser.
 
 ## Browser support
 

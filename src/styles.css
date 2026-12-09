@@ -21,6 +21,9 @@
   --fill: rgb(17 18 20 / 0.06);
   --accent: #d9360f;
   --accent-press: #bf2d0a;
+  /* Good and bad news in figures: toned down to sit with the greys, each at 4.5:1 or more on its surfaces. */
+  --good: #1b7a3c;
+  --bad: #b42318;
 
   --gutter: clamp(20px, 5vw, 56px);
   --nav-h: 56px;
@@ -353,6 +356,8 @@ h3 {
   --line-strong: rgb(255 255 255 / 0.4);
   --ring: rgb(255 255 255 / 0.3);
   --fill: rgb(255 255 255 / 0.08);
+  --good: #6fd394;
+  --bad: #ff8f80;
 }
 
 [data-theme='dark'] .leaflet-tile-pane {
@@ -2910,5 +2915,375 @@ html:has(.book[open]) {
   .phone,
   .phone__notice {
     transition: none;
+  }
+}
+
+/* ---------- Numbers: key figures from sample data (kpis.js, kpis-view.js) ---------- */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Page colour like How it works above it, parted from it by a hairline; the figures sit on raised cards. */
+.kpis {
+  --fg: var(--ink);
+  --on-fg: var(--on-ink);
+  --dim: var(--ink-3);
+  padding-block: clamp(72px, 10vw, 136px);
+  border-top: 1px solid var(--line);
+}
+
+.kpis__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 28px 48px;
+}
+
+.kpis__intro {
+  max-width: 40rem;
+}
+
+.kpis__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 5px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.kpis__tag span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.kpis__lede {
+  max-width: 34em;
+  margin-top: 20px;
+  color: var(--ink-2);
+}
+
+.kpis__controls {
+  width: min(100%, 360px);
+}
+
+.kpis .segmented {
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 0;
+  background: var(--fill);
+}
+
+.kpis .segmented button:hover:not([aria-checked='true']) {
+  color: var(--ink);
+}
+
+.kpis__range {
+  margin-top: 10px;
+  font-size: 0.875rem;
+  color: var(--ink-3);
+}
+
+.kpis__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: clamp(36px, 5vw, 56px);
+}
+
+.kpi,
+.kpis__panel {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-tile);
+  background: var(--surface);
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kpi dt {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.kpi__value {
+  margin-top: 4px;
+  font-size: clamp(2.25rem, 3.4vw, 3rem);
+  font-weight: 600;
+  font-stretch: 112%;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kpi__unit {
+  margin-left: 0.08em;
+  font-size: 0.5em;
+  letter-spacing: 0;
+  color: var(--ink-3);
+}
+
+.kpi__change {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A small triangle for the direction; the colour says whether that direction is good news. */
+.kpi__change::before {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 8px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.kpi__change[data-dir='down']::before {
+  rotate: 180deg;
+}
+
+.kpi__change[data-dir='flat']::before {
+  height: 2px;
+  clip-path: none;
+}
+
+.kpi__change[data-better='better'] {
+  color: var(--good);
+}
+
+.kpi__change[data-better='worse'] {
+  color: var(--bad);
+}
+
+.kpi__note {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+  color: var(--ink-3);
+}
+
+.kpis__detail {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.kpis__panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.kpis__panel-head p {
+  font-size: 0.875rem;
+  color: var(--ink-3);
+}
+
+.kpis__trend {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+/* Fills the panel down to the height of the fleet list beside it; kpis-view.js draws at the measured size. */
+.trend {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-height: 220px;
+  margin-top: 16px;
+  overflow: visible;
+}
+
+.trend text {
+  font-family: var(--font);
+  font-size: 12px;
+  fill: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.trend__grid line {
+  stroke: var(--line);
+}
+
+.trend__avg {
+  stroke: var(--ink-3);
+  stroke-dasharray: 4 4;
+}
+
+.trend__area {
+  fill: var(--accent);
+  opacity: 0.08;
+}
+
+.trend__line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.trend__dots circle {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.trend__dots circle:last-child,
+.trend__dots .is-low {
+  fill: var(--accent);
+}
+
+.kpis__summary {
+  margin-top: 12px;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.kpis__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin-top: 8px;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+
+.kpis__legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.kpis__key {
+  width: 18px;
+  height: 0;
+  border-top: 2.5px solid var(--accent);
+}
+
+.kpis__key--avg {
+  border-top: 1.5px dashed var(--ink-3);
+}
+
+.fleetbars {
+  margin-top: 8px;
+}
+
+.fleetbars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: baseline;
+  padding-block: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.fleetbars li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.fleetbars__name {
+  font-weight: 600;
+}
+
+.fleetbars__value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.fleetbars__bar {
+  grid-column: 1 / -1;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--fill);
+  overflow: hidden;
+}
+
+.fleetbars__bar span {
+  display: block;
+  width: var(--share, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ink);
+  transition: width 600ms var(--ease);
+}
+
+.fleetbars__meta {
+  grid-column: 1 / -1;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpis__foot {
+  margin-top: 20px;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fleetbars__bar span {
+    transition: none;
+  }
+}
+
+@media (max-width: 1080px) {
+  .kpis__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .kpis__detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .kpis__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kpi,
+  .kpis__panel {
+    padding: 20px;
+  }
+
+  .kpis__controls {
+    width: 100%;
   }
 }
